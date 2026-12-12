@@ -59,6 +59,8 @@ def main():
             'android.permission.BROADCAST_WAP_PUSH',
             'RespondViaMessageService',
             'MmsPushReceiver',
+            'MmsDownloadReceiver',
+            'android.permission.RECEIVE_MMS',
             'android.permission.READ_SMS',
             'android.permission.BROADCAST_SMS',
             'sms',
@@ -85,6 +87,9 @@ def main():
         'Lcom/familyrelay/local/sms/ComposeActivity;',
         'Lcom/familyrelay/local/sms/SmsDeliverReceiver;',
         'Lcom/familyrelay/local/sms/MmsPushReceiver;',
+        'Lcom/familyrelay/local/sms/MmsDownloadReceiver;',
+        'Lcom/familyrelay/local/sms/MmsStore;',
+        'Lcom/familyrelay/local/sms/MmsPdu;',
         'Lcom/familyrelay/local/sms/RespondViaMessageService;',
         'Lcom/familyrelay/local/sms/MessageClassifier;',
         'Lcom/familyrelay/local/sms/SmsSender;',
@@ -117,7 +122,7 @@ def main():
         for error in errors:
             print(f'  - {error}')
         sys.exit(1)
-    print(f'APK verified: SMS role components, launcher, no INTERNET, '
+    print(f'APK verified: messenger components, launcher, no INTERNET, '
           f'{want_name}/{want_code}, {size} bytes')
 
 

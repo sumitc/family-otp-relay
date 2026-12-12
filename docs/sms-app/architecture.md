@@ -29,8 +29,9 @@ Local storage holds only what the provider cannot:
 - Category and classification reason per message id.
 - Archived threads and per-thread mute.
 - OTP cleanup queue, drafts, relay configuration.
-- MMS part blobs under `files/mms/`, while `mms` and `part` rows keep the
-  metadata. The relay never forwards a picture.
+- MMS metadata in the provider's `mms`, `addr` and `part` rows. The provider
+  owns the part blobs in its own parts directory; Improm never mirrors them.
+  The relay never forwards a picture.
 
 Benefits: history appears instantly, no sync drift, low storage.
 
@@ -59,14 +60,22 @@ receiver for the default role, so it is real, not a stub.
 1. Parse the push, read the content location and size.
 2. Download only when the user's setting allows it (on by default, off on
    roaming and above a size cap).
-3. `SmsManager.downloadMultimediaMessage` writes the PDU; the platform's
+3. `SmsManager.downloadMultimediaMessage` writes the raw PDU into a
+   `FileProvider` URI under `files/mms/`; the platform's
    `com.android.mms.service` owns the HTTP, so Improm needs no network
    permission.
-4. Persist `mms`, `part` and `addr` rows, store part bytes in app files.
-5. Notify with the group summary, then let the thread render it.
+4. Parse the PDU with the vendored decoder, then insert the `mms` row
+   (`msg_box=inbox`), its `addr` rows and its `part` rows. The provider creates
+   each part file; Improm opens the part URI and writes the bytes.
+5. Notify with the caption, then let the thread render the picture.
 
-A failed download keeps a `Tap to download` row with the reason. Nothing is
-dropped silently.
+A failed download posts a low-priority retry notice. Keeping an explicit
+`Tap to download` row is M2 work.
+
+The PDU code is vendored from AOSP (Apache-2.0) under
+`com.familyrelay.local.mms`, not `com.google.android.mms`: `framework.jar`
+already ships hidden classes with that name on the boot classpath, and app
+classes cannot override them. Repackaging is mandatory for release builds.
 
 ## Send path
 
@@ -113,7 +122,8 @@ Add an FTS index only if p95 exceeds 250ms on 20k messages.
 
 Components: inbox activity, thread activity, compose activity, codes,
 `SmsDeliverReceiver`, `RespondViaMessageService`, `MmsPushReceiver`,
-`SendResultReceiver`, `ComposeSentReceiver`, `ControlReceiver`.
+`MmsDownloadReceiver`, `SendResultReceiver`, `ComposeSentReceiver`,
+`ControlReceiver`, and a `FileProvider` for the download target.
 
 Rules enforced by `scripts/verify-apk.py`:
 
@@ -125,8 +135,9 @@ Rules enforced by `scripts/verify-apk.py`:
 
 `ACTION_SENDTO` handles `sms:` and `smsto:` only. No `mms:` declaration.
 
-Permissions: SMS set is legitimate once the app is the default handler.
-`READ_CONTACTS` is optional and requested late. `INTERNET` must never appear.
+Permissions: SMS set plus `RECEIVE_MMS` is legitimate once the app is the
+default handler. `READ_CONTACTS` is optional and requested late. `INTERNET`
+must never appear.
 
 <details>
 <summary><strong>Upgrade and downgrade</strong></summary>

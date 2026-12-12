@@ -482,13 +482,15 @@ backup, translation, expense passbook, train status, block/report.
     to it. Improm can do real MMS **with no network permission and no PDU
     ever leaving the device**.
   - `android.jar` has no public MMS PDU parser or encoder (only provider
-    columns). We vendor AOSP's Apache-2.0 `com.google.android.mms` PDU code,
-    as other third-party messengers do.
+    columns). We vendor AOSP's Apache-2.0 PDU code, as other third-party
+    messengers do, **repackaged** as `com.familyrelay.local.mms`. The
+    platform boot classpath already contains hidden
+    `com.google.android.mms.*` classes; app classes with those names lose at
+    runtime (`NoSuchMethodError`). Never move this code back.
   - Consequences: conversations come from `content://mms-sms/conversations`
-    (SMS + MMS unified), group threads are real, MMS blobs go to app files
-    with provider rows pointing at them, and delete/archive must cover both
-    tables plus their part files. The `WAP_PUSH_DELIVER` receiver becomes a
-    real downloader instead of the no-op catcher.
+    (SMS + MMS unified), group threads are real, provider part rows own the
+    blobs, and delete/archive must cover both tables plus their part files.
+    The `WAP_PUSH_DELIVER` receiver is a real downloader, not a stub.
   - Still out: RCS, cloud, transcoding servers, and relaying picture content.
     The relay stays text/OTP only; an MMS is never forwarded.
   - Honest cost: roughly +40-60% on messenger work, two extra milestones, and
@@ -516,7 +518,7 @@ the messenger rules never leak into each other.
 | M | Deliverable | Exit gate |
 | --- | --- | --- |
 | M0 | Gradle migration, blue tokens, role request, read-only inbox, `SMS_DELIVER` receive, send, notifications, perf harness | Role granted, receive -> notify <= 500ms, no `INTERNET` |
-| M0.5 | MMS spike: vendored PDU lib, fixture notification -> download -> persist, decide platform auto-persist vs manual insert | One picture renders from a fixture on the emulator |
+| M0.5 | MMS spike: vendored PDU lib, fixture push -> download -> persist -> render | One picture renders from a fixture on the emulator |
 | M1 | SMS complete: search, archive/delete, inline reply, mute, **unified `mms-sms` conversation layer** | Reliability drills pass; thread list survives MMS rows |
 | M2 | MMS receive: push parse, download, parts, group threads, download/retry states, notification with image | Fixture + carrier-device pass |
 | M3 | MMS compose: attach via Photo Picker, downscale to carrier max, send, sent/delivered, share-to-message | Picture send verified on a real SIM |
@@ -558,6 +560,17 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   service owns the network. Plan replanned with M0.5 fixture spike, M1
   unified conversation layer, M2 MMS receive, M3 MMS compose, and later
   milestones shifted.
+- 2026-12-12: M0.5 verified on API 35 emulator (`2.0.0-alpha2`, code 23).
+  Vendored AOSP PDU code lives in `com.familyrelay.local.mms`; the original
+  package collides with hidden framework classes and crashed with
+  `NoSuchMethodError`. `MmsPushReceiver` parses the notification and calls
+  `SmsManager.downloadMultimediaMessage` into a `FileProvider` URI;
+  `MmsDownloadReceiver` parses the retrieved PDU and manually persists
+  `mms`/`addr`/`part` rows (platform auto-persist defaults off and only
+  system uid can enable it). Inbox unions SMS + MMS threads; thread renders
+  the picture. Verified: debug fixture stored as `mms #3`, inbox showed the
+  MMS-only thread, thread showed a 480x320 JPEG. Release has no debug
+  receiver. Real carrier download still needs a SIM.
 
 ## Known quirks
 

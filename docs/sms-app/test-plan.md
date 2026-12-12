@@ -9,15 +9,17 @@
 - OTP detector and code extraction.
 - Cleanup scheduler respects the off default.
 - Thread reconciliation and archive/mute persistence.
-- MMS PDU round-trip: encode one image, decode it back, parts intact.
-- MMS notification parsing from a saved push fixture.
+- MMS PDU round-trip: encode one image, decode it back, parts intact
+  (`MmsPduTest`, Robolectric).
+- Malformed push payloads return null instead of crashing.
 - Conversation merge: an SMS and an MMS in one thread keep order.
 
 ## Instrumentation
 
 - Role request through `RoleManager`.
 - Injected `SMS_DELIVER` via the emulator console.
-- Injected WAP push fixture through a debug receiver.
+- Injected picture-message fixture through `DebugMmsReceiver` (debug builds
+  only): the app stores a generated JPEG and the thread must render it.
 - Provider write assertions: exactly one row per message.
 - Picture download, render, retry after failure, and part cleanup on delete.
 - Inline reply, copy action, delete with five-second undo.

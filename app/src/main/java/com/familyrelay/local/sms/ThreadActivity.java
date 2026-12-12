@@ -15,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -104,7 +105,7 @@ public final class ThreadActivity extends Activity {
         name.setSingleLine(true);
         titles.addView(name);
         TextView subtitle = new TextView(this);
-        subtitle.setText("SMS \u00b7 on device");
+        subtitle.setText("Messages \u00b7 on device");
         subtitle.setTextSize(12);
         subtitle.setTextColor(Tokens.TEXT_SECONDARY);
         titles.addView(subtitle);
@@ -194,6 +195,7 @@ public final class ThreadActivity extends Activity {
         final class Holder extends RecyclerView.ViewHolder {
             private final LinearLayout line;
             private final LinearLayout bubble;
+            private final ImageView picture;
             private final TextView body;
             private final TextView time;
             private final TextView copy;
@@ -207,6 +209,12 @@ public final class ThreadActivity extends Activity {
                         Tokens.dp(ThreadActivity.this, 8),
                         Tokens.dp(ThreadActivity.this, 12),
                         Tokens.dp(ThreadActivity.this, 6));
+                picture = new ImageView(ThreadActivity.this);
+                picture.setAdjustViewBounds(true);
+                picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                picture.setContentDescription("Picture message");
+                picture.setVisibility(View.GONE);
+                bubble.addView(picture);
                 body = new TextView(ThreadActivity.this);
                 body.setTextSize(15);
                 body.setTextColor(Tokens.TEXT);
@@ -233,13 +241,27 @@ public final class ThreadActivity extends Activity {
                 line.setGravity(outgoing ? Gravity.END : Gravity.START);
                 bubble.setBackground(Tokens.rounded(ThreadActivity.this,
                         outgoing ? Tokens.PRIMARY_CONTAINER : Tokens.SURFACE_VARIANT, 16));
+                int max = (int) (getResources().getDisplayMetrics().widthPixels * 0.78f);
+                boolean pictureOnly = message.picture != null
+                        && "Picture message".equals(message.body);
+                if (message.picture != null) {
+                    picture.setImageBitmap(message.picture);
+                    picture.setVisibility(View.VISIBLE);
+                    picture.setMaxWidth(max);
+                    picture.setMaxHeight((int) (getResources().getDisplayMetrics().heightPixels
+                            * 0.45f));
+                } else {
+                    picture.setImageDrawable(null);
+                    picture.setVisibility(View.GONE);
+                }
+                body.setVisibility(pictureOnly ? View.GONE : View.VISIBLE);
                 body.setText(message.body);
                 time.setText(SmsRepository.fullTime(message.date));
                 time.setGravity(outgoing ? Gravity.END : Gravity.START);
                 line.setContentDescription((outgoing ? "Sent: " : "Received: ")
+                        + (message.picture != null ? "picture, " : "")
                         + message.body + ", " + SmsRepository.fullTime(message.date));
 
-                int max = (int) (getResources().getDisplayMetrics().widthPixels * 0.78f);
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -258,7 +280,9 @@ public final class ThreadActivity extends Activity {
                     copy.setOnClickListener(null);
                 }
                 bubble.setOnLongClickListener(v -> {
-                    copyText(message.body);
+                    if (!"Picture message".equals(message.body)) {
+                        copyText(message.body);
+                    }
                     return true;
                 });
             }

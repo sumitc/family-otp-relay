@@ -70,8 +70,8 @@ def main():
                 errors.append(f'manifest missing {required}')
         if 'android.permission.INTERNET' in strings:
             errors.append('manifest must not request INTERNET')
-        # The default-SMS role needs the MMS push receiver, but this alpha
-        # still refuses to handle picture messages. Keep the schemes out.
+        # Receiving picture messages is implemented; composing them lands in
+        # M3, so the SMS app still must not advertise the MMS compose schemes.
         if 'mms' in strings or 'mmsto' in strings:
             errors.append('manifest must not declare MMS schemes')
         if 'LockedBootCompleted' in strings:
@@ -102,7 +102,8 @@ def main():
     # Shipped copy must match the current token set; retired UI must not return.
     for token in (
         b'Forwarding on', b'Forwarding paused', b'Make Improm your SMS app',
-        b'Messages', b'Verification code', b'SMS only',
+        b'Messages', b'Verification code', b'Picture message',
+        b'Messages \xc2\xb7 on device',
     ):
         if token not in dex:
             errors.append(f'DEX missing UI text: {token.decode()}')

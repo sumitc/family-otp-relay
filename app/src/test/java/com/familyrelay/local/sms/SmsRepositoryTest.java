@@ -1,0 +1,50 @@
+package com.familyrelay.local.sms;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Thread participant labels, including group picture messages. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class SmsRepositoryTest {
+
+    private static Map<Long, String> people() {
+        Map<Long, String> addresses = new LinkedHashMap<>();
+        addresses.put(1L, "+919876543210");
+        addresses.put(2L, "+919812345678");
+        addresses.put(3L, "+919900112233");
+        return addresses;
+    }
+
+    @Test
+    public void singleRecipientUsesTheNumber() {
+        assertEquals("+919876543210", SmsRepository.label(people(), "1"));
+    }
+
+    @Test
+    public void twoRecipientsAreListedTogether() {
+        assertEquals("+919876543210, +919812345678",
+                SmsRepository.label(people(), "1 2"));
+    }
+
+    @Test
+    public void groupRecipientsCollapseForMobile() {
+        assertEquals("+919876543210 + 2 others",
+                SmsRepository.label(people(), "1 2 3"));
+    }
+
+    @Test
+    public void unknownOrEmptyIdsFallBack() {
+        assertNull(SmsRepository.label(people(), null));
+        assertNull(SmsRepository.label(people(), ""));
+        assertNull(SmsRepository.label(people(), "9"));
+    }
+}

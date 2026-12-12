@@ -118,8 +118,8 @@ public final class ComposeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView note = new TextView(this);
-        note.setText("SMS only. Picture messages are not supported. "
-                + "This message is stored on your phone.");
+        note.setText("Text messages stay on your phone. "
+                + "Pictures you receive stay on your phone too.");
         note.setTextSize(12);
         note.setTextColor(Tokens.TEXT_SECONDARY);
         note.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 4),

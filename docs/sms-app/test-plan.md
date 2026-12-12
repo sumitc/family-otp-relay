@@ -13,6 +13,7 @@
   (`MmsPduTest`, Robolectric).
 - Malformed push payloads return null instead of crashing.
 - Conversation merge: an SMS and an MMS in one thread keep order.
+- Thread labels: one, two and many recipients (`SmsRepositoryTest`).
 
 ## Instrumentation
 
@@ -21,6 +22,8 @@
 - Injected picture-message fixture through `DebugMmsReceiver` (debug builds
   only): the app stores a generated JPEG and the thread must render it.
 - Provider write assertions: exactly one row per message.
+- Inbox shows sent-only threads; opening a thread flips `read`/`seen`.
+- Inline reply appends to the same thread and clears its notification.
 - Picture download, render, retry after failure, and part cleanup on delete.
 - Inline reply, copy action, delete with five-second undo.
 - Notification channels and promo silence.

@@ -571,6 +571,16 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   the picture. Verified: debug fixture stored as `mms #3`, inbox showed the
   MMS-only thread, thread showed a 480x320 JPEG. Release has no debug
   receiver. Real carrier download still needs a SIM.
+- 2026-12-12: M1 first slice (`2.0.0-alpha3`, code 24). Inbox scans every
+  visible SMS box (not just inbox), so sent-only threads appear; participant
+  labels come from `content://mms-sms/conversations?simple=true` +
+  `canonical-addresses` (`A, B` or `A + 2 others`). Opening a thread sets
+  `read`/`seen` on SMS and MMS and cancels only that thread's notifications.
+  Threads have an inline reply bar (1:1 only) that writes `SENT` and reloads;
+  the list scrolls to the newest message. New-message `+` in the inbox bar.
+  Verified: sent-only thread appeared, unread badge cleared after open,
+  reply landed in the same thread and resorting the inbox. Group replies,
+  MMS sending, archive/search and delivery reports remain for M2/M3.
 
 ## Known quirks
 

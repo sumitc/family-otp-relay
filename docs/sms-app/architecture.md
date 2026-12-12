@@ -101,10 +101,21 @@ recipients. One image per message in P0.
 
 ## Threading
 
-Threads come from `content://mms-sms/conversations`, so SMS and picture
-messages share one list. Do not derive threads from `content://sms` alone.
+Thread ids are provider-owned. The inbox unions SMS (every visible box, not
+just the inbox) with MMS rows, then resolves participant labels in one pass
+from `content://mms-sms/conversations?simple=true` plus
+`content://mms-sms/canonical-addresses`. That keeps sent-only threads and
+picture-only threads visible without mirroring message rows.
 
-Group threads key on the recipient set, not on a single address.
+A thread is labelled with its participants: one address, `A, B`, or
+`A + 2 others`. Group threads key on the recipient set, not on a single
+address.
+
+### Read state and reply
+
+Opening a thread sets `read`/`seen` on both tables and dismisses only that
+thread's notifications. The inline reply bar writes a `SENT` row and sends
+through `SmsSender`. Group threads hide the bar until group replies ship.
 
 Provider queries never run on the main thread. Two IO threads, cursor
 paging of 50 threads and 100 messages, `DiffUtil`, and a batched

@@ -15,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -28,15 +29,22 @@ import com.familyrelay.local.OtpDetector;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Read-only conversation view for M0. Sending lands in M1. */
+/** Conversation view: SMS and picture messages in one timeline. */
 public final class ThreadActivity extends Activity {
     private static final String EXTRA_THREAD = "thread_id";
     private static final String EXTRA_ADDRESS = "address";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private MessageAdapter adapter;
+    private RecyclerView list;
     private TextView status;
+    private TextView name;
+    private LinearLayout replyBar;
+    private EditText reply;
+    private TextView sendReply;
     private String address;
+    private String replyAddress;
+    private long threadId = -1L;
 
     public static Intent intent(Context context, long threadId, String address) {
         return new Intent(context, ThreadActivity.class)
@@ -49,7 +57,7 @@ public final class ThreadActivity extends Activity {
         super.onCreate(state);
         long started = android.os.SystemClock.uptimeMillis();
         Diagnostics.markProcessStart();
-        long threadId = getIntent().getLongExtra(EXTRA_THREAD, -1L);
+        threadId = getIntent().getLongExtra(EXTRA_THREAD, -1L);
         address = getIntent().getStringExtra(EXTRA_ADDRESS);
         if (address == null && state != null) {
             address = state.getString(EXTRA_ADDRESS);
@@ -97,7 +105,7 @@ public final class ThreadActivity extends Activity {
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView name = new TextView(this);
+        name = new TextView(this);
         name.setText(SmsRepository.title(address));
         name.setTextSize(16);
         name.setTextColor(Tokens.TEXT);
@@ -119,7 +127,7 @@ public final class ThreadActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         adapter = new MessageAdapter(new ArrayList<>());
-        RecyclerView list = new RecyclerView(this);
+        list = new RecyclerView(this);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
         list.setClipToPadding(false);
@@ -136,16 +144,106 @@ public final class ThreadActivity extends Activity {
         status.setText("Loading messages\u2026");
         root.addView(status);
 
+        replyBar = replyBar();
+        root.addView(replyBar);
+
         load(threadId);
         return root;
+    }
+
+    private LinearLayout replyBar() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 8),
+                Tokens.dp(this, 12), Tokens.dp(this, 8));
+        row.setBackgroundColor(Tokens.SURFACE);
+
+        reply = new EditText(this);
+        reply.setHint("Message");
+        reply.setTextSize(15);
+        reply.setHintTextColor(Tokens.TEXT_SECONDARY);
+        reply.setTextColor(Tokens.TEXT);
+        reply.setSingleLine(true);
+        reply.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        reply.setBackground(Tokens.rounded(this, Tokens.SURFACE_VARIANT, 20));
+        reply.setPadding(Tokens.dp(this, 14), 0, Tokens.dp(this, 14), 0);
+        reply.setContentDescription("Message text");
+        row.addView(reply, new LinearLayout.LayoutParams(0,
+                Tokens.dp(this, 40), 1f));
+
+        sendReply = new TextView(this);
+        sendReply.setText("Send");
+        sendReply.setTextSize(14);
+        sendReply.setTextColor(0xFFFFFFFF);
+        sendReply.setTypeface(Typeface.create("sans-serif-medium", 0));
+        sendReply.setGravity(Gravity.CENTER);
+        sendReply.setBackground(Tokens.rounded(this, Tokens.PRIMARY, 20));
+        sendReply.setContentDescription("Send message");
+        sendReply.setOnClickListener(v -> submitReply());
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
+                Tokens.dp(this, 64), Tokens.dp(this, 40));
+        sendParams.leftMargin = Tokens.dp(this, 8);
+        row.addView(sendReply, sendParams);
+
+        View divider = new View(this);
+        divider.setBackgroundColor(Tokens.OUTLINE);
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(divider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        wrap.addView(row);
+        return wrap;
+    }
+
+    private void submitReply() {
+        String text = reply.getText().toString().trim();
+        if (text.isEmpty() || replyAddress == null) {
+            return;
+        }
+        reply.setEnabled(false);
+        sendReply.setAlpha(0.6f);
+        String target = replyAddress;
+        new Thread(() -> {
+            try {
+                SmsSender.send(this, target, text);
+                main.post(() -> {
+                    reply.setText("");
+                    reply.setEnabled(true);
+                    sendReply.setAlpha(1f);
+                    load(threadId);
+                });
+            } catch (RuntimeException e) {
+                main.post(() -> {
+                    reply.setEnabled(true);
+                    sendReply.setAlpha(1f);
+                    Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }, "thread-send").start();
     }
 
     private void load(long threadId) {
         new Thread(() -> {
             try {
+                SmsRepository.markRead(this, threadId);
+                List<String> people = SmsRepository.participants(this, threadId);
                 List<SmsRepository.Message> messages =
                         SmsRepository.thread(this, threadId, 400);
+                MessageNotifications.clearThread(this, messages);
                 main.post(() -> {
+                    String label = SmsRepository.participantLabel(people);
+                    if (label != null) {
+                        name.setText(SmsRepository.title(label));
+                    }
+                    boolean group = people.size() > 1;
+                    replyBar.setVisibility(group ? View.GONE : View.VISIBLE);
+                    replyAddress = group || people.isEmpty()
+                            ? null : people.get(0);
+                    if (!group && replyAddress == null) {
+                        replyAddress = address;
+                    }
                     adapter.set(messages);
                     status.setVisibility(messages.isEmpty() ? View.VISIBLE : View.GONE);
                     status.setText("No messages in this conversation yet.");
@@ -170,6 +268,9 @@ public final class ThreadActivity extends Activity {
             items.clear();
             items.addAll(messages);
             notifyDataSetChanged();
+            if (!messages.isEmpty()) {
+                list.post(() -> list.scrollToPosition(items.size() - 1));
+            }
         }
 
         @Override

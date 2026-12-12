@@ -2,7 +2,7 @@
 
 Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** Version 2.0.0-alpha2 (code 23) is in progress and not published.
+**Status:** Version 2.0.0-alpha3 (code 24) is in progress and not published.
 Install 1.3.6 (code 21) for the relay-only build.
 
 ## Where this is going
@@ -10,8 +10,11 @@ Install 1.3.6 (code 21) for the relay-only build.
 Improm 2.0 becomes a real Android SMS app, and the OTP relay becomes a feature
 inside it.
 
-- SMS only: send, receive, threads, search, notifications and dual-SIM.
-- No picture messages, no group threads, no RCS.
+- SMS and picture messages: send, receive, threads, search, notifications
+  and dual-SIM.
+- Picture messages arrive and render today; picture sending is next.
+- Group threads list every participant.
+- No RCS.
 - One inbox with Personal, Transactions and Codes.
 - The offline relay keeps working, with one recipient and one switch.
 
@@ -93,4 +96,4 @@ See the project brain skill for the full architecture and flows.
 - Docs and UI checks: `npm test`.
 - Unit tests: `./gradlew :app:testReleaseUnitTest`.
 - Last stable APK: `dist/Improm-1.3.6.apk`.
-- Version 2.0.0-alpha2 (code 23) is built locally, not shipped.
+- Version 2.0.0-alpha3 (code 24) is built locally, not shipped.

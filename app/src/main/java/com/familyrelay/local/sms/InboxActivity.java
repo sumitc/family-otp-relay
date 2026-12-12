@@ -208,6 +208,17 @@ public final class InboxActivity extends Activity {
         bar.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        TextView compose = new TextView(this);
+        compose.setText("+");
+        compose.setTextSize(24);
+        compose.setTextColor(Tokens.TEXT);
+        compose.setGravity(Gravity.CENTER);
+        compose.setContentDescription("New message");
+        compose.setOnClickListener(v ->
+                startActivity(new Intent(this, ComposeActivity.class)));
+        bar.addView(compose, new LinearLayout.LayoutParams(
+                Tokens.dp(this, 48), Tokens.dp(this, 48)));
+
         TextView overflow = new TextView(this);
         overflow.setText("\u22ee");
         overflow.setTextSize(22);
@@ -259,7 +270,7 @@ public final class InboxActivity extends Activity {
             messenger.setVisibility(View.GONE);
             showGate("Make Improm your SMS app",
                     "Then messages open here and the relay keeps working. "
-                            + "SMS only; picture messages are not supported yet.",
+                            + "SMS and picture messages stay on this phone.",
                     "Set as SMS app", false);
             return;
         }
@@ -416,7 +427,7 @@ public final class InboxActivity extends Activity {
                 continue;
             }
             if (!query.isEmpty()
-                    && !item.address.toLowerCase(Locale.getDefault()).contains(query)
+                    && !item.title.toLowerCase(Locale.getDefault()).contains(query)
                     && !item.snippet.toLowerCase(Locale.getDefault()).contains(query)) {
                 continue;
             }
@@ -435,11 +446,16 @@ public final class InboxActivity extends Activity {
 
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("New message");
         menu.getMenu().add("Improm relay");
         menu.getMenu().add("Refresh");
         menu.getMenu().add("About Improm");
         menu.setOnMenuItemClickListener(item -> {
             CharSequence title = item.getTitle();
+            if ("New message".contentEquals(title)) {
+                startActivity(new Intent(this, ComposeActivity.class));
+                return true;
+            }
             if ("Improm relay".contentEquals(title)) {
                 startActivity(new Intent(this, MainActivity.class));
                 return true;
@@ -646,8 +662,9 @@ public final class InboxActivity extends Activity {
             }
 
             void bind(Conversation conversation, boolean last) {
-                avatar.setText(SmsRepository.initials(conversation.address));
-                name.setText(SmsRepository.title(conversation.address));
+                String title = conversation.title;
+                avatar.setText(SmsRepository.initials(title));
+                name.setText(SmsRepository.title(title));
                 snippet.setText(conversation.snippet.replace('\n', ' '));
                 time.setText(SmsRepository.time(conversation.date));
                 if (conversation.unread > 0) {
@@ -658,7 +675,7 @@ public final class InboxActivity extends Activity {
                     unread.setVisibility(View.GONE);
                 }
                 row.setOnClickListener(v -> open(conversation));
-                row.setContentDescription(SmsRepository.title(conversation.address)
+                row.setContentDescription(SmsRepository.title(title)
                         + ", " + conversation.snippet
                         + (conversation.unread > 0
                         ? ", " + conversation.unread + " unread" : ""));

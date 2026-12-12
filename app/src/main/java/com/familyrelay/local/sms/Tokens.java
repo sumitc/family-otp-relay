@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable;
 /** Shared light + blue tokens for the messenger surfaces. */
 public final class Tokens {
     public static final int BACKGROUND = 0xFFFFFFFF;
+    public static final int SURFACE = 0xFFFFFFFF;
     public static final int SURFACE_VARIANT = 0xFFF7FAFD;
     public static final int OUTLINE = 0xFFE3E8EF;
     public static final int PRIMARY = 0xFF1A73E8;

@@ -98,6 +98,23 @@ public final class MessageNotifications {
         }
     }
 
+    /** Opening a conversation dismisses only that conversation's alerts. */
+    public static void clearThread(Context context,
+                                   java.util.List<SmsRepository.Message> messages) {
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(NotificationManager.class);
+        if (manager == null) {
+            return;
+        }
+        for (SmsRepository.Message message : messages) {
+            if (message.outgoing()) {
+                continue;
+            }
+            long id = message.mms ? 1_000_000_000L + message.id : message.id;
+            manager.cancel((int) (id & 0x7fffffff));
+        }
+    }
+
     static boolean isInboxType(int type) {
         return type == Telephony.Sms.MESSAGE_TYPE_INBOX;
     }

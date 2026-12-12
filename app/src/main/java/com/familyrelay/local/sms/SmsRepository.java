@@ -1,7 +1,9 @@
 package com.familyrelay.local.sms;
 
+import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.net.Uri;
 import android.graphics.Bitmap;
 import android.provider.Telephony;
 
@@ -22,16 +24,18 @@ public final class SmsRepository {
     public static final class Conversation {
         public final long threadId;
         public final String address;
+        public final String title;
         public final String snippet;
         public final long date;
         public final int unread;
         public final Category category;
         public final boolean otp;
 
-        Conversation(long threadId, String address, String snippet, long date,
-                     int unread, Category category, boolean otp) {
+        Conversation(long threadId, String address, String title, String snippet,
+                     long date, int unread, Category category, boolean otp) {
             this.threadId = threadId;
             this.address = address;
+            this.title = title;
             this.snippet = snippet;
             this.date = date;
             this.unread = unread;
@@ -82,16 +86,22 @@ public final class SmsRepository {
         Cursor cursor = null;
         try {
             cursor = context.getContentResolver().query(
-                    Telephony.Sms.Inbox.CONTENT_URI,
+                    Telephony.Sms.CONTENT_URI,
                     new String[]{
                             Telephony.Sms._ID,
                             Telephony.Sms.THREAD_ID,
                             Telephony.Sms.ADDRESS,
                             Telephony.Sms.BODY,
                             Telephony.Sms.DATE,
-                            Telephony.Sms.READ
+                            Telephony.Sms.READ,
+                            Telephony.Sms.TYPE
                     },
-                    null, null, Telephony.Sms.DATE + " DESC");
+                    Telephony.Sms.TYPE + " IN (" + Telephony.Sms.MESSAGE_TYPE_INBOX
+                            + "," + Telephony.Sms.MESSAGE_TYPE_SENT
+                            + "," + Telephony.Sms.MESSAGE_TYPE_OUTBOX
+                            + "," + Telephony.Sms.MESSAGE_TYPE_FAILED
+                            + "," + Telephony.Sms.MESSAGE_TYPE_QUEUED + ")",
+                    null, Telephony.Sms.DATE + " DESC");
             if (cursor == null) {
                 throw new IllegalStateException("The SMS provider is unavailable.");
             }
@@ -103,23 +113,30 @@ public final class SmsRepository {
                 String body = value(cursor.getString(3));
                 long date = cursor.getLong(4);
                 boolean read = cursor.getInt(5) == 1;
+                boolean incoming = cursor.getInt(6) == Telephony.Sms.MESSAGE_TYPE_INBOX;
                 MessageClassifier.Result result = MessageClassifier.classify(address, body);
-                otpSeen.put(threadId, Boolean.TRUE.equals(otpSeen.get(threadId)) || result.otp);
-                if (!read) {
-                    Integer count = unread.get(threadId);
-                    unread.put(threadId, count == null ? 1 : count + 1);
+                if (incoming) {
+                    otpSeen.put(threadId,
+                            Boolean.TRUE.equals(otpSeen.get(threadId)) || result.otp);
+                    if (!read) {
+                        Integer count = unread.get(threadId);
+                        unread.put(threadId, count == null ? 1 : count + 1);
+                    }
                 }
                 if (!byThread.containsKey(threadId)) {
-                    byThread.put(threadId, new Conversation(
-                            threadId, address, body, date, 0, result.category, result.otp));
+                    byThread.put(threadId, new Conversation(threadId, address, address,
+                            body, date, 0, result.category, incoming && result.otp));
                 }
             }
             mergeMms(context, proxy, limit, byThread, unread, otpSeen);
+            Map<Long, String> titles = threadTitles(context);
             List<Conversation> out = new ArrayList<>();
             for (Conversation item : byThread.values()) {
                 Integer count = unread.get(item.threadId);
                 boolean otp = Boolean.TRUE.equals(otpSeen.get(item.threadId));
-                out.add(new Conversation(item.threadId, item.address, item.snippet,
+                String title = titles.get(item.threadId);
+                out.add(new Conversation(item.threadId, item.address,
+                        title == null ? item.address : title, item.snippet,
                         item.date, count == null ? 0 : count, item.category, otp));
             }
             out.sort((a, b) -> Long.compare(b.date, a.date));
@@ -166,6 +183,7 @@ public final class SmsRepository {
                 }
                 long date = cursor.getLong(2) * 1000L;
                 String subject = cursor.getString(3);
+                int box = cursor.getInt(4);
                 boolean read = cursor.getInt(5) == 1;
                 if (!read) {
                     Integer count = unread.get(threadId);
@@ -184,12 +202,12 @@ public final class SmsRepository {
                         MessageClassifier.classify(existing == null ? null : existing.address,
                                 caption);
                 boolean otp = Boolean.TRUE.equals(otpSeen.get(threadId))
-                        || result.otp;
+                        || (box == Telephony.Mms.MESSAGE_BOX_INBOX && result.otp);
                 otpSeen.put(threadId, otp);
                 String address = existing == null
                         ? MmsStore.fromAddress(proxy, id) : existing.address;
-                byThread.put(threadId, new Conversation(threadId, address, snippet, date,
-                        0, result.category, otp));
+                byThread.put(threadId, new Conversation(threadId, address, address,
+                        snippet, date, 0, result.category, otp));
             }
         } catch (RuntimeException e) {
             // Picture messages are additive: SMS stays readable if the
@@ -287,6 +305,145 @@ public final class SmsRepository {
             if (cursor != null) {
                 cursor.close();
             }
+        }
+    }
+
+    /** Resolves participant names for every thread in one pass. */
+    public static Map<Long, String> threadTitles(Context context) {
+        Map<Long, String> addresses = canonicalAddresses(context);
+        Map<Long, String> titles = new LinkedHashMap<>();
+        if (addresses.isEmpty()) {
+            return titles;
+        }
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    Uri.parse("content://mms-sms/conversations?simple=true"),
+                    new String[]{"_id", "recipient_ids"}, null, null, null);
+            if (cursor == null) {
+                return titles;
+            }
+            while (cursor.moveToNext()) {
+                String label = label(addresses, cursor.getString(1));
+                if (label != null) {
+                    titles.put(cursor.getLong(0), label);
+                }
+            }
+        } catch (RuntimeException e) {
+            return titles;
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return titles;
+    }
+
+    /** One thread's participants in canonical order. */
+    public static List<String> participants(Context context, long threadId) {
+        Map<Long, String> addresses = canonicalAddresses(context);
+        if (addresses.isEmpty()) {
+            return new ArrayList<>();
+        }
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    Uri.parse("content://mms-sms/conversations?simple=true"),
+                    new String[]{"recipient_ids"},
+                    "_id=?", new String[]{Long.toString(threadId)}, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                return people(addresses, cursor.getString(0));
+            }
+        } catch (RuntimeException e) {
+            // Fall back to the address carried by the intent.
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return new ArrayList<>();
+    }
+
+    /** One thread's participant label, used by the conversation header. */
+    public static String threadTitle(Context context, long threadId, String fallback) {
+        String label = participantLabel(participants(context, threadId));
+        return label == null ? fallback : label;
+    }
+
+    private static Map<Long, String> canonicalAddresses(Context context) {
+        Map<Long, String> addresses = new LinkedHashMap<>();
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    Uri.parse("content://mms-sms/canonical-addresses"),
+                    new String[]{"_id", "address"}, null, null, null);
+            if (cursor == null) {
+                return addresses;
+            }
+            while (cursor.moveToNext()) {
+                addresses.put(cursor.getLong(0), cursor.getString(1));
+            }
+        } catch (RuntimeException e) {
+            return addresses;
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return addresses;
+    }
+
+    static String label(Map<Long, String> addresses, String ids) {
+        return participantLabel(people(addresses, ids));
+    }
+
+    private static List<String> people(Map<Long, String> addresses, String ids) {
+        List<String> people = new ArrayList<>();
+        if (ids == null || ids.trim().isEmpty()) {
+            return people;
+        }
+        for (String id : ids.trim().split("\\s+")) {
+            try {
+                String value = addresses.get(Long.parseLong(id));
+                if (value != null && !value.trim().isEmpty() && !people.contains(value)) {
+                    people.add(value);
+                }
+            } catch (NumberFormatException ignored) {
+                // A malformed thread row should not hide the rest.
+            }
+        }
+        return people;
+    }
+
+    static String participantLabel(List<String> people) {
+        if (people == null || people.isEmpty()) {
+            return null;
+        }
+        if (people.size() == 1) {
+            return people.get(0);
+        }
+        if (people.size() == 2) {
+            return people.get(0) + ", " + people.get(1);
+        }
+        return people.get(0) + " + " + (people.size() - 1) + " others";
+    }
+
+    /** Marks a whole thread read; allowed only while Improm is the SMS app. */
+    public static void markRead(Context context, long threadId) {
+        String[] args = {Long.toString(threadId)};
+        try {
+            ContentValues values = new ContentValues();
+            values.put(Telephony.Sms.READ, 1);
+            values.put(Telephony.Sms.SEEN, 1);
+            context.getContentResolver().update(Telephony.Sms.CONTENT_URI, values,
+                    Telephony.Sms.THREAD_ID + "=? AND " + Telephony.Sms.READ + "=0", args);
+            values.clear();
+            values.put(Telephony.Mms.READ, 1);
+            values.put(Telephony.Mms.SEEN, 1);
+            context.getContentResolver().update(Telephony.Mms.CONTENT_URI, values,
+                    Telephony.Mms.THREAD_ID + "=? AND " + Telephony.Mms.READ + "=0", args);
+        } catch (RuntimeException e) {
+            Diagnostics.record("mark read failed");
         }
     }
 

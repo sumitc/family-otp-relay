@@ -16,14 +16,20 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **1.3.6 (`versionCode=21`)** — source of truth is the `VERSION`
-  file. The archived binary was 1.2.1 / code 6.
+- Version: **2.0.0-alpha1 (`versionCode=22`)** — source of truth is the
+  `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
+  original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
 
 ## Ground rules
 
-- No Gradle project exists. The app is rebuilt from `source/` (Java recovered
-  by decompiling the archive's release classes) with `javac` + `d8`.
+- The project is migrating to a real Gradle build (`app/`, AGP 8.7.2,
+  Gradle 8.11.1, Java 17, AndroidX). `source/` is still compiled in place
+  as `app/src/main/java` plus `../../source`; the decompiled `R.java` is
+  excluded because AGP generates it.
+- The legacy `scripts/build-apk.sh` (`javac` + `d8` + binary manifest patch)
+  remains as a fallback until the Gradle release path has shipped once.
+  Do not delete it before then.
 - The included `.gitignore` keeps `.gradle/`, `**/build/`, `dist/` and
   `.android-tools/` local. Never force-add build artifacts or the APK.
 - Anything stated about behavior must be traceable to the manifest, resources,
@@ -36,7 +42,8 @@ they win; update this file.
 Never skip this. The Play Store rejects an upload whose `versionCode` was
 already used, even if `versionName` changed.
 
-- `VERSION` is the source of truth: `versionName=1.3.6`, `versionCode=21`.
+- `VERSION` is the source of truth: `versionName=2.0.0-alpha1`,
+  `versionCode=22`. Gradle reads both values from this file.
 - On **every** change: increment `versionCode` by at least 1, update
   `versionName` to match the release, then rebuild the APK and re-run checks.
 - `versionCode` is monotonic and never reused or decreased. `versionName` is
@@ -337,6 +344,220 @@ cat app/build/intermediates/merged_manifest/release/processReleaseMainManifest/A
 javap -classpath "$CP" -p -constants com.familyrelay.local.RelayStore
 javap -classpath "$CP" -p -c -constants com.familyrelay.local.SmsReceiver
 ```
+
+## 2.0 programme: default SMS app (started 2026-12-12)
+
+This is the current product direction. It survives restarts: read this section
+before touching UI, manifest, permissions or build files.
+
+### Research: Microsoft SMS Organizer (captured 2026-12-12)
+
+Primary source: the official Play Store listing,
+`https://play.google.com/store/apps/details?id=com.microsoft.android.smsorganizer`.
+Search engines were blocked (HTTP 402 / CAPTCHA), so this inventory is the
+listing plus its review text, not third-party articles.
+
+Facts at capture time:
+
+- Microsoft Corporation, Microsoft Garage project. **Android only**, no iOS
+  version. India-focused, 1M+ installs, **3.2 stars / 51.9K reviews**, listing
+  updated 2026-12-07. It must be set as the default SMS app to work.
+- Play data-safety label: no data shared with third parties; collects app
+  activity + app info/performance; encrypted in transit; "data can't be
+  deleted". Its own pitch is that processing happens on device.
+
+Documented feature inventory, grouped:
+
+- **Inbox**: auto-organizes messages into Personal / Transactional /
+  Promotional; unread filter; star; block spam senders.
+- **OTP / transactions**: transactional SMS separated from chat; banks and
+  OTPs do not mix with personal threads.
+- **Reminders**: automatic reminders for trains, flights, buses, movies,
+  hotels, doctor appointments, bill payments; custom reminders.
+- **Smart assist**: from a reminder, check PNR, flight status, web check-in,
+  book a cab by deep-linking to the right app/page.
+- **Money**: expense passbook across bank accounts and wallets, balance view,
+  per-account expense list.
+- **Travel**: live Indian Railways running status, works offline using GPS;
+  share live train location.
+- **Backup**: Google Drive auto-backup and restore on a new phone.
+- **Messaging UX**: reply from the notification drawer; custom notifications,
+  ringtones, font size; dark theme.
+- **Language**: select a message and translate between English and
+  Hindi/Tamil/Telugu and other supported languages.
+- **Offline**: core features work without internet.
+
+Review signals (more useful than the feature list):
+
+- The top complaint is **delayed incoming SMS and OTPs** (15-minute delays,
+  expired codes). Reliability, not features, is why it sits at 3.2 stars.
+- Users resent forced changes (an "orders" view replacing messages with no
+  opt-out) and repeated nag popups.
+- **Lesson:** reliability and user control beat feature count. Never silence
+  or delete a message the user might need.
+
+Do **not** attribute auto-deletion of OTPs to SMS Organizer. That was an
+internal proposal, rejected below (D20). The listing documents separation,
+not deletion.
+
+### Goal
+
+Ship **Improm 2.0**: a genuine Android default SMS app (SMS + MMS) that a user
+would keep as their daily messenger, with Improm's one-way OTP relay as the
+differentiation. Constraints:
+
+- No `INTERNET` permission in Improm. Classification, codes and relay stay on
+  device. MMS transfer is performed by the platform's `com.android.mms.service`
+  (D24), so picture messages still work without a network permission here.
+- Minimal disruption to Android's baseline messaging UX.
+- Performance in the same class as the platform/Google Messages baseline.
+- Meet Play's default-SMS-handler policy so SMS permissions are legitimate.
+
+### P0 scope (locked, 8 items)
+
+1. True `ROLE_SMS` handler: send/receive SMS and MMS, threads, group threads,
+   dual-SIM. Picture messages are downloaded, rendered, composed and sent
+   through `SmsManager`; MMS blobs stay on the device (D24).
+2. Reliability: no lost, delayed or duplicated messages.
+3. Conversation list, search, archive, delete, inline reply from notification.
+4. Notification control: grouping, per-thread mute, promotional silence.
+5. Personal / Transactional / Promotional classification, rule-based.
+6. OTP detect + Codes view + one-tap copy; **no deletion by default** (D20).
+7. (removed) Block/spam reporting — deferred out of P0.
+8. (removed) Backup/restore — deferred out of P0; say so in onboarding.
+9. Dark theme, font scaling, Indic UI.
+10. Improm relay: opt-in, one recipient, one control point, visible state.
+
+Non-goals for P0: RCS, chat features/typing indicators, cloud AI, Google Drive
+backup, translation, expense passbook, train status, block/report.
+
+### Decisions D18-D23
+
+- **D18 Default SMS handler (amended by D24).** The relay's Play blocker is
+  that `RECEIVE_SMS`/`SEND_SMS` are restricted permissions for non-default
+  handlers. Becoming the default SMS app converts that blocker into
+  compliance. D18 originally excluded MMS; D24 reverses that after the
+  no-`INTERNET` premise was tested and disproved.
+- **D19 Light + blue design system replaces orange (2.0+).** One accent
+  `#1A73E8`; surfaces white/`#F7FAFD`; dividers `#E3E8EF`; text `#1F2933` and
+  `#5F6B7A`; success `#1E8E3E`; promo badge muted `#5F6B7A`. Dark mode uses
+  `#0F141B` background, `#8AB4F8` accent. Type: system font, 12/14/16/20/24,
+  weights **400 and 500 only** — no 700 and no ALL-CAPS strings. Orange is
+  retired; relay ON is green, paused is secondary text.
+- **D20 Codes, not deletion.** OTP messages stay in the provider and in their
+  thread; a Codes view indexes them across threads. No hidden gaps. Optional
+  "Clean up codes" (7/30 days/never) is **off by default**. Manual delete uses
+  a 5-second undo snackbar that defers the provider delete; no message copy.
+  Rationale: P0 has no backup, we are the message custodian, and the security
+  benefit of deleting is theatre.
+- **D21 Contacts permission only on demand.** No contacts prompt at startup.
+  Compose and recipient picking use `ACTION_PICK`, which returns a name and
+  number without `READ_CONTACTS`. `READ_CONTACTS` is requested only in relay
+  setup (to search all contacts for the recipient) or from an explicit
+  "Show contact names" affordance in the inbox. The inbox is number-only
+  until then; initials are derived from digits.
+- **D22 Architecture.** Gradle + AndroidX, Java retained, no Compose. The
+  system Telephony provider is the single source of truth; **no message
+  mirror DB**. Local storage holds only category, archive, mute, OTP cleanup
+  queue, drafts and relay state. Receive path is `SMS_DELIVER` (default app
+  only): dedupe key `address|body|timestamp|subId` -> one provider insert ->
+  classify -> enqueue relay -> notify -> schedule cleanup. Persist before
+  notify; forward before any delete. `SMS_RECEIVED` stays only for the window
+  before the user grants the role, with the same dedupe key.
+- **D23 Play path.** Permissions Declaration describes the full default
+  messenger, not "OTP forwarding". Prominent disclosure + affirmative consent
+  before SMS access. Store listing shows inbox/thread screenshots and says
+  SMS + picture messages, no cloud. Closed testing (12 testers / 14 days) if
+  the developer account is new. Privacy policy and Data Safety = no
+  collection. `INTERNET` must never appear in the merged manifest.
+- **D24 MMS is back in scope (2026-12-12).** Evidence, not preference:
+  - `ROLE_SMS` eligibility never required MMS *implementation*, only the
+    `WAP_PUSH_DELIVER` receiver and `RESPOND_VIA_MESSAGE` service. Verified on
+    an API 35 emulator: once both were declared, the role and all three SMS
+    permissions were granted (`GRANTED_BY_ROLE`) with no prompt.
+  - The old reason for excluding MMS was "MMS needs `INTERNET`". That is
+    false. The emulator's `com.android.mms.service` holds
+    `android.permission.INTERNET` and performs the HTTP transfer;
+    `SmsManager.downloadMultimediaMessage` / `sendMultimediaMessage` delegate
+    to it. Improm can do real MMS **with no network permission and no PDU
+    ever leaving the device**.
+  - `android.jar` has no public MMS PDU parser or encoder (only provider
+    columns). We vendor AOSP's Apache-2.0 `com.google.android.mms` PDU code,
+    as other third-party messengers do.
+  - Consequences: conversations come from `content://mms-sms/conversations`
+    (SMS + MMS unified), group threads are real, MMS blobs go to app files
+    with provider rows pointing at them, and delete/archive must cover both
+    tables plus their part files. The `WAP_PUSH_DELIVER` receiver becomes a
+    real downloader instead of the no-op catcher.
+  - Still out: RCS, cloud, transcoding servers, and relaying picture content.
+    The relay stays text/OTP only; an MMS is never forwarded.
+  - Honest cost: roughly +40-60% on messenger work, two extra milestones, and
+    a carrier-MMSC test gate that an emulator cannot satisfy.
+
+### Design: two idioms, not one
+
+The messenger surface copies Android's own patterns: top app bar + search
+pill, FAB, 72dp rows with 40dp initials avatars, standard bubbles, long-press
+selection, system share sheet. Do **not** apply the glyph-row idiom (D14-D16)
+to the inbox. Glyph actions (`▶`, `⏸`, `🗑`) and the inline "change setting"
+link stay only inside the branded relay/Codes panel, so the relay rules and
+the messenger rules never leak into each other.
+
+### Performance budgets (M0 onward)
+
+- Cold start p50 <= 400ms, p95 <= 700ms on a mid-tier device.
+- Receive -> notification p95 <= 500ms.
+- Conversation list: <1% dropped frames; search 10k messages p95 <= 250ms.
+- APK < 6MB, RAM < 100MB, idle battery < 1%/24h.
+- Zero self-inflicted crashes/ANRs in Play vitals.
+
+### Execution plan (replanned 2026-12-12 for MMS)
+
+| M | Deliverable | Exit gate |
+| --- | --- | --- |
+| M0 | Gradle migration, blue tokens, role request, read-only inbox, `SMS_DELIVER` receive, send, notifications, perf harness | Role granted, receive -> notify <= 500ms, no `INTERNET` |
+| M0.5 | MMS spike: vendored PDU lib, fixture notification -> download -> persist, decide platform auto-persist vs manual insert | One picture renders from a fixture on the emulator |
+| M1 | SMS complete: search, archive/delete, inline reply, mute, **unified `mms-sms` conversation layer** | Reliability drills pass; thread list survives MMS rows |
+| M2 | MMS receive: push parse, download, parts, group threads, download/retry states, notification with image | Fixture + carrier-device pass |
+| M3 | MMS compose: attach via Photo Picker, downscale to carrier max, send, sent/delivered, share-to-message | Picture send verified on a real SIM |
+| M4 | Categories, Codes view, OTP copy, optional cleanup | Classifier golden-set gate |
+| M5 | Relay port to `SMS_DELIVER`, upgrade path, default-lost handling | D17 flow verified on device |
+| M6 | i18n, a11y, dark polish, Play assets, closed track | Pre-launch report clean |
+
+Unified conversation layer is deliberately in M1, before any MMS UI: writing
+the thread list twice costs more than doing it once.
+
+Test plan: unit tests (GSM-7/UCS-2 segmentation, MMS PDU encode/decode
+round-trip, dedupe, classifier golden set >= 95% transactional recall, OTP
+detector, cleanup scheduler); Espresso / UiAutomator (role request, injected
+SMS, injected WAP push fixture, provider writes, inline reply, copy, undo,
+dark, 200% font, RTL); reliability drills (process killed mid-receive,
+process killed mid-download, storage full, provider locked, dual-SIM failure,
+reboot with pending work, 20-message burst); devices Pixel/Samsung/Xiaomi/
+Realme/OnePlus, API 26-36, plus one real SIM for MMS.
+
+Instrumentation: no SDK and no network. Local counters + a 500-event ring
+buffer, hidden diagnostics screen, user-initiated export via Share/Save.
+Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
+
+### Status log
+
+- 2026-12-12: research captured; P0 and decisions D18-D23 locked; plan
+  written. M0 started: Gradle/AndroidX migration, blue tokens, classifier +
+  unit tests. No role request is exposed until the `SMS_DELIVER` write path
+  exists, because a half-built handler can lose messages.
+- 2026-12-12: M0 verified on API 35 emulator. `ROLE_SMS` needs
+  `WAP_PUSH_DELIVER` (mime `application/vnd.wap.mms-message`,
+  `BROADCAST_WAP_PUSH`) and a `RESPOND_VIA_MESSAGE` service
+  (`SEND_RESPOND_VIA_MESSAGE`); with both declared the role and
+  `READ_SMS`/`RECEIVE_SMS`/`SEND_SMS` are granted by role with no prompt.
+  Measured: receive -> notification 75-208ms, inbox ready 12ms, thread ready
+  3ms, compose prefill instant. Fixed a crash: `sms:`/`smsto:` are opaque
+  URIs, so `Uri.getQueryParameter` throws; parse `?body=` by hand.
+- 2026-12-12: D24 added - MMS returns to scope after proving the platform MMS
+  service owns the network. Plan replanned with M0.5 fixture spike, M1
+  unified conversation layer, M2 MMS receive, M3 MMS compose, and later
+  milestones shifted.
 
 ## Known quirks
 

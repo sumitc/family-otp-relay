@@ -129,7 +129,7 @@ def people_compact_rows():
     helper = method(MAIN, 'actionButton')
     if 'setContentDescription' not in helper:
         errors.append('compact actions lost their content descriptions')
-    if 'SOFT_ORANGE' not in helper or 'ORANGE' not in helper:
+    if 'ACCENT_SOFT' not in helper or 'ACCENT' not in helper:
         errors.append('compact actions lost the theme colours')
     if '"Forward here"' in body:
         errors.append('legacy full-width "Forward here" button returned')
@@ -205,7 +205,7 @@ def live_single_next_action():
 def live_status_header():
     body = method(MAIN, 'live')
     errors = []
-    for token in ('"FORWARDING ON"', '"FORWARDING PAUSED"',
+    for token in ('"Forwarding on"', '"Forwarding paused"',
                   'this.inlineInfo(', '"To "',
                   '"New OTPs only. Manage in People."'):
         if token not in body:

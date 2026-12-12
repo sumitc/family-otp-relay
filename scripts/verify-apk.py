@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Structural smoke test for a freshly built APK.
+"""Structural smoke test for a freshly built Improm APK.
 
-Run by build-apk.sh before it reports success. Checks the archive, manifest,
-version fields, launcher declaration and core DEX classes.
+Checks the archive, manifest, version fields, the default-SMS components,
+core DEX classes, and the no-network rule. Run by scripts/build-gradle.sh.
 """
 import importlib.util
 import sys
@@ -28,12 +28,14 @@ def main():
             if required not in names:
                 errors.append(f'missing {required}')
         manifest = z.read('AndroidManifest.xml')
-        dex = z.read('classes.dex')
+        dex = b''.join(z.read(n) for n in sorted(names)
+                       if n.startswith('classes') and n.endswith('.dex'))
 
     try:
         pool, _, attrs = pm.parse(manifest)
     except Exception as e:
         errors.append(f'manifest parse failed: {e}')
+        pool, attrs = {}, []
     else:
         got_name = next((a[2] for a in attrs if a[0] == 'versionName'), None)
         got_code = next((a[2] for a in attrs if a[0] == 'versionCode'), None)
@@ -46,43 +48,77 @@ def main():
             'com.familyrelay.local',
             'android.intent.action.MAIN',
             'android.intent.category.LAUNCHER',
-            'MainActivity',
+            'InboxActivity',
+            'ComposeActivity',
+            'android.intent.action.SENDTO',
+            'android.provider.Telephony.SMS_DELIVER',
+            'android.provider.Telephony.WAP_PUSH_DELIVER',
+            'application/vnd.wap.mms-message',
+            'android.intent.action.RESPOND_VIA_MESSAGE',
+            'android.permission.SEND_RESPOND_VIA_MESSAGE',
+            'android.permission.BROADCAST_WAP_PUSH',
+            'RespondViaMessageService',
+            'MmsPushReceiver',
+            'android.permission.READ_SMS',
+            'android.permission.BROADCAST_SMS',
+            'sms',
+            'smsto',
         ):
             if not any(required in s for s in strings):
                 errors.append(f'manifest missing {required}')
+        if 'android.permission.INTERNET' in strings:
+            errors.append('manifest must not request INTERNET')
+        # The default-SMS role needs the MMS push receiver, but this alpha
+        # still refuses to handle picture messages. Keep the schemes out.
+        if 'mms' in strings or 'mmsto' in strings:
+            errors.append('manifest must not declare MMS schemes')
+        if 'LockedBootCompleted' in strings:
+            errors.append('unexpected manifest entry')
 
     for cls in (
         'Lcom/familyrelay/local/MainActivity;',
         'Lcom/familyrelay/local/SmsReceiver;',
         'Lcom/familyrelay/local/RelayStore;',
         'Lcom/familyrelay/local/PhoneProfile;',
+        'Lcom/familyrelay/local/sms/InboxActivity;',
+        'Lcom/familyrelay/local/sms/ThreadActivity;',
+        'Lcom/familyrelay/local/sms/ComposeActivity;',
+        'Lcom/familyrelay/local/sms/SmsDeliverReceiver;',
+        'Lcom/familyrelay/local/sms/MmsPushReceiver;',
+        'Lcom/familyrelay/local/sms/RespondViaMessageService;',
+        'Lcom/familyrelay/local/sms/MessageClassifier;',
+        'Lcom/familyrelay/local/sms/SmsSender;',
     ):
         if cls.encode() not in dex:
             errors.append(f'DEX missing {cls}')
     if len(dex) < 10000:
         errors.append(f'DEX suspiciously small: {len(dex)} bytes')
 
-    # Both app pages must survive compilation; removed UI must not come back.
+    # Shipped copy must match the current token set; retired UI must not return.
     for token in (
-        b'FORWARDING ON', b'FORWARDING PAUSED', b'SHOW QR', b'SCAN QR',
-        b'to receive OTPs', b'to forward OTPs', b'Try offline detector',
-        b'Review contact', b'Save QR', b'Check locally', b'My contact QR',
+        b'Forwarding on', b'Forwarding paused', b'Make Improm your SMS app',
+        b'Messages', b'Verification code', b'SMS only',
     ):
         if token not in dex:
             errors.append(f'DEX missing UI text: {token.decode()}')
     for stale in (
-        b'FORWARDING RULES', b'Forwarding settings',
-        b'Choose allowed senders', b'Forward here',
+        b'FORWARDING ON', b'FORWARDING PAUSED', b'FORWARDING RULES',
+        b'Forwarding settings', b'Choose allowed senders', b'Forward here',
     ):
         if stale in dex:
             errors.append(f'DEX contains removed UI text: {stale.decode()}')
+
+    size = Path(apk).stat().st_size
+    if size > 6 * 1024 * 1024:
+        errors.append(f'APK exceeds the 6MB budget: {size} bytes')
 
     if errors:
         print('APK VERIFICATION FAILED:')
         for error in errors:
             print(f'  - {error}')
         sys.exit(1)
-    print(f'APK verified: launcher, package, {want_name}/{want_code}, core classes')
+    print(f'APK verified: SMS role components, launcher, no INTERNET, '
+          f'{want_name}/{want_code}, {size} bytes')
 
 
 if __name__ == '__main__':

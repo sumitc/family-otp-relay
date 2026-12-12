@@ -1,10 +1,24 @@
 # Family OTP Relay
 
-On-device Android relay for OTP SMS. Branded **Improm** in the app.
+Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** 1.3.6 (code 21). Authorizing a QR starts forwarding.
+**Status:** Version 2.0.0-alpha1 (code 22) is in progress and not published.
+Install 1.3.6 (code 21) for the relay-only build.
 
-## What it does
+## Where this is going
+
+Improm 2.0 becomes a real Android SMS app, and the OTP relay becomes a feature
+inside it.
+
+- SMS only: send, receive, threads, search, notifications and dual-SIM.
+- No picture messages, no group threads, no RCS.
+- One inbox with Personal, Transactions and Codes.
+- The offline relay keeps working, with one recipient and one switch.
+
+Why a full SMS app: `RECEIVE_SMS` and `SEND_SMS` are restricted on Play.
+A registered default SMS handler may use them; a relay alone may not.
+
+## What the relay does today
 
 - Detects new OTP SMS on your phone, using offline English/Hindi rules.
 - Forwards the full message to one trusted, registered person.
@@ -19,15 +33,12 @@ On-device Android relay for OTP SMS. Branded **Improm** in the app.
 
 ## Screens
 
-- **Live** — short ON/PAUSED header with a link to People.
-- Setup buttons stay until a contact is registered.
-- **People** — title, subtitle, then QR or camera in each card.
-- Each contact is one compact row with glyph actions.
-- Authorizing a scanned QR selects them and starts forwarding.
-- The offline detector sits below a divider.
-
-Explanations sit behind a small **ⓘ** on the header's line, 5–7 words each.
-Spacing is tightened for small screens.
+- **Inbox** — search, category chips, 72dp rows, long-press actions.
+- **Thread** — standard bubbles, delivery state, inline reply.
+- **Codes** — OTP index with one-tap copy; messages stay in place.
+- **Relay** — blue accent, one state row, glyph actions.
+- Colour tokens: accent `#1A73E8`, text `#1F2933` / `#5F6B7A`.
+- Orange is retired. Green means forwarding is on; grey means paused.
 
 ## Before you enable
 
@@ -53,8 +64,9 @@ This repo came from `FamilyRelay.zip` in `widget-playground-v3`.
 The archive had compiled output only. Sources were recovered by decompiling
 the release classes and are now tracked:
 
-- `source/` — decompiled Java, with the crisp UI changes.
-- `scripts/build-apk.sh` — compiles, dexes, patches version, signs.
+- `source/` — decompiled Java, plus the relay logic.
+- `app/` — Gradle module, AndroidX, new 2.0 code and tests.
+- `docs/sms-app/` — UX, architecture, test and Play plan.
 - `.opencode/skills/family-otp-relay/SKILL.md` — project brain.
 
 Build caches and the signed APK remain local and untracked.
@@ -68,25 +80,17 @@ Build caches and the signed APK remain local and untracked.
 - Components: `MainActivity`, `ScanActivity`, `SmsReceiver`,
   `SendResultReceiver`, `ControlReceiver`.
 - Detection: offline regex, 4–8 digit codes, money messages excluded.
-- Colors: accent `#C64309`, background `#FFF8F1`.
+- Gradle 8.11.1, AGP 8.7.2, Java 17, no Compose.
+- Theme: light + blue, weights 400/500 only, no ALL-CAPS labels.
 
 See the project brain skill for the full architecture and flows.
 
 </details>
 
-## APK
+## Build
 
-- Version 1.3.6 (code 21), from `VERSION`.
-- Local build: `dist/Improm-1.3.6.apk`.
-- Rebuild: `npm run apk` (needs Android SDK + JDK 17).
-- Bump the version on every change; Play Store needs a new code each upload.
-- Same signing key, so this installs over earlier 1.x builds.
-
-## Checks
-
-```bash
-npm test        # builds docs, loads page, checks both app pages and dialogs
-npm run apk     # runs all checks, builds, verifies APK structure
-```
-
-The checks keep docs short and both app pages consistent.
+- Release: `npm run apk`, version from `VERSION`.
+- Docs and UI checks: `npm test`.
+- Unit tests: `./gradlew :app:testReleaseUnitTest`.
+- Last stable APK: `dist/Improm-1.3.6.apk`.
+- Version 2.0.0-alpha1 (code 22) is built locally, not shipped.

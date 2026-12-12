@@ -10,3 +10,4 @@ apk-build/
 signed/
 *-unsigned.apk
 .android-tools/
+.DS_Store

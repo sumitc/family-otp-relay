@@ -1,0 +1,79 @@
+# Test plan
+
+## Unit
+
+- GSM-7 and UCS-2 segmentation: 160/70, emoji, Hindi and Tamil.
+- PDU dedupe key and duplicate suppression.
+- Classifier on a golden set of about 300 labelled messages.
+- Transactional recall at or above 95%; OTP messages never silenced.
+- OTP detector and code extraction.
+- Cleanup scheduler respects the off default.
+- Thread reconciliation and archive/mute persistence.
+- MMS PDU round-trip: encode one image, decode it back, parts intact.
+- MMS notification parsing from a saved push fixture.
+- Conversation merge: an SMS and an MMS in one thread keep order.
+
+## Instrumentation
+
+- Role request through `RoleManager`.
+- Injected `SMS_DELIVER` via the emulator console.
+- Injected WAP push fixture through a debug receiver.
+- Provider write assertions: exactly one row per message.
+- Picture download, render, retry after failure, and part cleanup on delete.
+- Inline reply, copy action, delete with five-second undo.
+- Notification channels and promo silence.
+- Dark mode, 200% font scale, RTL, TalkBack labels.
+
+## Reliability drills
+
+- Process killed mid-receive.
+- Process killed mid-download, then resumed.
+- Storage full, provider locked, no SIM.
+- Dual-SIM send failure.
+- Reboot with a pending relay or cleanup job.
+- 20-message burst and a three-year history import.
+- MMS on a real SIM: send, receive, failed download, picture-only thread.
+
+## Performance budgets
+
+- Cold start p50 400ms, p95 700ms.
+- Receive to notification p95 500ms.
+- List jank under 1% dropped frames.
+- Search 10k messages p95 250ms.
+- APK under 6MB, RAM under 100MB.
+- Idle battery under 1% per day.
+
+Measure with Macrobenchmark, JankStats and Perfetto. Capture a trace of the
+receive path on every release candidate.
+
+## Device matrix
+
+Pixel for AOSP, Samsung One UI, Xiaomi HyperOS, Realme or Oppo, OnePlus.
+
+API 26, 29, 31, 33, 35 and 36.
+
+MMS needs a real SIM on at least one device. The emulator proves parsing,
+storage and rendering from fixtures, not carrier download.
+
+## Gates
+
+Every change runs `npm test` for docs and the relay UX suite.
+
+Every APK runs the structural verifier plus the unit suite.
+
+No release candidate ships without one real-SIM MMS send and receive.
+
+Release candidates also need the Play pre-launch report and a 30-minute
+manual soak.
+
+<details>
+<summary><strong>Instrumentation without a network</strong></summary>
+
+No analytics SDK. Counters and timings live in a 500-event ring buffer.
+
+Diagnostics are hidden behind a long-press on the version and exported only
+when the user chooses Share or Save.
+
+Crash and ANR data come from Play Console vitals, which needs no in-app SDK.
+
+</details>

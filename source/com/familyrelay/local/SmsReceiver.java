@@ -50,7 +50,7 @@ extends BroadcastReceiver {
         }, "local-sms-relay").start();
     }
 
-    static void process(Context context, Intent intent) {
+    public static void process(Context context, Intent intent) {
         String ownPhone;
         String original;
         SmsMessage[] messages;

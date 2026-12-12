@@ -53,12 +53,12 @@ import org.json.JSONObject;
 
 public final class MainActivity
 extends Activity {
-    private static final int ORANGE = Color.rgb((int)198, (int)67, (int)9);
-    private static final int SOFT_ORANGE = Color.rgb((int)255, (int)235, (int)219);
-    private static final int INK = Color.rgb((int)43, (int)33, (int)27);
-    private static final int MUTED = Color.rgb((int)114, (int)99, (int)88);
+    private static final int ACCENT = Color.rgb((int)26, (int)115, (int)232);
+    private static final int ACCENT_SOFT = Color.rgb((int)232, (int)240, (int)254);
+    private static final int INK = Color.rgb((int)31, (int)41, (int)51);
+    private static final int MUTED = Color.rgb((int)95, (int)107, (int)122);
     private static final int LINK_BLUE = Color.rgb((int)26, (int)115, (int)232);
-    private static final int BACKGROUND = Color.rgb((int)255, (int)248, (int)241);
+    private static final int BACKGROUND = Color.rgb((int)255, (int)255, (int)255);
     private static final int SMS_PERMISSION_REQUEST = 10;
     private static final int SCAN_REQUEST = 20;
     private static final int DETECTION_PERMISSION_REQUEST = 30;
@@ -134,7 +134,7 @@ extends Activity {
         view.setTextColor(color);
         view.setLineSpacing((float)this.dp(3), 1.0f);
         if (bold) {
-            view.setTypeface(Typeface.create((String)"sans-serif", (int)1));
+            view.setTypeface(Typeface.create("sans-serif-medium", 0));
         }
         view.setPadding(0, this.dp(2), 0, this.dp(4));
         return view;
@@ -168,8 +168,8 @@ extends Activity {
         button.setText((CharSequence)label);
         button.setAllCaps(false);
         button.setTextSize(15.0f);
-        button.setTextColor(primary ? -1 : ORANGE);
-        button.setBackground((Drawable)this.background(primary ? ORANGE : SOFT_ORANGE, 16));
+        button.setTextColor(primary ? -1 : ACCENT);
+        button.setBackground((Drawable)this.background(primary ? ACCENT : ACCENT_SOFT, 16));
         button.setPadding(this.dp(14), this.dp(10), this.dp(14), this.dp(10));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, this.dp(46));
         params.topMargin = this.dp(8);
@@ -187,10 +187,10 @@ extends Activity {
 
     /** Compact icon action: single glyph, theme colours, 38dp target. */
     private TextView actionButton(String glyph, String description, boolean primary, int topMargin, Runnable action) {
-        TextView view = this.text(glyph, 20, primary ? -1 : ORANGE, true);
+        TextView view = this.text(glyph, 20, primary ? -1 : ACCENT, true);
         view.setGravity(17);
         view.setPadding(this.dp(4), this.dp(4), this.dp(4), this.dp(4));
-        view.setBackground((Drawable)this.background(primary ? ORANGE : SOFT_ORANGE, 12));
+        view.setBackground((Drawable)this.background(primary ? ACCENT : ACCENT_SOFT, 12));
         view.setContentDescription((CharSequence)description);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(this.dp(38), this.dp(38));
         params.setMargins(0, topMargin, 0, 0);
@@ -284,7 +284,7 @@ extends Activity {
         this.content.setPadding(this.dp(16), this.dp(12), this.dp(16), this.dp(20));
         scroll.addView((View)this.content);
         root.addView((View)scroll, (ViewGroup.LayoutParams)new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        TextView brand = this.text("IMPROM   /   ALWAYS LOCAL", 11, ORANGE, true);
+        TextView brand = this.text("Improm / always local", 12, ACCENT, true);
         this.content.addView((View)brand);
         if ("People".equals(this.tab)) {
             this.people();
@@ -295,10 +295,10 @@ extends Activity {
         navigation.setBackgroundColor(-1);
         navigation.setPadding(this.dp(8), this.dp(6), this.dp(8), this.dp(6));
         for (String name : new String[]{"Live", "People"}) {
-            TextView item = this.text("Live".equals(name) ? "Live" : "People", 14, this.tab.equals(name) ? ORANGE : MUTED, this.tab.equals(name));
+            TextView item = this.text("Live".equals(name) ? "Live" : "People", 14, this.tab.equals(name) ? ACCENT : MUTED, this.tab.equals(name));
             item.setGravity(17);
             item.setPadding(this.dp(6), this.dp(10), this.dp(6), this.dp(10));
-            item.setBackground((Drawable)this.background(this.tab.equals(name) ? SOFT_ORANGE : -1, 16));
+            item.setBackground((Drawable)this.background(this.tab.equals(name) ? ACCENT_SOFT : -1, 16));
             item.setOnClickListener(v -> {
                 this.tab = name;
                 this.render();
@@ -318,9 +318,9 @@ extends Activity {
         ContactCard recipient = this.store.recipient();
         boolean ready = this.store.profile() != null && recipient != null;
         LinearLayout status = this.card();
-        status.setBackground((Drawable)this.background(SOFT_ORANGE, 24));
+        status.setBackground((Drawable)this.background(ACCENT_SOFT, 24));
         LinearLayout heading = this.inlineInfo(
-            this.text(this.store.enabled() ? "FORWARDING ON" : "FORWARDING PAUSED", 12, ORANGE, true),
+            this.text(this.store.enabled() ? "Forwarding on" : "Forwarding paused", 13, ACCENT, true),
             "New OTPs only. Manage in People.", true);
         if (ready) {
             TextView change = this.link("change setting", () -> {
@@ -380,7 +380,7 @@ extends Activity {
             qr.setContentDescription((CharSequence)"My contact QR");
             qr.setOnClickListener(v -> this.showQr());
             show.addView((View)qr, (ViewGroup.LayoutParams)new LinearLayout.LayoutParams(-1, this.dp(120)));
-            TextView enlarge = this.text("Enlarge", 11, ORANGE, true);
+            TextView enlarge = this.text("Enlarge", 11, ACCENT, true);
             enlarge.setPadding(0, this.dp(2), 0, 0);
             enlarge.setOnClickListener(v -> this.showQr());
             show.addView((View)enlarge);
@@ -495,7 +495,7 @@ extends Activity {
                     status = "Carrier result unknown";
                 }
                 item.addView((View)this.text(event.getString("source") + "  /  " + DateFormat.getDateTimeInstance(2, 3).format(new Date(timestamp)), 11, MUTED, true));
-                item.addView((View)this.text(status, 16, status.startsWith("Failed") ? Color.rgb((int)167, (int)51, (int)37) : ORANGE, true));
+                item.addView((View)this.text(status, 16, status.startsWith("Failed") ? Color.rgb((int)167, (int)51, (int)37) : ACCENT, true));
                 item.addView((View)this.text("From " + event.getString("sender"), 14, INK, false));
                 String recipient = event.getString("recipient");
                 if (recipient.isEmpty()) continue;
@@ -726,7 +726,7 @@ extends Activity {
         sample.setMinLines(3);
         sample.setText((CharSequence)"Your verification code is 482915. Do not share it.");
         layout.addView((View)sample);
-        TextView result = this.text("", 15, ORANGE, true);
+        TextView result = this.text("", 15, ACCENT, true);
         layout.addView((View)result);
         AlertDialog dialog = new AlertDialog.Builder((Context)this).setTitle((CharSequence)"Offline OTP detector").setView((View)layout).setNegativeButton((CharSequence)"Close", null).setPositiveButton((CharSequence)"Check locally", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(-1).setOnClickListener(v -> result.setText((CharSequence)(OtpDetector.isOtp(sample.getText().toString()) ? "OTP pattern found. Nothing sent." : "No OTP pattern. Nothing sent."))));

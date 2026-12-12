@@ -17,8 +17,13 @@ public final class OtpDetector {
     }
 
     public static boolean isOtp(String body) {
+        return findCode(body) != null;
+    }
+
+    /** Returns the first code that satisfies the same rules as {@link #isOtp}. */
+    public static String findCode(String body) {
         if (body == null || body.trim().isEmpty() || body.length() > 4000 || body.trim().startsWith(RELAY_PREFIX)) {
-            return false;
+            return null;
         }
         Matcher context = CONTEXT.matcher(body);
         while (context.find()) {
@@ -33,10 +38,10 @@ public final class OtpDetector {
                 int previous = candidate.start() == 0 ? 32 : (int)body.charAt(candidate.start() - 1);
                 int n = next = candidate.end() == body.length() ? 32 : (int)body.charAt(candidate.end());
                 if ("/.-+=:".indexOf(previous) >= 0 && candidate.start() > 1 && Character.isDigit(body.charAt(candidate.start() - 2)) || "/.-".indexOf(next) >= 0 && candidate.end() + 1 < body.length() && Character.isDigit(body.charAt(candidate.end() + 1)) || previous == 43 || previous == 61 || previous == 47 || previous == 63 || before.matches("(?s).*\\d[ -]$") || after.matches("(?s)^[ -]\\d.*")) continue;
-                return true;
+                return candidate.group();
             }
         }
-        return false;
+        return null;
     }
 }
 

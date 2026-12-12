@@ -24,6 +24,7 @@
 - Provider write assertions: exactly one row per message.
 - Inbox shows sent-only threads; opening a thread flips `read`/`seen`.
 - Inline reply appends to the same thread and clears its notification.
+- Long-press: mark read/unread flips the badge; delete removes both tables.
 - Picture download, render, retry after failure, and part cleanup on delete.
 - Inline reply, copy action, delete with five-second undo.
 - Notification channels and promo silence.

@@ -117,6 +117,11 @@ Opening a thread sets `read`/`seen` on both tables and dismisses only that
 thread's notifications. The inline reply bar writes a `SENT` row and sends
 through `SmsSender`. Group threads hide the bar until group replies ship.
 
+Long-pressing a conversation offers Mark read/unread and Delete (with
+confirmation). Delete goes through `content://mms-sms/conversations/<id>` so
+the provider removes SMS rows, MMS rows and their part files together. Mark
+unread flags only the newest incoming message, so the badge reads one.
+
 Provider queries never run on the main thread. Two IO threads, cursor
 paging of 50 threads and 100 messages, `DiffUtil`, and a batched
 `PhoneLookup` cache.

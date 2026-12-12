@@ -26,6 +26,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -546,6 +547,47 @@ public final class InboxActivity extends Activity {
                 conversation.address));
     }
 
+    private void showActions(Conversation conversation) {
+        String read = conversation.unread > 0 ? "Mark read" : "Mark unread";
+        new AlertDialog.Builder(this)
+                .setTitle(SmsRepository.title(conversation.title))
+                .setItems(new CharSequence[]{read, "Delete conversation"}, (dialog, which) -> {
+                    if (which == 0) {
+                        new Thread(() -> {
+                            if (conversation.unread > 0) {
+                                SmsRepository.markRead(this, conversation.threadId);
+                            } else {
+                                SmsRepository.markUnread(this, conversation.threadId);
+                            }
+                            main.post(this::load);
+                        }, "thread-read").start();
+                    } else {
+                        confirmDelete(conversation);
+                    }
+                })
+                .show();
+    }
+
+    private void confirmDelete(Conversation conversation) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete conversation?")
+                .setMessage("Every message with "
+                        + SmsRepository.title(conversation.title)
+                        + " will be removed from this phone.")
+                .setPositiveButton("Delete", (dialog, which) -> new Thread(() -> {
+                    boolean removed = SmsRepository.deleteThread(this, conversation.threadId);
+                    main.post(() -> {
+                        if (!removed) {
+                            Toast.makeText(this, "The conversation could not be deleted.",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                        load();
+                    });
+                }, "thread-delete").start())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private final class ConversationAdapter
             extends RecyclerView.Adapter<ConversationAdapter.Holder> {
         private final List<Conversation> items = new ArrayList<>();
@@ -675,6 +717,10 @@ public final class InboxActivity extends Activity {
                     unread.setVisibility(View.GONE);
                 }
                 row.setOnClickListener(v -> open(conversation));
+                row.setOnLongClickListener(v -> {
+                    showActions(conversation);
+                    return true;
+                });
                 row.setContentDescription(SmsRepository.title(title)
                         + ", " + conversation.snippet
                         + (conversation.unread > 0

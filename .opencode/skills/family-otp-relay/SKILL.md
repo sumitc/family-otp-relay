@@ -579,8 +579,11 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   Threads have an inline reply bar (1:1 only) that writes `SENT` and reloads;
   the list scrolls to the newest message. New-message `+` in the inbox bar.
   Verified: sent-only thread appeared, unread badge cleared after open,
-  reply landed in the same thread and resorting the inbox. Group replies,
-  MMS sending, archive/search and delivery reports remain for M2/M3.
+  reply landed in the same thread and resorting the inbox. Long-press offers
+  Mark read/unread (newest incoming only) and Delete via
+  `content://mms-sms/conversations/<id>`, which cleans SMS, MMS and parts in
+  one provider call; both verified on the emulator. Group replies, MMS
+  sending, archive/search and delivery reports remain for M2/M3.
 
 ## Known quirks
 

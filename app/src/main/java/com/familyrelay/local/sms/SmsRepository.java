@@ -1,5 +1,7 @@
 package com.familyrelay.local.sms;
 
+import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -444,6 +446,85 @@ public final class SmsRepository {
                     Telephony.Mms.THREAD_ID + "=? AND " + Telephony.Mms.READ + "=0", args);
         } catch (RuntimeException e) {
             Diagnostics.record("mark read failed");
+        }
+    }
+
+    /**
+     * Clears the read flag on the newest incoming message so the thread comes
+     * back with a single unread badge, not one per historical message.
+     */
+    public static void markUnread(Context context, long threadId) {
+        String[] args = {Long.toString(threadId)};
+        long smsId = -1L;
+        long smsDate = -1L;
+        long mmsId = -1L;
+        long mmsDate = -1L;
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(Telephony.Sms.CONTENT_URI,
+                    new String[]{Telephony.Sms._ID, Telephony.Sms.DATE},
+                    Telephony.Sms.THREAD_ID + "=? AND " + Telephony.Sms.TYPE + "="
+                            + Telephony.Sms.MESSAGE_TYPE_INBOX,
+                    args, Telephony.Sms.DATE + " DESC");
+            if (cursor != null && cursor.moveToFirst()) {
+                smsId = cursor.getLong(0);
+                smsDate = cursor.getLong(1);
+            }
+        } catch (RuntimeException e) {
+            Diagnostics.record("mark unread lookup failed");
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        cursor = null;
+        try {
+            cursor = context.getContentResolver().query(Telephony.Mms.CONTENT_URI,
+                    new String[]{Telephony.Mms._ID, Telephony.Mms.DATE},
+                    Telephony.Mms.THREAD_ID + "=? AND " + Telephony.Mms.MESSAGE_BOX + "="
+                            + Telephony.Mms.MESSAGE_BOX_INBOX,
+                    args, Telephony.Mms.DATE + " DESC");
+            if (cursor != null && cursor.moveToFirst()) {
+                mmsId = cursor.getLong(0);
+                mmsDate = cursor.getLong(1) * 1000L;
+            }
+        } catch (RuntimeException e) {
+            Diagnostics.record("mark unread lookup failed");
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        try {
+            ContentValues values = new ContentValues();
+            values.put(Telephony.Sms.READ, 0);
+            values.put(Telephony.Sms.SEEN, 0);
+            values.put(Telephony.Mms.READ, 0);
+            values.put(Telephony.Mms.SEEN, 0);
+            ContentResolver resolver = context.getContentResolver();
+            if (smsId > 0 && smsDate >= mmsDate) {
+                resolver.update(ContentUris.withAppendedId(
+                        Telephony.Sms.CONTENT_URI, smsId), values, null, null);
+            } else if (mmsId > 0) {
+                resolver.update(ContentUris.withAppendedId(
+                        Telephony.Mms.CONTENT_URI, mmsId), values, null, null);
+            }
+        } catch (RuntimeException e) {
+            Diagnostics.record("mark unread failed");
+        }
+    }
+
+    /** Deletes every SMS and picture message in a thread. */
+    public static boolean deleteThread(Context context, long threadId) {
+        if (threadId <= 0) {
+            return false;
+        }
+        try {
+            Uri thread = Uri.parse("content://mms-sms/conversations/" + threadId);
+            return context.getContentResolver().delete(thread, null, null) > 0;
+        } catch (RuntimeException e) {
+            Diagnostics.record("delete failed: " + e.getClass().getSimpleName());
+            return false;
         }
     }
 

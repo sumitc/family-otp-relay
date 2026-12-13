@@ -232,7 +232,7 @@ public final class ThreadActivity extends Activity {
                 List<String> people = SmsRepository.participants(this, threadId);
                 List<SmsRepository.Message> messages =
                         SmsRepository.thread(this, threadId, 400);
-                MessageNotifications.clearThread(this, messages);
+                MessageNotifications.clearThread(this, threadId);
                 main.post(() -> {
                     String label = SmsRepository.participantLabel(people);
                     if (label != null) {

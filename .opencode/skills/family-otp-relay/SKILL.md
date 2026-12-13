@@ -603,6 +603,15 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `_id=?` updates the threads table; `conversations/<id>` updates `pdu`/`sms`
   and throws `no such column: archived`. Verified archive, archived list,
   archived search, unarchive, and that SMS rows survive.
+- 2026-12-13: M1.c notification grouping (`2.0.0-alpha7`, code 28). Alerts
+  are one per thread, keyed by thread id, inside manual group
+  `com.familyrelay.local.MESSAGES`, with one summary ("N conversations", five
+  lines). Recount passes the fresh child because `getActiveNotifications` can
+  lag a post; summary uses `GROUP_ALERT_CHILDREN` (framework builder has no
+  `setSilent`); a child delete intent recounts after swipe. Verified: two
+  threads -> two children + "2 conversations"; repeat message replaced the
+  child; opening one thread -> "1 conversation"; opening the last -> summary
+  cancelled.
 - 2026-12-13: wrote `docs/sms-app/chunks.md`, a chunk ledger that splits
   M1–M6 into session-sized units with file lists, provider facts and
   verification steps. Current pointer: next chunk is M1.a archive view, then

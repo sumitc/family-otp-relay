@@ -23,7 +23,7 @@ re-explores the repo or burns the day on one behaviour.
 ## Current pointer
 
 Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
-archive (alpha6). Next: **M1.c notification grouping**.
+archive (alpha6), notification grouping (alpha7). Next: **M1.b thread mute**.
 
 ## Context packs
 
@@ -53,14 +53,13 @@ Read only what the chunk lists. These cover almost everything:
 - Verify: muted thread receives without a notification, badge still appears,
   unmute restores notifications.
 
-**M1.c Notification grouping** — S
-- Files: `MessageNotifications`.
-- Context: per-thread ids exist; add `setGroup("messages")` on each thread
-  notification and one summary notification.
-- Build: group children per thread, summary shows count, tapping a child opens
-  its thread, summary opens the inbox.
-- Verify: two threads notify as one stack; summary count is right; dismiss all
-  clears both.
+**M1.c Notification grouping** — done (alpha7)
+- Context learned: alert ids must be thread ids so a new message replaces the
+  old alert. `getActiveNotifications` can lag one post, so the fresh child is
+  passed into the recount. Framework `Notification.Builder` has no
+  `setSilent`; use `GROUP_ALERT_CHILDREN` on the summary.
+- Shipped: one alert per conversation, one summary with counts and lines, and
+  a delete intent that recounts after a swipe.
 
 **M1.d Dual-SIM send selection** — M
 - Files: `SmsSender`, `ComposeActivity`, `ThreadActivity`, new small picker.
@@ -225,12 +224,12 @@ Read only what the chunk lists. These cover almost everything:
 
 ## Suggested next six sessions
 
-1. M1.c notification grouping.
-2. M1.b thread mute.
-3. M1.d0 dual-SIM probe, then M1.d.
-4. M2.a0 pending store spike.
-5. M2.a tap to download.
-6. M2.b group replies.
+1. M1.b thread mute.
+2. M1.d0 dual-SIM probe, then M1.d.
+3. M2.a0 pending store spike.
+4. M2.a tap to download.
+5. M2.b group replies.
+6. M4.a codes screen.
 
 Finishing M1 first keeps the SMS surface trustworthy before MMS grows.
 

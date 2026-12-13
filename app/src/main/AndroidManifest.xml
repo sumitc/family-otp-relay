@@ -80,6 +80,10 @@
             android:exported="false" />
 
         <receiver
+            android:name="com.familyrelay.local.sms.NotificationDismissReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="com.familyrelay.local.sms.MmsDownloadReceiver"
             android:exported="false" />
 

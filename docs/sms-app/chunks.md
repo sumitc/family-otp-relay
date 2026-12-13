@@ -23,8 +23,9 @@ re-explores the repo or burns the day on one behaviour.
 ## Current pointer
 
 Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
-archive (alpha6), notification grouping (alpha7), SIM probe (alpha8).
-Mute is folded into M4.c. Next: **M1.d dual-SIM send selection**.
+archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
+pending store (alpha9). Mute is folded into M4.c and dual-SIM send is
+parked for hardware. Next: **M2.a tap to download**.
 
 ## Context packs
 
@@ -64,7 +65,8 @@ Read only what the chunk lists. These cover almost everything:
 - Result: permission is requested lazily from the picker only, never at
   startup, and only when more than one modem exists.
 
-**M1.d Dual-SIM send selection** — M
+**M1.d Dual-SIM send selection** — DEVICE
+- Needs real dual-SIM hardware; the emulator has one modem and one mock SIM.
 - Files: `SmsSender`, `ComposeActivity`, `ThreadActivity`, new `DualSim` UI.
 - Depends on M1.d0.
 - Build: SIM chip when two modems exist, lazy `READ_PHONE_STATE` request, per
@@ -74,13 +76,17 @@ Read only what the chunk lists. These cover almost everything:
 
 ## M2 — MMS receive hardening
 
-**M2.a0 Pending store spike** — S
-- Files: `MmsDownloader` only, plus a throwaway log.
-- Context: today a picture is persisted only after a successful download, so
-  there is nothing to retry or tap.
-- Build: log the WAP push fields and decide the pending row shape (local
-  prefs versus an `mms` row with no parts). Ship no UI.
-- Verify: one log line per push with content location, size, expiry.
+**M2.a0 Pending store spike** — done (alpha9)
+- Files: `MmsPending`, `MmsDownloader`, debug receiver.
+- Context: a picture was persisted only after a successful download, so there
+  was nothing to retry or tap.
+- Findings: a parts-less `mms` inbox row with `m_type=130` is accepted, lists
+  in `conversations?simple=true` with the subject as snippet, and renders in
+  the thread. The provider's own thread union already counts `m_type=130`.
+- Findings: after deleting that row the thread snippet becomes null, so the
+  next step must update the pending row in place, not delete and reinsert.
+- Shipped: push fields logged (location, size, expiry, subject, transaction)
+  plus a debug insert/clear pair. No UI.
 
 **M2.a Tap to download** — M
 - Files: `MmsDownloader`, `SmsRepository`, `ThreadActivity`, `InboxActivity`.
@@ -226,12 +232,12 @@ Read only what the chunk lists. These cover almost everything:
 
 ## Suggested next six sessions
 
-1. M1.d dual-SIM send selection.
-2. M2.a0 pending store spike.
-3. M2.a tap to download.
-4. M2.b group replies.
-5. M2.c picture notification.
-6. M4.a codes screen.
+1. M2.a tap to download.
+2. M2.b group replies.
+3. M2.c picture notification.
+4. M4.a codes screen.
+5. M4.b opt-in cleanup.
+6. M4.c promo silence and thread mute.
 
 Finishing M1 first keeps the SMS surface trustworthy before MMS grows.
 

@@ -69,6 +69,18 @@ receiver for the default role, so it is real, not a stub.
    each part file; Improm opens the part URI and writes the bytes.
 5. Notify with the caption, then let the thread render the picture.
 
+Before download, store the push as a parts-less `mms` row:
+`msg_box=inbox`, `m_type=130`, plus `ct_l`, `exp`, `m_size`, `sub`, `tr_id`
+and a `THREAD_ID` from the sender. The row needs no parts, and the provider
+lists the thread with the subject as its snippet.
+
+`content://mms-sms/conversations/<id>` counts `m_type=130`, so the message
+sorts like any other. Keep the row id: on success, update it in place
+instead of inserting a second row.
+
+Replacing the row is wrong. After a delete the provider leaves the thread
+snippet null, so the picture's caption never returns on its own.
+
 A failed download posts a low-priority retry notice. Keeping an explicit
 `Tap to download` row is M2 work.
 

@@ -32,6 +32,8 @@
   summary; opening the last thread removes it.
 - SIM probe: without phone state the active list is empty, the count throws,
   and the default SMS subscription still resolves.
+- Pending picture: a push stores a parts-less `mms` row, the inbox lists the
+  thread with the subject, and deleting it nulls the thread snippet.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

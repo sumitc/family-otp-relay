@@ -431,7 +431,13 @@ differentiation. Constraints:
 Non-goals for P0: RCS, chat features/typing indicators, cloud AI, Google Drive
 backup, translation, expense passbook, train status, block/report.
 
-### Decisions D18-D23
+### Decisions D18-D24
+
+- **D25 Pending picture store is a provider row.** A push becomes a
+  parts-less `mms` inbox row (`m_type=130`, `ct_l`, `exp`, `m_size`, `sub`,
+  `tr_id`) instead of a prefs list. The provider lists it, and its own thread
+  union counts 130. M2.a must update that row in place: delete+insert nulls
+  the thread snippet.
 
 - **D18 Default SMS handler (amended by D24).** The relay's Play blocker is
   that `RECEIVE_SMS`/`SEND_SMS` are restricted permissions for non-default
@@ -622,6 +628,15 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `DualSim.probe` logs `ImpromDualSim` on every inbox start (temporary).
 - 2026-12-13: thread mute folded into M4.c (one alert gate with promo
   silence); ledger order updated so M1.d is next.
+- 2026-12-13: M2.a0 pending store spike (`2.0.0-alpha9`, code 30). A push is
+  now stored as a parts-less `mms` inbox row (`m_type=130`, `ct_l`, `exp`,
+  `m_size`, `sub`, `tr_id`, `thread_id`, `sub_id`). Emulator proof: insert
+  accepted, `conversations?simple=true` lists the thread with the subject as
+  snippet, the thread view renders a "Message" bubble, and the provider's own
+  union already counts 130. Deleting that row nulls the thread snippet, so
+  M2.a must update the pending row in place. Debug receiver modes: `push`
+  (fields + pending row) and `clear`; default still stores the fixture.
+  D8 dual-SIM send marked DEVICE (needs real hardware).
 - 2026-12-13: wrote `docs/sms-app/chunks.md`, a chunk ledger that splits
   M1–M6 into session-sized units with file lists, provider facts and
   verification steps. Current pointer: next chunk is M1.a archive view, then

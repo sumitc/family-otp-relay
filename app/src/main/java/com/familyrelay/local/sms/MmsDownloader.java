@@ -76,6 +76,7 @@ final class MmsDownloader {
             return;
         }
         String url = new String(location, StandardCharsets.UTF_8);
+        describe(ind, url, subscription(intent));
         String transaction = transactionId(ind);
         if (!claim(context, url)) {
             record("mms push skipped: duplicate");
@@ -172,6 +173,19 @@ final class MmsDownloader {
                 body, date, result);
     }
 
+    /** Logs the push fields so a pending store can be sized before it ships. */
+    private static void describe(NotificationInd ind, String url, int subId) {
+        long now = System.currentTimeMillis() / 1000L;
+        long expiry = ind.getExpiry();
+        String subject = ind.getSubject() == null ? null : ind.getSubject().getString();
+        record("mms push: location=" + url
+                + " size=" + ind.getMessageSize()
+                + " expiry=" + expiry + " in " + (expiry - now) + "s"
+                + " subject=" + subject
+                + " transaction=" + MmsPending.text(ind.getTransactionId())
+                + " sub=" + subId);
+    }
+
     private static String transactionId(NotificationInd ind) {
         byte[] value = ind.getTransactionId();
         String raw = value == null
@@ -238,6 +252,29 @@ final class MmsDownloader {
     private static boolean debuggable(Context context) {
         return (context.getApplicationInfo().flags
                 & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    /** Emulator-only: exercises the push log and pending row without a carrier. */
+    static void debugPush(Context context, String from) {
+        try {
+            String url = "http://mms.test/improm/push-" + System.currentTimeMillis();
+            NotificationInd ind = new NotificationInd();
+            ind.setContentLocation(url.getBytes(StandardCharsets.UTF_8));
+            ind.setMessageSize(41820);
+            ind.setExpiry(System.currentTimeMillis() / 1000L + 7200);
+            ind.setSubject(new com.familyrelay.local.mms.pdu.EncodedStringValue(
+                    "Pending check"));
+            ind.setTransactionId(("spike-" + System.currentTimeMillis())
+                    .getBytes(StandardCharsets.UTF_8));
+            int subId = SubscriptionManager.getDefaultSmsSubscriptionId();
+            describe(ind, url, subId);
+            MmsPending.insert(context, from == null ? "+919900112233" : from, url,
+                    ind.getMessageSize(), ind.getExpiry(),
+                    ind.getSubject().getString(),
+                    MmsPending.text(ind.getTransactionId()), subId);
+        } catch (Exception e) {
+            record("mms debug push failed: " + e.getClass().getSimpleName());
+        }
     }
 
     /** Emulator-only: proves store and render without a carrier MMSC. */

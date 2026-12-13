@@ -4,13 +4,26 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Debug builds only: stores a generated picture message for emulator checks. */
+/**
+ * Debug builds only: fixture and push checks for emulator runs.
+ * `--es mode push` logs fields and stores a pending row; `--es mode clear`
+ * removes them; no mode stores a generated picture message.
+ */
 public final class DebugMmsReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         Context app = context.getApplicationContext();
         int subId = MmsDownloader.subscription(intent);
         String from = intent.getStringExtra("number");
-        new Thread(() -> MmsDownloader.fixture(app, subId, from), "mms-fixture").start();
+        String mode = intent.getStringExtra("mode");
+        new Thread(() -> {
+            if ("push".equals(mode)) {
+                MmsDownloader.debugPush(app, from);
+            } else if ("clear".equals(mode)) {
+                MmsPending.clear(app);
+            } else {
+                MmsDownloader.fixture(app, subId, from);
+            }
+        }, "mms-fixture").start();
     }
 }

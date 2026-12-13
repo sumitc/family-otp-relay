@@ -526,6 +526,10 @@ the messenger rules never leak into each other.
 | M5 | Relay port to `SMS_DELIVER`, upgrade path, default-lost handling | D17 flow verified on device |
 | M6 | i18n, a11y, dark polish, Play assets, closed track | Pre-launch report clean |
 
+Work rhythm: one chunk at a time from `docs/sms-app/chunks.md`, one VERSION
+bump and one commit each. The ledger names the files and provider facts a
+chunk needs, so a session starts from that pack, not from the repo.
+
 Unified conversation layer is deliberately in M1, before any MMS UI: writing
 the thread list twice costs more than doing it once.
 
@@ -592,6 +596,11 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `sms.status`. Emulator: "Dinner" found thread 2 whose newest message is "On
   my way"; "Sunrise" found both picture threads; sent row read "· Sent".
   Group replies, MMS sending, archive and dual-SIM send selection remain.
+- 2026-12-13: wrote `docs/sms-app/chunks.md`, a chunk ledger that splits
+  M1–M6 into session-sized units with file lists, provider facts and
+  verification steps. Current pointer: next chunk is M1.a archive view, then
+  notification grouping, mute, dual-SIM probe. Archive fact: the provider
+  accepts only `archived` on `content://mms-sms/conversations/<id>` updates.
 
 ## Known quirks
 

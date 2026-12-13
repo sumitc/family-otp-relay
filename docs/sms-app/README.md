@@ -40,6 +40,7 @@ still has no server.
 - [UX flows](ux-flows.md) — screens, states, design tokens.
 - [Architecture](architecture.md) — build, data, receive path.
 - [Test plan](test-plan.md) — budgets, drills, gates.
+- [Chunk ledger](chunks.md) — session-sized chunks and their context.
 - [Play release](play-release.md) — policy and rollout.
 
 <details>

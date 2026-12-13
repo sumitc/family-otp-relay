@@ -25,6 +25,8 @@
 - Inbox shows sent-only threads; opening a thread flips `read`/`seen`.
 - Inline reply appends to the same thread and clears its notification.
 - Long-press: mark read/unread flips the badge; delete removes both tables.
+- Archive: hides the thread from the inbox, keeps its rows, lists it in
+  Archived, and unarchiving restores it. Only the collection URI works.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

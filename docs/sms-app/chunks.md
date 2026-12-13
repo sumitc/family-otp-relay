@@ -22,8 +22,8 @@ re-explores the repo or burns the day on one behaviour.
 
 ## Current pointer
 
-Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5).
-Next: **M1.a archive view**.
+Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
+archive (alpha6). Next: **M1.c notification grouping**.
 
 ## Context packs
 
@@ -36,15 +36,12 @@ Read only what the chunk lists. These cover almost everything:
 
 ## M1 — SMS complete (remaining)
 
-**M1.a Archive view** — S
-- Files: `SmsRepository`, `InboxActivity`.
-- Context: provider allows only one conversation update, `archived`
-  (`Threads.ARCHIVED`), via `content://mms-sms/conversations/<id>`. The
-  conversations query already returns `archived`; the inbox ignores it today.
-- Build: filter archived out of the default list, archive and unarchive from
-  long-press, add an "Archived" entry to the overflow menu.
-- Verify: archive leaves All, appears in Archived, unarchive restores it, and
-  the rows were never deleted.
+**M1.a Archive view** — done (alpha6)
+- Context learned: only the collection URI
+  `content://mms-sms/conversations` with selection `_id=?` writes the thread
+  table. The per-thread URI updates `pdu`/`sms` and throws on `archived`.
+- Shipped: inbox hides archived threads, overflow opens Archived, long-press
+  archives and unarchives, search stays inside the current view.
 
 **M1.b Thread mute** — S
 - Files: `MessageNotifications`, `SmsRepository` (or a small `MuteStore`),
@@ -228,12 +225,12 @@ Read only what the chunk lists. These cover almost everything:
 
 ## Suggested next six sessions
 
-1. M1.a archive view.
-2. M1.c notification grouping.
-3. M1.b thread mute.
-4. M1.d0 dual-SIM probe, then M1.d.
-5. M2.a0 pending store spike.
-6. M2.a tap to download.
+1. M1.c notification grouping.
+2. M1.b thread mute.
+3. M1.d0 dual-SIM probe, then M1.d.
+4. M2.a0 pending store spike.
+5. M2.a tap to download.
+6. M2.b group replies.
 
 Finishing M1 first keeps the SMS surface trustworthy before MMS grows.
 

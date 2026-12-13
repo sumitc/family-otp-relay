@@ -596,6 +596,13 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `sms.status`. Emulator: "Dinner" found thread 2 whose newest message is "On
   my way"; "Sunrise" found both picture threads; sent row read "· Sent".
   Group replies, MMS sending, archive and dual-SIM send selection remain.
+- 2026-12-13: M1.a archive (`2.0.0-alpha6`, code 27). Inbox hides archived
+  threads, overflow switches to an Archived view with its own empty copy, and
+  long-press archives/unarchives. Provider fact corrected on the emulator:
+  only the collection URI `content://mms-sms/conversations` with selection
+  `_id=?` updates the threads table; `conversations/<id>` updates `pdu`/`sms`
+  and throws `no such column: archived`. Verified archive, archived list,
+  archived search, unarchive, and that SMS rows survive.
 - 2026-12-13: wrote `docs/sms-app/chunks.md`, a chunk ledger that splits
   M1–M6 into session-sized units with file lists, provider facts and
   verification steps. Current pointer: next chunk is M1.a archive view, then

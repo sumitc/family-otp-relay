@@ -54,9 +54,11 @@ public final class InboxActivity extends Activity {
     private LinearLayout chips;
     private LinearLayout notificationsCard;
     private TextView status;
+    private TextView heading;
     private EditText search;
     private RecyclerView list;
     private Filter filter = Filter.ALL;
+    private boolean archivedMode;
     private boolean loading;
     private int loadGeneration;
     private final Runnable reload = this::load;
@@ -199,16 +201,16 @@ public final class InboxActivity extends Activity {
         bar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 56)));
 
-        TextView title = new TextView(this);
-        title.setText("Messages");
-        title.setTextSize(20);
-        title.setTextColor(Tokens.TEXT);
-        title.setTypeface(Typeface.create("sans-serif-medium", 0));
-        title.setOnLongClickListener(v -> {
+        heading = new TextView(this);
+        heading.setText("Messages");
+        heading.setTextSize(20);
+        heading.setTextColor(Tokens.TEXT);
+        heading.setTypeface(Typeface.create("sans-serif-medium", 0));
+        heading.setOnLongClickListener(v -> {
             showDiagnostics();
             return true;
         });
-        bar.addView(title, new LinearLayout.LayoutParams(0,
+        bar.addView(heading, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView compose = new TextView(this);
@@ -396,9 +398,16 @@ public final class InboxActivity extends Activity {
         status.setText("Loading messages\u2026");
         new Thread(() -> {
             try {
-                List<Conversation> loaded = query.isEmpty()
-                        ? SmsRepository.conversations(this, 500)
-                        : SmsRepository.search(this, query, 200);
+                List<Conversation> loaded;
+                if (archivedMode) {
+                    loaded = query.isEmpty()
+                            ? SmsRepository.conversations(this, 500, true)
+                            : SmsRepository.search(this, query, 200, true);
+                } else {
+                    loaded = query.isEmpty()
+                            ? SmsRepository.conversations(this, 500)
+                            : SmsRepository.search(this, query, 200);
+                }
                 main.post(() -> {
                     if (generation != loadGeneration) {
                         return;
@@ -422,6 +431,8 @@ public final class InboxActivity extends Activity {
     }
 
     private void applyFilter() {
+        String query = search.getText().toString().trim().toLowerCase(
+                java.util.Locale.getDefault());
         List<Conversation> shown = new ArrayList<>();
         for (Conversation item : all) {
             if (filter == Filter.PERSONAL
@@ -435,17 +446,28 @@ public final class InboxActivity extends Activity {
             if (filter == Filter.CODES && !item.otp) {
                 continue;
             }
+            if (!query.isEmpty()
+                    && !item.title.toLowerCase(java.util.Locale.getDefault())
+                    .contains(query)
+                    && !item.snippet.toLowerCase(java.util.Locale.getDefault())
+                    .contains(query)) {
+                continue;
+            }
             shown.add(item);
         }
         adapter.set(shown);
         if (shown.isEmpty() && !loading) {
             status.setVisibility(View.VISIBLE);
-            String query = search.getText().toString().trim();
-            status.setText(query.isEmpty()
-                    ? all.isEmpty()
-                        ? "No messages yet. New SMS will appear here."
-                        : "Nothing matches this filter."
-                    : "No messages match \u201c" + query + "\u201d.");
+            String typed = search.getText().toString().trim();
+            if (!typed.isEmpty()) {
+                status.setText("No messages match \u201c" + typed + "\u201d.");
+            } else if (!all.isEmpty()) {
+                status.setText("Nothing matches this filter.");
+            } else if (archivedMode) {
+                status.setText("No archived conversations.");
+            } else {
+                status.setText("No messages yet. New SMS will appear here.");
+            }
         } else {
             status.setVisibility(View.GONE);
         }
@@ -453,12 +475,21 @@ public final class InboxActivity extends Activity {
 
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(archivedMode ? "Inbox" : "Archived");
         menu.getMenu().add("New message");
         menu.getMenu().add("Improm relay");
         menu.getMenu().add("Refresh");
         menu.getMenu().add("About Improm");
         menu.setOnMenuItemClickListener(item -> {
             CharSequence title = item.getTitle();
+            if ("Archived".contentEquals(title)) {
+                setArchivedMode(true);
+                return true;
+            }
+            if ("Inbox".contentEquals(title)) {
+                setArchivedMode(false);
+                return true;
+            }
             if ("New message".contentEquals(title)) {
                 startActivity(new Intent(this, ComposeActivity.class));
                 return true;
@@ -553,12 +584,22 @@ public final class InboxActivity extends Activity {
                 conversation.address));
     }
 
+    private void setArchivedMode(boolean archived) {
+        archivedMode = archived;
+        heading.setText(archived ? "Archived" : "Messages");
+        load();
+    }
+
     private void showActions(Conversation conversation) {
         String read = conversation.unread > 0 ? "Mark read" : "Mark unread";
+        String archive = archivedMode ? "Unarchive" : "Archive";
         new AlertDialog.Builder(this)
                 .setTitle(SmsRepository.title(conversation.title))
-                .setItems(new CharSequence[]{read, "Delete conversation"}, (dialog, which) -> {
+                .setItems(new CharSequence[]{archive, read, "Delete conversation"},
+                        (dialog, which) -> {
                     if (which == 0) {
+                        toggleArchive(conversation);
+                    } else if (which == 1) {
                         new Thread(() -> {
                             if (conversation.unread > 0) {
                                 SmsRepository.markRead(this, conversation.threadId);
@@ -572,6 +613,27 @@ public final class InboxActivity extends Activity {
                     }
                 })
                 .show();
+    }
+
+    private void toggleArchive(Conversation conversation) {
+        boolean target = !archivedMode;
+        new Thread(() -> {
+            boolean done = SmsRepository.setArchived(
+                    this, conversation.threadId, target);
+            main.post(() -> {
+                if (!done) {
+                    Toast.makeText(this, target
+                            ? "The conversation could not be archived."
+                            : "The conversation could not be moved to the inbox.",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, target
+                            ? "Conversation archived"
+                            : "Moved to inbox", Toast.LENGTH_SHORT).show();
+                }
+                load();
+            });
+        }, "thread-archive").start();
     }
 
     private void confirmDelete(Conversation conversation) {

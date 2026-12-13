@@ -126,10 +126,18 @@ accepts every part, "Delivered" when the carrier report arrives, "Not sent"
 when the radio rejects a part. Both SMS paths register sent and delivered
 `PendingIntent`s, and the row `status` column is the source of truth.
 
-Long-pressing a conversation offers Mark read/unread and Delete (with
-confirmation). Delete goes through `content://mms-sms/conversations/<id>` so
-the provider removes SMS rows, MMS rows and their part files together. Mark
-unread flags only the newest incoming message, so the badge reads one.
+Long-pressing a conversation offers Archive, Mark read/unread and Delete
+(with confirmation). Delete goes through
+`content://mms-sms/conversations/<id>` so the provider removes SMS rows, MMS
+rows and their part files together. Mark unread flags only the newest
+incoming message, so the badge reads one.
+
+Archive is a thread flag, not a message move. Write it to the collection URI
+`content://mms-sms/conversations` with selection `_id=?`; only that path
+updates the threads table and accepts just `archived`. The per-thread URI
+updates `pdu` and `sms`, which have no `archived` column, so it throws.
+Archived threads leave the inbox, keep every message, and appear in the
+Archived view reachable from the overflow menu.
 
 Provider queries never run on the main thread. Two IO threads, cursor
 paging of 50 threads and 100 messages, `DiffUtil`, and a batched

@@ -88,6 +88,12 @@ public final class SmsRepository {
     }
 
     public static List<Conversation> conversations(Context context, int limit) {
+        return conversations(context, limit, false);
+    }
+
+    /** Inbox list, or the archive when {@code archived} is true. */
+    public static List<Conversation> conversations(Context context, int limit,
+                                                   boolean archived) {
         final Context proxy = context;
         Map<Long, Conversation> byThread = new LinkedHashMap<>();
         Map<Long, Boolean> otpSeen = new LinkedHashMap<>();
@@ -149,7 +155,10 @@ public final class SmsRepository {
                         item.date, count == null ? 0 : count, item.category, otp));
             }
             out.sort((a, b) -> Long.compare(b.date, a.date));
-            return out;
+            if (archived) {
+                return onlyArchived(context, out);
+            }
+            return withoutArchived(context, out);
         } catch (SecurityException e) {
             throw new IllegalStateException(
                     "Allow SMS access to show your messages.", e);
@@ -165,9 +174,15 @@ public final class SmsRepository {
      * then collapses hits to one row per conversation, newest first.
      */
     public static List<Conversation> search(Context context, String query, int limit) {
+        return search(context, query, limit, false);
+    }
+
+    /** Provider-wide search, optionally limited to archived conversations. */
+    public static List<Conversation> search(Context context, String query, int limit,
+                                            boolean archived) {
         String term = query == null ? "" : query.trim();
         if (term.isEmpty()) {
-            return conversations(context, limit);
+            return conversations(context, limit, archived);
         }
         String pattern = "%" + term
                 .replace("\\", "\\\\")
@@ -225,9 +240,84 @@ public final class SmsRepository {
         List<Conversation> out = new ArrayList<>(byThread.values());
         out.sort((a, b) -> Long.compare(b.date, a.date));
         if (out.size() > limit) {
-            return new ArrayList<>(out.subList(0, limit));
+            out = new ArrayList<>(out.subList(0, limit));
+        }
+        return archived ? onlyArchived(context, out) : withoutArchived(context, out);
+    }
+
+    private static List<Conversation> onlyArchived(Context context,
+                                                   List<Conversation> items) {
+        Map<Long, Boolean> flags = archiveFlags(context);
+        List<Conversation> out = new ArrayList<>();
+        for (Conversation item : items) {
+            if (Boolean.TRUE.equals(flags.get(item.threadId))) {
+                out.add(item);
+            }
         }
         return out;
+    }
+
+    private static List<Conversation> withoutArchived(Context context,
+                                                      List<Conversation> items) {
+        Map<Long, Boolean> flags = archiveFlags(context);
+        if (flags.isEmpty()) {
+            return items;
+        }
+        List<Conversation> out = new ArrayList<>();
+        for (Conversation item : items) {
+            if (!Boolean.TRUE.equals(flags.get(item.threadId))) {
+                out.add(item);
+            }
+        }
+        return out;
+    }
+
+    /** Thread id to archived flag, from the provider's thread table. */
+    private static Map<Long, Boolean> archiveFlags(Context context) {
+        Map<Long, Boolean> flags = new LinkedHashMap<>();
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    Uri.parse("content://mms-sms/conversations?simple=true"),
+                    new String[]{"_id", "archived"}, null, null, null);
+            if (cursor == null) {
+                return flags;
+            }
+            while (cursor.moveToNext()) {
+                if (cursor.getInt(1) == 1) {
+                    flags.put(cursor.getLong(0), Boolean.TRUE);
+                }
+            }
+        } catch (RuntimeException e) {
+            Diagnostics.record("archive flags unavailable");
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return flags;
+    }
+
+    /**
+     * Moves a conversation in or out of the archive. Only the collection URI
+     * writes the thread table; the per-thread URI updates pdu and sms, which
+     * have no archived column. Messages themselves are kept.
+     */
+    public static boolean setArchived(Context context, long threadId, boolean archived) {
+        if (threadId <= 0) {
+            return false;
+        }
+        ContentValues values = new ContentValues();
+        values.put("archived", archived ? 1 : 0);
+        try {
+            int changed = context.getContentResolver().update(
+                    Uri.parse("content://mms-sms/conversations"),
+                    values, "_id=?", new String[]{Long.toString(threadId)});
+            return changed > 0;
+        } catch (RuntimeException e) {
+            Diagnostics.record("archive failed: " + e.getClass().getSimpleName());
+            return false;
+        }
     }
 
     private static void searchMms(Context context, String pattern, Map<Long, String> titles,

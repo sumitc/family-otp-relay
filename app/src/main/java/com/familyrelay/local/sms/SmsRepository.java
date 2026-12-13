@@ -54,13 +54,19 @@ public final class SmsRepository {
         public final int type;
         public final boolean mms;
         public final Bitmap picture;
+        public final int status;
 
         Message(long id, String address, String body, long date, int type) {
-            this(id, address, body, date, type, false, null);
+            this(id, address, body, date, type, false, null, -1);
         }
 
         Message(long id, String address, String body, long date, int type,
                 boolean mms, Bitmap picture) {
+            this(id, address, body, date, type, mms, picture, -1);
+        }
+
+        Message(long id, String address, String body, long date, int type,
+                boolean mms, Bitmap picture, int status) {
             this.id = id;
             this.address = address;
             this.body = body;
@@ -68,6 +74,7 @@ public final class SmsRepository {
             this.type = type;
             this.mms = mms;
             this.picture = picture;
+            this.status = status;
         }
 
         public boolean outgoing() {
@@ -146,6 +153,168 @@ public final class SmsRepository {
         } catch (SecurityException e) {
             throw new IllegalStateException(
                     "Allow SMS access to show your messages.", e);
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+    }
+
+    /**
+     * Provider-wide message search. Matches SMS bodies and picture captions,
+     * then collapses hits to one row per conversation, newest first.
+     */
+    public static List<Conversation> search(Context context, String query, int limit) {
+        String term = query == null ? "" : query.trim();
+        if (term.isEmpty()) {
+            return conversations(context, limit);
+        }
+        String pattern = "%" + term
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_") + "%";
+        Map<Long, String> titles = threadTitles(context);
+        Map<Long, Conversation> byThread = new LinkedHashMap<>();
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    Telephony.Sms.CONTENT_URI,
+                    new String[]{
+                            Telephony.Sms._ID,
+                            Telephony.Sms.THREAD_ID,
+                            Telephony.Sms.ADDRESS,
+                            Telephony.Sms.BODY,
+                            Telephony.Sms.DATE,
+                            Telephony.Sms.TYPE
+                    },
+                    Telephony.Sms.BODY + " LIKE ? ESCAPE '\\' AND " + Telephony.Sms.TYPE
+                            + " IN (" + Telephony.Sms.MESSAGE_TYPE_INBOX
+                            + "," + Telephony.Sms.MESSAGE_TYPE_SENT
+                            + "," + Telephony.Sms.MESSAGE_TYPE_OUTBOX
+                            + "," + Telephony.Sms.MESSAGE_TYPE_FAILED
+                            + "," + Telephony.Sms.MESSAGE_TYPE_QUEUED + ")",
+                    new String[]{pattern}, Telephony.Sms.DATE + " DESC");
+            if (cursor != null) {
+                int scanned = 0;
+                while (cursor.moveToNext() && scanned < limit * 2) {
+                    scanned++;
+                    long threadId = cursor.getLong(1);
+                    String address = value(cursor.getString(2));
+                    String body = value(cursor.getString(3));
+                    long date = cursor.getLong(4);
+                    boolean incoming = cursor.getInt(5) == Telephony.Sms.MESSAGE_TYPE_INBOX;
+                    Conversation existing = byThread.get(threadId);
+                    if (existing != null && existing.date >= date) {
+                        continue;
+                    }
+                    MessageClassifier.Result result =
+                            MessageClassifier.classify(address, body);
+                    byThread.put(threadId, new Conversation(threadId, address,
+                            titles.containsKey(threadId) ? titles.get(threadId) : address,
+                            body, date, 0, result.category, incoming && result.otp));
+                }
+            }
+        } catch (RuntimeException e) {
+            // Fall through to picture results, then to whatever matched already.
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        searchMms(context, pattern, titles, byThread, limit);
+        List<Conversation> out = new ArrayList<>(byThread.values());
+        out.sort((a, b) -> Long.compare(b.date, a.date));
+        if (out.size() > limit) {
+            return new ArrayList<>(out.subList(0, limit));
+        }
+        return out;
+    }
+
+    private static void searchMms(Context context, String pattern, Map<Long, String> titles,
+                                  Map<Long, Conversation> byThread, int limit) {
+        Map<Long, String> captions = new LinkedHashMap<>();
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    Telephony.Mms.Part.CONTENT_URI,
+                    new String[]{Telephony.Mms.Part.MSG_ID, Telephony.Mms.Part.TEXT},
+                    Telephony.Mms.Part.TEXT + " LIKE ? ESCAPE '\\' AND "
+                            + Telephony.Mms.Part.CONTENT_TYPE + "=?",
+                    new String[]{pattern, "text/plain"}, null);
+            if (cursor == null) {
+                return;
+            }
+            while (cursor.moveToNext() && captions.size() < limit) {
+                long mid = cursor.getLong(0);
+                String text = value(cursor.getString(1)).trim();
+                if (mid > 0 && !text.isEmpty() && !captions.containsKey(mid)) {
+                    captions.put(mid, text);
+                }
+            }
+        } catch (RuntimeException e) {
+            return;
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        if (captions.isEmpty()) {
+            return;
+        }
+
+        StringBuilder ids = new StringBuilder();
+        for (Long mid : captions.keySet()) {
+            if (ids.length() > 0) {
+                ids.append(',');
+            }
+            ids.append(mid);
+        }
+        cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    Telephony.Mms.CONTENT_URI,
+                    new String[]{
+                            Telephony.Mms._ID,
+                            Telephony.Mms.THREAD_ID,
+                            Telephony.Mms.DATE,
+                            Telephony.Mms.SUBJECT,
+                            Telephony.Mms.MESSAGE_BOX
+                    },
+                    Telephony.Mms._ID + " IN (" + ids + ")",
+                    null, Telephony.Mms.DATE + " DESC");
+            if (cursor == null) {
+                return;
+            }
+            while (cursor.moveToNext()) {
+                long id = cursor.getLong(0);
+                long threadId = cursor.getLong(1);
+                long date = cursor.getLong(2) * 1000L;
+                String subject = cursor.getString(3);
+                int box = cursor.getInt(4);
+                if (threadId <= 0) {
+                    continue;
+                }
+                Conversation existing = byThread.get(threadId);
+                if (existing != null && existing.date >= date) {
+                    continue;
+                }
+                String caption = captions.get(id);
+                String snippet = caption != null ? caption
+                        : subject != null && !subject.trim().isEmpty()
+                        ? subject.trim() : "Picture message";
+                String address = existing == null
+                        ? MmsStore.fromAddress(context, id) : existing.address;
+                MessageClassifier.Result result =
+                        MessageClassifier.classify(address, snippet);
+                byThread.put(threadId, new Conversation(threadId,
+                        address == null ? "" : address,
+                        titles.containsKey(threadId) ? titles.get(threadId)
+                                : address == null ? "Unknown" : address,
+                        snippet, date, 0, result.category,
+                        box == Telephony.Mms.MESSAGE_BOX_INBOX && result.otp));
+            }
+        } catch (RuntimeException e) {
+            // SMS hits remain usable.
         } finally {
             if (cursor != null) {
                 cursor.close();
@@ -233,7 +402,8 @@ public final class SmsRepository {
                             Telephony.Sms.ADDRESS,
                             Telephony.Sms.BODY,
                             Telephony.Sms.DATE,
-                            Telephony.Sms.TYPE
+                            Telephony.Sms.TYPE,
+                            Telephony.Sms.STATUS
                     },
                     Telephony.Sms.THREAD_ID + "=?",
                     new String[]{Long.toString(threadId)},
@@ -243,7 +413,8 @@ public final class SmsRepository {
             }
             while (cursor.moveToNext() && all.size() < limit) {
                 all.add(new Message(cursor.getLong(0), value(cursor.getString(1)),
-                        value(cursor.getString(2)), cursor.getLong(3), cursor.getInt(4)));
+                        value(cursor.getString(2)), cursor.getLong(3),
+                        cursor.getInt(4), false, null, cursor.getInt(5)));
             }
             addMms(context, threadId, limit, all);
             all.sort((a, b) -> Long.compare(a.date, b.date));

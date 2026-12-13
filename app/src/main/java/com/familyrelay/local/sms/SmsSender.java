@@ -17,6 +17,7 @@ import java.util.ArrayList;
 /** Minimal SMS send path. Writes the provider row, then asks the radio to send. */
 public final class SmsSender {
     static final String ACTION_SENT = "com.familyrelay.local.SMS_SENT";
+    static final String ACTION_DELIVERED = "com.familyrelay.local.SMS_DELIVERED";
     static final String EXTRA_ROW = "row_id";
 
     private SmsSender() {
@@ -49,16 +50,23 @@ public final class SmsSender {
 
         long rowId = writeRow(app, address, body);
         ArrayList<PendingIntent> sent = new ArrayList<>();
+        ArrayList<PendingIntent> delivered = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             Intent callback = new Intent(app, ComposeSentReceiver.class)
                     .setAction(ACTION_SENT)
                     .putExtra(EXTRA_ROW, rowId)
                     .putExtra("part", i);
-            sent.add(PendingIntent.getBroadcast(app, (int) (rowId * 100 + i), callback,
+            sent.add(PendingIntent.getBroadcast(app, (int) (rowId * 200 + i), callback,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            Intent receipt = new Intent(app, ComposeDeliveredReceiver.class)
+                    .setAction(ACTION_DELIVERED)
+                    .putExtra(EXTRA_ROW, rowId)
+                    .putExtra("part", i);
+            delivered.add(PendingIntent.getBroadcast(app, (int) (rowId * 200 + i + 100),
+                    receipt, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         try {
-            manager.sendMultipartTextMessage(address, null, parts, sent, null);
+            manager.sendMultipartTextMessage(address, null, parts, sent, delivered);
             Diagnostics.record("sent " + parts.size() + " part(s)");
         } catch (RuntimeException e) {
             if (rowId > 0) {
@@ -85,6 +93,21 @@ public final class SmsSender {
         } catch (RuntimeException e) {
             Diagnostics.record("sent row was not stored");
             return -1L;
+        }
+    }
+
+    static void markStatus(Context context, long rowId, int status) {
+        if (rowId <= 0) {
+            return;
+        }
+        ContentValues values = new ContentValues();
+        values.put(Telephony.Sms.STATUS, status);
+        try {
+            context.getContentResolver().update(
+                    ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, rowId),
+                    values, null, null);
+        } catch (RuntimeException e) {
+            Diagnostics.record("sent status was not updated");
         }
     }
 

@@ -13,12 +13,14 @@ public final class ComposeSentReceiver extends BroadcastReceiver {
         if (!SmsSender.ACTION_SENT.equals(intent.getAction())) {
             return;
         }
+        long rowId = intent.getLongExtra(SmsSender.EXTRA_ROW, -1L);
         if (getResultCode() == Activity.RESULT_OK) {
+            SmsSender.markStatus(context, rowId, Telephony.Sms.STATUS_PENDING);
             return;
         }
-        long rowId = intent.getLongExtra(SmsSender.EXTRA_ROW, -1L);
         if (rowId > 0) {
             SmsSender.mark(context, rowId, Telephony.Sms.MESSAGE_TYPE_FAILED);
+            SmsSender.markStatus(context, rowId, Telephony.Sms.STATUS_FAILED);
         }
         Diagnostics.record("carrier rejected a message part: " + getResultCode());
     }

@@ -36,7 +36,6 @@ import com.familyrelay.local.sms.SmsRepository.Conversation;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /** Launcher and read-only inbox for Improm 2.0 (M0). */
 public final class InboxActivity extends Activity {
@@ -59,6 +58,7 @@ public final class InboxActivity extends Activity {
     private RecyclerView list;
     private Filter filter = Filter.ALL;
     private boolean loading;
+    private int loadGeneration;
     private final Runnable reload = this::load;
     private final ContentObserver observer = new ContentObserver(main) {
         @Override
@@ -158,6 +158,8 @@ public final class InboxActivity extends Activity {
             @Override
             public void afterTextChanged(Editable s) {
                 applyFilter();
+                main.removeCallbacks(reload);
+                main.postDelayed(reload, 250L);
             }
         });
 
@@ -387,16 +389,20 @@ public final class InboxActivity extends Activity {
     }
 
     private void load() {
-        if (loading) {
-            return;
-        }
+        final String query = search == null ? "" : search.getText().toString().trim();
+        final int generation = ++loadGeneration;
         loading = true;
         status.setVisibility(View.VISIBLE);
         status.setText("Loading messages\u2026");
         new Thread(() -> {
             try {
-                List<Conversation> loaded = SmsRepository.conversations(this, 500);
+                List<Conversation> loaded = query.isEmpty()
+                        ? SmsRepository.conversations(this, 500)
+                        : SmsRepository.search(this, query, 200);
                 main.post(() -> {
+                    if (generation != loadGeneration) {
+                        return;
+                    }
                     loading = false;
                     all.clear();
                     all.addAll(loaded);
@@ -404,6 +410,9 @@ public final class InboxActivity extends Activity {
                 });
             } catch (RuntimeException e) {
                 main.post(() -> {
+                    if (generation != loadGeneration) {
+                        return;
+                    }
                     loading = false;
                     status.setVisibility(View.VISIBLE);
                     status.setText(e.getMessage());
@@ -413,7 +422,6 @@ public final class InboxActivity extends Activity {
     }
 
     private void applyFilter() {
-        String query = search.getText().toString().trim().toLowerCase(Locale.getDefault());
         List<Conversation> shown = new ArrayList<>();
         for (Conversation item : all) {
             if (filter == Filter.PERSONAL
@@ -427,19 +435,17 @@ public final class InboxActivity extends Activity {
             if (filter == Filter.CODES && !item.otp) {
                 continue;
             }
-            if (!query.isEmpty()
-                    && !item.title.toLowerCase(Locale.getDefault()).contains(query)
-                    && !item.snippet.toLowerCase(Locale.getDefault()).contains(query)) {
-                continue;
-            }
             shown.add(item);
         }
         adapter.set(shown);
         if (shown.isEmpty() && !loading) {
             status.setVisibility(View.VISIBLE);
-            status.setText(all.isEmpty()
-                    ? "No messages yet. New SMS will appear here."
-                    : "Nothing matches this filter.");
+            String query = search.getText().toString().trim();
+            status.setText(query.isEmpty()
+                    ? all.isEmpty()
+                        ? "No messages yet. New SMS will appear here."
+                        : "Nothing matches this filter."
+                    : "No messages match \u201c" + query + "\u201d.");
         } else {
             status.setVisibility(View.GONE);
         }

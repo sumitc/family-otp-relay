@@ -25,6 +25,9 @@
 - Inbox shows sent-only threads; opening a thread flips `read`/`seen`.
 - Inline reply appends to the same thread and clears its notification.
 - Long-press: mark read/unread flips the badge; delete removes both tables.
+- Search: an older message and an MMS caption both surface their thread.
+- Delivery state: radio accept shows Sent, carrier report shows Delivered,
+  radio rejection shows Not sent.
 - Picture download, render, retry after failure, and part cleanup on delete.
 - Inline reply, copy action, delete with five-second undo.
 - Notification channels and promo silence.

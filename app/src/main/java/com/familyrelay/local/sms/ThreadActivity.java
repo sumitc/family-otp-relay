@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Telephony;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -357,11 +358,21 @@ public final class ThreadActivity extends Activity {
                 }
                 body.setVisibility(pictureOnly ? View.GONE : View.VISIBLE);
                 body.setText(message.body);
-                time.setText(SmsRepository.fullTime(message.date));
+                String stamp = SmsRepository.fullTime(message.date);
+                if (outgoing) {
+                    if (message.type == Telephony.Sms.MESSAGE_TYPE_FAILED) {
+                        stamp += " \u00b7 Not sent";
+                    } else if (message.status == Telephony.Sms.STATUS_COMPLETE) {
+                        stamp += " \u00b7 Delivered";
+                    } else {
+                        stamp += " \u00b7 Sent";
+                    }
+                }
+                time.setText(stamp);
                 time.setGravity(outgoing ? Gravity.END : Gravity.START);
                 line.setContentDescription((outgoing ? "Sent: " : "Received: ")
                         + (message.picture != null ? "picture, " : "")
-                        + message.body + ", " + SmsRepository.fullTime(message.date));
+                        + message.body + ", " + stamp);
 
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,

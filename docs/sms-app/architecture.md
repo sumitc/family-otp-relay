@@ -117,6 +117,15 @@ Opening a thread sets `read`/`seen` on both tables and dismisses only that
 thread's notifications. The inline reply bar writes a `SENT` row and sends
 through `SmsSender`. Group threads hide the bar until group replies ship.
 
+Search runs in the provider, not on the loaded page: SMS `body LIKE` and
+picture `part.text LIKE` matches collapse to one row per conversation, so a
+thread surfaces even when the match is an older message or a picture caption.
+
+Sent messages carry a delivery state in the timeline: "Sent" once the radio
+accepts every part, "Delivered" when the carrier report arrives, "Not sent"
+when the radio rejects a part. Both SMS paths register sent and delivered
+`PendingIntent`s, and the row `status` column is the source of truth.
+
 Long-pressing a conversation offers Mark read/unread and Delete (with
 confirmation). Delete goes through `content://mms-sms/conversations/<id>` so
 the provider removes SMS rows, MMS rows and their part files together. Mark

@@ -76,6 +76,10 @@
             android:exported="false" />
 
         <receiver
+            android:name="com.familyrelay.local.sms.ComposeDeliveredReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="com.familyrelay.local.sms.MmsDownloadReceiver"
             android:exported="false" />
 

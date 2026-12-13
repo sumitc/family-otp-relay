@@ -582,8 +582,16 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   reply landed in the same thread and resorting the inbox. Long-press offers
   Mark read/unread (newest incoming only) and Delete via
   `content://mms-sms/conversations/<id>`, which cleans SMS, MMS and parts in
-  one provider call; both verified on the emulator. Group replies, MMS
-  sending, archive/search and delivery reports remain for M2/M3.
+  one provider call; both verified on the emulator.
+- 2026-12-12: M1 search + delivery state (`2.0.0-alpha5`, code 26). Inbox
+  search now queries the provider (`sms.body LIKE`, `mms part.text LIKE`) and
+  collapses hits per thread, so older messages and picture captions surface
+  with the matched text as the snippet. `SmsSender` registers delivered
+  `PendingIntent`s (`ComposeDeliveredReceiver`), the sent receiver writes
+  `STATUS_PENDING`, and the timeline stamps "Sent"/"Delivered"/"Not sent" from
+  `sms.status`. Emulator: "Dinner" found thread 2 whose newest message is "On
+  my way"; "Sunrise" found both picture threads; sent row read "· Sent".
+  Group replies, MMS sending, archive and dual-SIM send selection remain.
 
 ## Known quirks
 

@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.provider.Telephony;
 import android.service.notification.StatusBarNotification;
@@ -48,6 +49,13 @@ public final class MessageNotifications {
     public static void post(Context context, long messageId, long threadId,
                             String address, String body, long date,
                             MessageClassifier.Result classification) {
+        post(context, messageId, threadId, address, body, date, classification, null);
+    }
+
+    /** Picture messages expand to the decoded image; text messages stay text. */
+    public static void post(Context context, long messageId, long threadId,
+                            String address, String body, long date,
+                            MessageClassifier.Result classification, Bitmap picture) {
         if (Build.VERSION.SDK_INT >= 33
                 && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) {
             Diagnostics.record("notification skipped: permission missing");
@@ -71,7 +79,12 @@ public final class MessageNotifications {
                 .setSmallIcon(R.drawable.ic_message)
                 .setContentTitle(SmsRepository.title(address))
                 .setContentText(body)
-                .setStyle(new Notification.BigTextStyle().bigText(body))
+                .setStyle(picture == null
+                        ? new Notification.BigTextStyle().bigText(body)
+                        : new Notification.BigPictureStyle()
+                                .bigPicture(picture)
+                                .setBigContentTitle(SmsRepository.title(address))
+                                .setSummaryText(body))
                 .setWhen(date)
                 .setShowWhen(true)
                 .setCategory(Notification.CATEGORY_MESSAGE)
@@ -84,6 +97,9 @@ public final class MessageNotifications {
                         new Intent(context, NotificationDismissReceiver.class)
                                 .setAction(NotificationDismissReceiver.ACTION_DISMISSED),
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        if (picture != null) {
+            builder.setLargeIcon(picture);
+        }
 
         if (classification.otp) {
             builder.setSubText("Verification code");

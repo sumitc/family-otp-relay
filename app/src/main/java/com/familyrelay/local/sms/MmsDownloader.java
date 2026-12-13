@@ -250,16 +250,16 @@ final class MmsDownloader {
         if (threadId <= 0 || address == null) {
             return;
         }
-        MmsStore.Content preview = MmsStore.preview(context, id);
-        String caption = preview.text == null ? "" : preview.text.trim();
+        MmsStore.Content content = MmsStore.content(context, id);
+        String caption = content.text == null ? "" : content.text.trim();
         String body = caption.isEmpty()
-                ? (preview.pictureCount > 0 ? "Picture message" : "Message")
+                ? (content.pictureCount > 0 ? "Picture message" : "Message")
                 : caption;
         long date = pdu.getDate() > 0
                 ? pdu.getDate() * 1000L : System.currentTimeMillis();
         MessageClassifier.Result result = MessageClassifier.classify(address, caption);
         MessageNotifications.post(context, 1_000_000_000L + id, threadId, address,
-                body, date, result);
+                body, date, result, content.picture);
     }
 
     /** Logs the push fields so a pending store can be sized before it ships. */

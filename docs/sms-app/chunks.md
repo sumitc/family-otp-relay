@@ -24,9 +24,9 @@ re-explores the repo or burns the day on one behaviour.
 
 Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
 archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
-pending store (alpha9), tap to download (alpha10), group replies (alpha11).
-Mute is folded into M4.c and dual-SIM send is parked for hardware. Next:
-**M2.c picture notification**.
+pending store (alpha9), tap to download (alpha10), group replies (alpha11),
+picture notification (alpha12). Mute is folded into M4.c and dual-SIM send is
+parked for hardware. Next: **M4.a Codes screen**.
 
 ## Context packs
 
@@ -114,11 +114,16 @@ Read only what the chunk lists. These cover almost everything:
   needs one call per recipient; the sent row can carry `THREAD_ID` directly,
   and a debug receiver can seed a multi-recipient thread for emulator checks.
 
-**M2.c Picture notification** — S
-- Files: `MessageNotifications`, `SmsDeliverReceiver` (MMS path).
-- Build: big-picture style notification with the decoded thumbnail, tap opens
-  the thread with the image visible.
-- Verify: fixture notification shows the picture and opens the right thread.
+**M2.c Picture notification** — done (alpha12)
+- Files: `MessageNotifications`, `MmsDownloader`.
+- Built: `post` gained a bitmap overload; a decoded picture becomes a
+  `BigPictureStyle` alert with the caption and a large-icon thumbnail; text
+  messages keep `BigTextStyle`; the tap opens the same thread.
+- Verified: fixture notification showed `template=BigPictureStyle` with a
+  480x320 `android.picture`, `numWithBigPicture=1`, and tapping it opened the
+  sender's thread with the picture visible.
+- Learned: use `MmsStore.content` at notify time for the bitmap; `preview`
+  only counts parts. Decode cost is paid once and reused by the thread.
 
 **M2.d DEVICE real carrier pass** — M (needs SIM)
 - Context: no MMSC exists on the emulator, so this is the only real proof.

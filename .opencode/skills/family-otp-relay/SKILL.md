@@ -637,6 +637,13 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   M2.a must update the pending row in place. Debug receiver modes: `push`
   (fields + pending row) and `clear`; default still stores the fixture.
   D8 dual-SIM send marked DEVICE (needs real hardware).
+- 2026-12-13: M2.c picture notification (`2.0.0-alpha12`, code 33).
+  `MessageNotifications.post` has a bitmap overload: a received picture
+  becomes `BigPictureStyle` with the caption as summary and the bitmap as large
+  icon, while text keeps `BigTextStyle`. `MmsDownloader.notifyStored` now uses
+  `MmsStore.content` for the bitmap (`preview` only counts parts). Verified via
+  `dumpsys notification`: `template=BigPictureStyle`, `android.picture` 480x320,
+  `numWithBigPicture=1`; tapping opened the thread.
 - 2026-12-13: M2.b group thread replies (`2.0.0-alpha11`, code 32).
   `SmsSender.sendGroup` writes one sent row with the supplied `THREAD_ID` and
   calls `sendMultipartTextMessage` once per participant; 1:1 still uses

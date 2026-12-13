@@ -160,6 +160,11 @@ The recount receives the just-posted child because
 `getActiveNotifications` can lag one post behind. The summary uses
 `GROUP_ALERT_CHILDREN`, since the framework builder has no `setSilent`.
 
+Picture messages expand to the decoded image: `BigPictureStyle` with the
+caption as the summary, plus the same bitmap as the large icon so the
+collapsed alert shows a thumbnail. Tapping opens the thread, which decodes and
+renders the picture.
+
 Opening a thread cancels only its own alert and recounts. A swipe fires a
 delete intent that recounts too, so the count never goes stale.
 

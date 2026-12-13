@@ -42,6 +42,8 @@
 - Group reply: a multi-recipient thread shows the reply bar, one reply stores
   one sent row in the shared thread, and the radio is asked once per person.
 - Group partial failure: note which recipients failed only when a send throws.
+- Picture notification: a received picture expands to the image, shows the
+  caption, and tapping it opens the sender's thread with the picture visible.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

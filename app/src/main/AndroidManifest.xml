@@ -51,6 +51,10 @@
             android:exported="false" />
 
         <activity
+            android:name="com.familyrelay.local.sms.CodesActivity"
+            android:exported="false" />
+
+        <activity
             android:name="com.familyrelay.local.sms.ComposeActivity"
             android:exported="true">
             <intent-filter>

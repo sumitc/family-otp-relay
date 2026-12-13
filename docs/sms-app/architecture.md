@@ -168,6 +168,13 @@ renders the picture.
 Opening a thread cancels only its own alert and recounts. A swipe fires a
 delete intent that recounts too, so the count never goes stale.
 
+### Codes
+
+The Codes screen scans received SMS newest first and keeps the rows whose body
+passes `OtpDetector.findCode`. It groups them as Today, Yesterday and Earlier,
+copies a code on tap, and is strictly read-only: no row is ever removed, so a
+code survives any later cleanup pass that only touches promotional messages.
+
 ### SIM selection
 
 Without `READ_PHONE_STATE`, the active subscription list is empty and

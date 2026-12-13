@@ -44,6 +44,9 @@
 - Group partial failure: note which recipients failed only when a send throws.
 - Picture notification: a received picture expands to the image, shows the
   caption, and tapping it opens the sender's thread with the picture visible.
+- Codes: the Codes chip and the overflow item open the Codes screen; received
+  OTPs group under Today, older ones under Yesterday/Earlier; Copy puts the
+  code on the clipboard; no message row is deleted.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

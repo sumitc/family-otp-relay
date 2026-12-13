@@ -637,6 +637,13 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   M2.a must update the pending row in place. Debug receiver modes: `push`
   (fields + pending row) and `clear`; default still stores the fixture.
   D8 dual-SIM send marked DEVICE (needs real hardware).
+- 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
+  `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
+  via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap
+  or Copy chip, read-only. The inbox Codes chip and a new overflow "Codes"
+  item both open it. Verified with three injected OTPs (Today) and older rows
+  (Yesterday); pasted the copied code into the search field. No provider row
+  removed. M4.b cleanup must skip rows that yield a code.
 - 2026-12-13: M2.c picture notification (`2.0.0-alpha12`, code 33).
   `MessageNotifications.post` has a bitmap overload: a received picture
   becomes `BigPictureStyle` with the caption as summary and the bitmap as large

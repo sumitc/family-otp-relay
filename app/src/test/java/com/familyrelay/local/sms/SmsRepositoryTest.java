@@ -42,6 +42,15 @@ public class SmsRepositoryTest {
     }
 
     @Test
+    public void codeSectionsMatchDayBoundaries() {
+        long today = 1_000L;
+        long yesterday = 0L;
+        assertEquals("Today", CodesActivity.section(today, today, yesterday));
+        assertEquals("Yesterday", CodesActivity.section(500L, today, yesterday));
+        assertEquals("Earlier", CodesActivity.section(-1L, today, yesterday));
+    }
+
+    @Test
     public void unknownOrEmptyIdsFallBack() {
         assertNull(SmsRepository.label(people(), null));
         assertNull(SmsRepository.label(people(), ""));

@@ -386,6 +386,10 @@ public final class InboxActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.rightMargin = Tokens.dp(this, 4);
         chip.setOnClickListener(v -> {
+            if (value == Filter.CODES) {
+                startActivity(new Intent(this, CodesActivity.class));
+                return;
+            }
             filter = value;
             buildChips();
             applyFilter();
@@ -480,6 +484,7 @@ public final class InboxActivity extends Activity {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add(archivedMode ? "Inbox" : "Archived");
         menu.getMenu().add("New message");
+        menu.getMenu().add("Codes");
         menu.getMenu().add(MmsPending.auto(this)
                 ? "Auto-download pictures: On" : "Auto-download pictures: Off");
         menu.getMenu().add("Improm relay");
@@ -497,6 +502,10 @@ public final class InboxActivity extends Activity {
             }
             if ("New message".contentEquals(title)) {
                 startActivity(new Intent(this, ComposeActivity.class));
+                return true;
+            }
+            if ("Codes".contentEquals(title)) {
+                startActivity(new Intent(this, CodesActivity.class));
                 return true;
             }
             if (title != null && title.toString().startsWith("Auto-download pictures:")) {

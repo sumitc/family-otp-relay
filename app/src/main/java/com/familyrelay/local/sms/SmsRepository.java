@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.graphics.Bitmap;
 import android.provider.Telephony;
 
+import com.familyrelay.local.OtpDetector;
 import com.familyrelay.local.sms.MessageClassifier.Category;
 
 import java.text.SimpleDateFormat;
@@ -43,6 +44,25 @@ public final class SmsRepository {
             this.unread = unread;
             this.category = category;
             this.otp = otp;
+        }
+    }
+
+    public static final class Code {
+        public final long id;
+        public final long threadId;
+        public final String address;
+        public final String body;
+        public final String code;
+        public final long date;
+
+        Code(long id, long threadId, String address, String body, String code,
+             long date) {
+            this.id = id;
+            this.threadId = threadId;
+            this.address = address;
+            this.body = body;
+            this.code = code;
+            this.date = date;
         }
     }
 
@@ -250,6 +270,53 @@ public final class SmsRepository {
             out = new ArrayList<>(out.subList(0, limit));
         }
         return archived ? onlyArchived(context, out) : withoutArchived(context, out);
+    }
+
+    /**
+     * Verification codes from received messages, newest first. Read-only:
+     * callers copy a code and never remove the source row.
+     */
+    public static List<Code> codes(Context context, int limit) {
+        List<Code> out = new ArrayList<>();
+        Cursor cursor = null;
+        try {
+            cursor = context.getContentResolver().query(
+                    Telephony.Sms.CONTENT_URI,
+                    new String[]{
+                            Telephony.Sms._ID,
+                            Telephony.Sms.THREAD_ID,
+                            Telephony.Sms.ADDRESS,
+                            Telephony.Sms.BODY,
+                            Telephony.Sms.DATE
+                    },
+                    Telephony.Sms.TYPE + "=?",
+                    new String[]{Integer.toString(Telephony.Sms.MESSAGE_TYPE_INBOX)},
+                    Telephony.Sms.DATE + " DESC");
+            if (cursor == null) {
+                return out;
+            }
+            int scanned = 0;
+            while (cursor.moveToNext() && scanned < limit * 4 && out.size() < limit) {
+                scanned++;
+                String body = value(cursor.getString(3));
+                String code = OtpDetector.findCode(body);
+                if (code == null) {
+                    continue;
+                }
+                out.add(new Code(cursor.getLong(0), cursor.getLong(1),
+                        value(cursor.getString(2)), body, code, cursor.getLong(4)));
+            }
+            return out;
+        } catch (SecurityException e) {
+            throw new IllegalStateException(
+                    "Allow SMS access to show your codes.", e);
+        } catch (RuntimeException e) {
+            return out;
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
     }
 
     private static List<Conversation> onlyArchived(Context context,

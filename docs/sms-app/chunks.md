@@ -25,8 +25,8 @@ re-explores the repo or burns the day on one behaviour.
 Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
 archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
 pending store (alpha9), tap to download (alpha10), group replies (alpha11),
-picture notification (alpha12). Mute is folded into M4.c and dual-SIM send is
-parked for hardware. Next: **M4.a Codes screen**.
+picture notification (alpha12), Codes screen (alpha13). Mute is folded into
+M4.c and dual-SIM send is parked for hardware. Next: **M4.b opt-in cleanup**.
 
 ## Context packs
 
@@ -166,12 +166,18 @@ Read only what the chunk lists. These cover almost everything:
 
 ## M4 — categories, codes, cleanup
 
-**M4.a Codes screen** — S
-- Files: `InboxActivity` (Codes chip), new `CodesActivity`.
-- Context: `OtpDetector.findCode` and the copy chip already work.
-- Build: dedicated list with expiry grouping, copy on tap, no auto-delete.
-- Verify: codes are grouped, copy puts the code on the clipboard, messages
-  survive a cleanup pass when cleanup is off.
+**M4.a Codes screen** — done (alpha13)
+- Files: `CodesActivity`, `SmsRepository`, `InboxActivity`, manifest.
+- Built: `SmsRepository.codes` scans received SMS with `OtpDetector.findCode`
+  newest first; a dedicated screen groups Today/Yesterday/Earlier, copies on
+  tap or on the Copy chip, and never deletes a row. The Codes chip and the
+  overflow item both open it.
+- Verified: three injected OTPs appeared under Today with the right sender and
+  time; older rows grouped as Yesterday; tapping Copy then pasting into the
+  inbox search field produced the code; no provider row was removed.
+- Learned: `OtpDetector.findCode` is enough for indexing; no extra local store
+  is needed. Group by local day boundaries, not elapsed hours.
+- Follow-up: M4.b cleanup must skip any row that yields a code.
 
 **M4.b Opt-in cleanup** — M
 - Files: new cleanup job plus settings, `SmsRepository` delete helpers.

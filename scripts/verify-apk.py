@@ -103,7 +103,7 @@ def main():
     for token in (
         b'Forwarding on', b'Forwarding paused', b'Make Improm your SMS app',
         b'Messages', b'Verification code', b'Picture message',
-        b'Messages \xc2\xb7 on device',
+        b'Messages \xc2\xb7 on device', b'Tap to download',
     ):
         if token not in dex:
             errors.append(f'DEX missing UI text: {token.decode()}')

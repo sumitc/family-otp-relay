@@ -55,6 +55,7 @@ public final class SmsRepository {
         public final boolean mms;
         public final Bitmap picture;
         public final int status;
+        public final boolean pending;
 
         Message(long id, String address, String body, long date, int type) {
             this(id, address, body, date, type, false, null, -1);
@@ -67,6 +68,11 @@ public final class SmsRepository {
 
         Message(long id, String address, String body, long date, int type,
                 boolean mms, Bitmap picture, int status) {
+            this(id, address, body, date, type, mms, picture, status, false);
+        }
+
+        Message(long id, String address, String body, long date, int type,
+                boolean mms, Bitmap picture, int status, boolean pending) {
             this.id = id;
             this.address = address;
             this.body = body;
@@ -75,6 +81,7 @@ public final class SmsRepository {
             this.mms = mms;
             this.picture = picture;
             this.status = status;
+            this.pending = pending;
         }
 
         public boolean outgoing() {
@@ -533,7 +540,8 @@ public final class SmsRepository {
                     new String[]{
                             Telephony.Mms._ID,
                             Telephony.Mms.DATE,
-                            Telephony.Mms.MESSAGE_BOX
+                            Telephony.Mms.MESSAGE_BOX,
+                            Telephony.Mms.MESSAGE_TYPE
                     },
                     Telephony.Mms.THREAD_ID + "=? AND " + Telephony.Mms.MESSAGE_BOX
                             + " IN (" + Telephony.Mms.MESSAGE_BOX_INBOX
@@ -548,6 +556,15 @@ public final class SmsRepository {
                 long id = cursor.getLong(0);
                 long date = cursor.getLong(1) * 1000L;
                 int box = cursor.getInt(2);
+                boolean pending = cursor.getInt(3) == MmsPending.NOTIFICATION_IND;
+                if (pending) {
+                    String failed = MmsPending.failure(context, id);
+                    String body = failed == null
+                            ? "Tap to download" : "Tap to download \u00b7 " + failed;
+                    all.add(new Message(id, null, body, date,
+                            Telephony.Sms.MESSAGE_TYPE_INBOX, true, null, -1, true));
+                    continue;
+                }
                 MmsStore.Content content = pictures < 12
                         ? MmsStore.content(context, id)
                         : MmsStore.preview(context, id);

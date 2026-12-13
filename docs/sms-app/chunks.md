@@ -24,8 +24,8 @@ re-explores the repo or burns the day on one behaviour.
 
 Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
 archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
-pending store (alpha9). Mute is folded into M4.c and dual-SIM send is
-parked for hardware. Next: **M2.a tap to download**.
+pending store (alpha9), tap to download (alpha10). Mute is folded into M4.c
+and dual-SIM send is parked for hardware. Next: **M2.b group replies**.
 
 ## Context packs
 
@@ -88,13 +88,17 @@ Read only what the chunk lists. These cover almost everything:
 - Shipped: push fields logged (location, size, expiry, subject, transaction)
   plus a debug insert/clear pair. No UI.
 
-**M2.a Tap to download** — M
-- Files: `MmsDownloader`, `SmsRepository`, `ThreadActivity`, `InboxActivity`.
-- Depends on M2.a0.
-- Build: a "Tap to download" row in the thread, automatic download per
-  setting, retry on tap, failure copy that names the reason.
-- Verify: fixture lands as pending, tap downloads and renders, airplane mode
-  shows a retry row that works after reconnecting.
+**M2.a Tap to download** — done (alpha10)
+- Files: `MmsDownloader`, `MmsPending`, `MmsStore`, `SmsRepository`,
+  `ThreadActivity`, `InboxActivity`.
+- Built: pending row renders as a tappable line, retry re-reads `ct_l` and
+  `sub_id`, success fills the same row (`MmsStore.update`), failure stores a
+  short reason, auto download is a setting (on, skip above 1MB) with an
+  overflow toggle.
+- Verified: auto off left the row pending; auto on requested at once; tap
+  stored "Carrier rejected download (code 7)" with the fake URL; debug
+  completion filled row #5 in place and the thread showed one new picture.
+- Learned: update `m_type` and parts on the same row id; never insert again.
 
 **M2.b Group thread replies** — M
 - Files: `SmsSender`, `ThreadActivity`, `SmsRepository`.
@@ -232,12 +236,12 @@ Read only what the chunk lists. These cover almost everything:
 
 ## Suggested next six sessions
 
-1. M2.a tap to download.
-2. M2.b group replies.
-3. M2.c picture notification.
-4. M4.a codes screen.
-5. M4.b opt-in cleanup.
-6. M4.c promo silence and thread mute.
+1. M2.b group replies.
+2. M2.c picture notification.
+3. M4.a codes screen.
+4. M4.b opt-in cleanup.
+5. M4.c promo silence and thread mute.
+6. M6.a i18n and accessibility pass.
 
 Finishing M1 first keeps the SMS surface trustworthy before MMS grows.
 

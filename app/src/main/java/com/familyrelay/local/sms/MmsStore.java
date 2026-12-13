@@ -115,6 +115,51 @@ public final class MmsStore {
         return id;
     }
 
+    /** Fills a pending notification row in place, keeping its thread. */
+    public static boolean update(Context context, long messageId, RetrieveConf pdu,
+                                 int subId) {
+        if (pdu == null) {
+            return false;
+        }
+        ContentValues values = new ContentValues();
+        values.put(Telephony.Mms.MESSAGE_BOX, Telephony.Mms.MESSAGE_BOX_INBOX);
+        values.put(Telephony.Mms.MESSAGE_TYPE, pdu.getMessageType());
+        long date = pdu.getDate();
+        values.put(Telephony.Mms.DATE,
+                date > 0 ? date : System.currentTimeMillis() / 1000L);
+        values.put(Telephony.Mms.READ, 0);
+        values.put(Telephony.Mms.SEEN, 0);
+        byte[] contentType = pdu.getContentType();
+        if (contentType != null) {
+            values.put(Telephony.Mms.CONTENT_TYPE,
+                    new String(contentType, StandardCharsets.UTF_8));
+        }
+        String subject = string(pdu.getSubject());
+        if (subject != null) {
+            values.put(Telephony.Mms.SUBJECT, subject);
+        }
+        if (subId >= 0) {
+            values.put(Telephony.Mms.SUBSCRIPTION_ID, subId);
+        }
+        int updated;
+        try {
+            updated = context.getContentResolver().update(
+                    ContentUris.withAppendedId(Telephony.Mms.CONTENT_URI, messageId),
+                    values, null, null);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "The provider rejected the downloaded picture message.", e);
+            Diagnostics.record("mms update failed: " + e.getClass().getSimpleName());
+            return false;
+        }
+        if (updated <= 0) {
+            return false;
+        }
+        persistAddresses(context, messageId, pdu);
+        persistParts(context, messageId, pdu.getBody());
+        Diagnostics.record("mms pending filled as #" + messageId);
+        return true;
+    }
+
     private static void persistAddresses(Context context, long messageId,
                                          RetrieveConf pdu) {
         ContentResolver resolver = context.getContentResolver();

@@ -480,6 +480,8 @@ public final class InboxActivity extends Activity {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add(archivedMode ? "Inbox" : "Archived");
         menu.getMenu().add("New message");
+        menu.getMenu().add(MmsPending.auto(this)
+                ? "Auto-download pictures: On" : "Auto-download pictures: Off");
         menu.getMenu().add("Improm relay");
         menu.getMenu().add("Refresh");
         menu.getMenu().add("About Improm");
@@ -495,6 +497,13 @@ public final class InboxActivity extends Activity {
             }
             if ("New message".contentEquals(title)) {
                 startActivity(new Intent(this, ComposeActivity.class));
+                return true;
+            }
+            if (title != null && title.toString().startsWith("Auto-download pictures:")) {
+                MmsPending.setAuto(this, !MmsPending.auto(this));
+                Toast.makeText(this, MmsPending.auto(this)
+                        ? "Pictures download automatically."
+                        : "Pictures wait for a tap.", Toast.LENGTH_SHORT).show();
                 return true;
             }
             if ("Improm relay".contentEquals(title)) {

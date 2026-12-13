@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -13,6 +14,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.net.Uri;
+import android.provider.Telephony;
 import android.telephony.SmsManager;
 import android.telephony.SubscriptionManager;
 import android.util.Log;
@@ -49,6 +51,9 @@ final class MmsDownloader {
 
     static final String EXTRA_FILE = "mms_file";
     static final String EXTRA_LOCATION = "mms_location";
+    static final String EXTRA_ROW = "mms_row";
+    /** Above this size a picture waits for a tap instead of downloading. */
+    private static final long AUTO_LIMIT = 1024 * 1024;
 
     private MmsDownloader() {
     }
@@ -76,22 +81,49 @@ final class MmsDownloader {
             return;
         }
         String url = new String(location, StandardCharsets.UTF_8);
-        describe(ind, url, subscription(intent));
-        String transaction = transactionId(ind);
+        int subId = subscription(intent);
+        describe(ind, url, subId);
         if (!claim(context, url)) {
             record("mms push skipped: duplicate");
             return;
         }
-        File file = file(context, transaction);
+        String from = ind.getFrom() == null ? null : ind.getFrom().getString();
+        String subject = ind.getSubject() == null ? null : ind.getSubject().getString();
+        String transaction = transactionId(ind);
+        long rowId = MmsPending.insert(context, from, url, ind.getMessageSize(),
+                ind.getExpiry(), subject, transaction, subId);
+        if (rowId > 0) {
+            afterPending(context, rowId, ind.getMessageSize(), url, subId, transaction);
+        }
+    }
+
+    /** Automatic download, unless the setting is off or the picture is large. */
+    private static void afterPending(Context context, long rowId, long size,
+                                     String url, int subId, String transaction) {
+        if (!MmsPending.auto(context)) {
+            record("mms waiting for tap: auto download off");
+            return;
+        }
+        if (size > AUTO_LIMIT) {
+            record("mms waiting for tap: above auto limit");
+            return;
+        }
+        requestDownload(context, rowId, url, subId, transaction);
+    }
+
+    /** Asks the platform service to fetch one pending row. */
+    static void requestDownload(Context context, long rowId, String url, int subId,
+                                String transaction) {
+        File file = file(context, transaction + "-" + rowId);
         Uri target = FileProvider.getUriForFile(context,
                 context.getPackageName() + ".mmsfiles", file);
-        int subId = subscription(intent);
         Intent done = new Intent(context, MmsDownloadReceiver.class)
                 .putExtra(EXTRA_FILE, file.getAbsolutePath())
                 .putExtra(EXTRA_LOCATION, url)
+                .putExtra(EXTRA_ROW, rowId)
                 .putExtra("subscription", subId);
         PendingIntent pending = PendingIntent.getBroadcast(context,
-                transaction.hashCode(), done,
+                (int) rowId, done,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {
             context.grantUriPermission("com.android.mms.service", target,
@@ -108,13 +140,41 @@ final class MmsDownloader {
             record("mms download requested");
         } catch (RuntimeException e) {
             Log.e(TAG, "The platform MMS service rejected the download.", e);
-            record("mms download failed: " + e.getClass().getSimpleName());
+            MmsPending.failed(context, rowId, "Phone could not start download");
             problem(context);
+        }
+    }
+
+    /** Tap handler: re-reads the stored location and asks again. */
+    static void retry(Context context, long rowId) {
+        String[] fields = pendingFields(context, rowId);
+        if (fields == null) {
+            record("mms retry ignored: row unavailable");
+            return;
+        }
+        MmsPending.clearFailure(context, rowId);
+        requestDownload(context, rowId, fields[0], Integer.parseInt(fields[1]),
+                "pending-" + rowId);
+    }
+
+    private static String[] pendingFields(Context context, long rowId) {
+        try (android.database.Cursor cursor = context.getContentResolver().query(
+                ContentUris.withAppendedId(Telephony.Mms.CONTENT_URI, rowId),
+                new String[]{Telephony.Mms.CONTENT_LOCATION,
+                        Telephony.Mms.SUBSCRIPTION_ID}, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst() || cursor.getString(0) == null) {
+                return null;
+            }
+            return new String[]{cursor.getString(0),
+                    Integer.toString(cursor.getInt(1))};
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 
     static void downloadFinished(Context context, Intent intent, boolean success) {
         String path = intent.getStringExtra(EXTRA_FILE);
+        long rowId = intent.getLongExtra(EXTRA_ROW, -1L);
         if (path == null) {
             return;
         }
@@ -129,7 +189,9 @@ final class MmsDownloader {
             record("mms revoke failed");
         }
         if (!success) {
-            record("mms download rejected by the network");
+            if (rowId > 0) {
+                MmsPending.failed(context, rowId, reason(intent));
+            }
             problem(context);
             delete(file);
             return;
@@ -138,13 +200,36 @@ final class MmsDownloader {
         delete(file);
         GenericPdu parsed = MmsPdu.parse(pdu);
         if (!(parsed instanceof RetrieveConf)) {
-            record("mms download unreadable");
+            if (rowId > 0) {
+                MmsPending.failed(context, rowId, "Picture data was unreadable");
+            }
             problem(context);
             return;
         }
-        persistAndNotify(context, (RetrieveConf) parsed,
-                intent.getIntExtra("subscription",
-                        SubscriptionManager.getDefaultSmsSubscriptionId()));
+        RetrieveConf message = (RetrieveConf) parsed;
+        int subId = intent.getIntExtra("subscription",
+                SubscriptionManager.getDefaultSmsSubscriptionId());
+        long id = rowId > 0 && MmsStore.update(context, rowId, message, subId)
+                ? rowId
+                : MmsStore.persist(context, message, subId);
+        if (id <= 0) {
+            if (rowId > 0) {
+                MmsPending.failed(context, rowId, "Phone could not store picture");
+            }
+            problem(context);
+            return;
+        }
+        MmsPending.clearFailure(context, rowId);
+        notifyStored(context, id, message);
+    }
+
+    private static String reason(Intent intent) {
+        int code = intent.getIntExtra("result_code", -1);
+        if (code == 0) {
+            return "No connection";
+        }
+        return code > 0 ? "Carrier rejected download (code " + code + ")"
+                : "Download failed (code " + code + ")";
     }
 
     static void persistAndNotify(Context context, RetrieveConf pdu, int subId) {
@@ -153,6 +238,10 @@ final class MmsDownloader {
             problem(context);
             return;
         }
+        notifyStored(context, id, pdu);
+    }
+
+    private static void notifyStored(Context context, long id, RetrieveConf pdu) {
         long threadId = MmsStore.threadId(context, id);
         String address = MmsStore.fromAddress(context, id);
         if (address == null) {
@@ -268,10 +357,15 @@ final class MmsDownloader {
                     .getBytes(StandardCharsets.UTF_8));
             int subId = SubscriptionManager.getDefaultSmsSubscriptionId();
             describe(ind, url, subId);
-            MmsPending.insert(context, from == null ? "+919900112233" : from, url,
+            String transaction = MmsPending.text(ind.getTransactionId());
+            long rowId = MmsPending.insert(context,
+                    from == null ? "+919900112233" : from, url,
                     ind.getMessageSize(), ind.getExpiry(),
-                    ind.getSubject().getString(),
-                    MmsPending.text(ind.getTransactionId()), subId);
+                    ind.getSubject().getString(), transaction, subId);
+            if (rowId > 0) {
+                afterPending(context, rowId, ind.getMessageSize(), url, subId,
+                        transaction);
+            }
         } catch (Exception e) {
             record("mms debug push failed: " + e.getClass().getSimpleName());
         }
@@ -279,6 +373,32 @@ final class MmsDownloader {
 
     /** Emulator-only: proves store and render without a carrier MMSC. */
     static void fixture(Context context, int subId, String from) {
+        RetrieveConf pdu = fixtureMessage(context, from);
+        if (pdu == null) {
+            record("mms fixture could not compose");
+            return;
+        }
+        persistAndNotify(context, pdu, subId);
+    }
+
+    /** Emulator-only: fills a pending row as if the download had succeeded. */
+    static void debugComplete(Context context, long rowId, String from) {
+        RetrieveConf pdu = fixtureMessage(context, from);
+        if (pdu == null) {
+            record("mms fixture could not compose");
+            return;
+        }
+        int subId = SubscriptionManager.getDefaultSmsSubscriptionId();
+        if (rowId > 0 && MmsStore.update(context, rowId, pdu, subId)) {
+            MmsPending.clearFailure(context, rowId);
+            notifyStored(context, rowId, pdu);
+            record("mms debug complete as #" + rowId);
+            return;
+        }
+        persistAndNotify(context, pdu, subId);
+    }
+
+    private static RetrieveConf fixtureMessage(Context context, String from) {
         Bitmap bitmap = Bitmap.createBitmap(480, 320, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(Color.rgb(26, 115, 232));
@@ -299,18 +419,14 @@ final class MmsDownloader {
             request.setDate(System.currentTimeMillis() / 1000L);
             byte[] pdu = MmsPdu.compose(context, request);
             if (pdu == null || pdu.length < 2) {
-                record("mms fixture could not compose");
-                return;
+                return null;
             }
             pdu[1] = (byte) 0x84;
             GenericPdu parsed = MmsPdu.parse(pdu);
-            if (!(parsed instanceof RetrieveConf)) {
-                record("mms fixture could not parse");
-                return;
-            }
-            persistAndNotify(context, (RetrieveConf) parsed, subId);
+            return parsed instanceof RetrieveConf ? (RetrieveConf) parsed : null;
         } catch (Exception e) {
             record("mms fixture failed: " + e.getClass().getSimpleName());
+            return null;
         }
     }
 

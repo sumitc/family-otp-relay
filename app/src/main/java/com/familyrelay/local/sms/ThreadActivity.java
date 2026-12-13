@@ -338,12 +338,46 @@ public final class ThreadActivity extends Activity {
                 line.addView(bubble);
             }
 
+            /** A push with no parts yet: one tappable line, no picture. */
+            private void bindPending(SmsRepository.Message message, int max) {
+                int margin = Tokens.dp(ThreadActivity.this, 28);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                params.leftMargin = 0;
+                params.rightMargin = margin;
+                bubble.setLayoutParams(params);
+                picture.setImageDrawable(null);
+                picture.setVisibility(View.GONE);
+                body.setVisibility(View.VISIBLE);
+                body.setText(message.body);
+                body.setTextColor(Tokens.PRIMARY);
+                body.setTypeface(Typeface.create("sans-serif-medium", 0));
+                body.setMaxWidth(max);
+                body.setOnClickListener(v -> startDownload(message.id));
+                copy.setVisibility(View.GONE);
+                copy.setOnClickListener(null);
+                String stamp = SmsRepository.fullTime(message.date) + " \u00b7 Not downloaded";
+                time.setText(stamp);
+                time.setGravity(Gravity.START);
+                bubble.setOnLongClickListener(null);
+                line.setContentDescription("Picture message, " + message.body
+                        + ", " + stamp);
+            }
+
             void bind(SmsRepository.Message message) {
                 boolean outgoing = message.outgoing();
                 line.setGravity(outgoing ? Gravity.END : Gravity.START);
                 bubble.setBackground(Tokens.rounded(ThreadActivity.this,
                         outgoing ? Tokens.PRIMARY_CONTAINER : Tokens.SURFACE_VARIANT, 16));
                 int max = (int) (getResources().getDisplayMetrics().widthPixels * 0.78f);
+                if (message.pending) {
+                    bindPending(message, max);
+                    return;
+                }
+                body.setTextColor(Tokens.TEXT);
+                body.setTypeface(Typeface.create("sans-serif", 0));
+                body.setOnClickListener(null);
                 boolean pictureOnly = message.picture != null
                         && "Picture message".equals(message.body);
                 if (message.picture != null) {
@@ -399,6 +433,18 @@ public final class ThreadActivity extends Activity {
                 });
             }
         }
+    }
+
+    private void startDownload(long id) {
+        Toast.makeText(this, "Downloading picture\u2026", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                MmsDownloader.retry(this, id);
+            } catch (RuntimeException e) {
+                Diagnostics.record("mms retry failed: " + e.getClass().getSimpleName());
+            }
+            main.post(() -> load(threadId));
+        }, "mms-retry").start();
     }
 
     private void copyCode(String code) {

@@ -21,6 +21,8 @@ public final class DebugMmsReceiver extends BroadcastReceiver {
                 MmsDownloader.debugPush(app, from);
             } else if ("clear".equals(mode)) {
                 MmsPending.clear(app);
+            } else if ("complete".equals(mode)) {
+                MmsDownloader.debugComplete(app, intent.getLongExtra("row", -1L), from);
             } else {
                 MmsDownloader.fixture(app, subId, from);
             }

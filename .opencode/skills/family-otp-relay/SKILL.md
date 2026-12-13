@@ -637,6 +637,15 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   M2.a must update the pending row in place. Debug receiver modes: `push`
   (fields + pending row) and `clear`; default still stores the fixture.
   D8 dual-SIM send marked DEVICE (needs real hardware).
+- 2026-12-13: M2.a tap to download (`2.0.0-alpha10`, code 31). Pending rows
+  render as a "Tap to download" line; retry re-reads `ct_l`/`sub_id` from the
+  row; success fills the same row via new `MmsStore.update` (verified row #5
+  kept its id, got parts and caption, thread showed one new picture). Failures
+  store a reason shown in the row; auto download is a setting (default on,
+  skip above 1MB, overflow toggle). Verified auto off/on and failure copy
+  "Carrier rejected download (code 7)" with the fake URL. Insert returns
+  `m_type=130`; `Telephony.Mms.MESSAGE_TYPE_NOTIFICATION_IND` does not exist,
+  use 0x82.
 - 2026-12-13: wrote `docs/sms-app/chunks.md`, a chunk ledger that splits
   M1–M6 into session-sized units with file lists, provider facts and
   verification steps. Current pointer: next chunk is M1.a archive view, then

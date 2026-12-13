@@ -11,6 +11,7 @@ public final class MmsDownloadReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         Context app = context.getApplicationContext();
         boolean success = getResultCode() == Activity.RESULT_OK;
+        intent.putExtra("result_code", getResultCode());
         PendingResult pending = goAsync();
         new Thread(() -> {
             try {

@@ -4,6 +4,7 @@ import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.provider.Telephony;
 import android.util.Log;
@@ -11,15 +12,44 @@ import android.util.Log;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Spike: a push is stored as a parts-less inbox row before download, so the
- * thread can offer a retry without inventing a parallel local store.
+ * A push is a parts-less inbox row until download, so the thread can offer a
+ * retry without a parallel message store. Settings and failures stay in prefs.
  */
 final class MmsPending {
     private static final String TAG = "Improm";
     /** `PduHeaders.MESSAGE_TYPE_NOTIFICATION_IND`, absent from Telephony.Mms. */
-    private static final int NOTIFICATION_IND = 0x82;
+    static final int NOTIFICATION_IND = 0x82;
+    private static final String PREFS = "mms_delivery";
+    private static final String AUTO = "auto";
+    private static final String FAILURE = "failure_";
 
     private MmsPending() {
+    }
+
+    static boolean auto(Context context) {
+        return prefs(context).getBoolean(AUTO, true);
+    }
+
+    static void setAuto(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(AUTO, enabled).apply();
+        Diagnostics.record("mms auto download " + (enabled ? "on" : "off"));
+    }
+
+    static void failed(Context context, long rowId, String reason) {
+        prefs(context).edit().putString(FAILURE + rowId, reason).apply();
+        Diagnostics.record("mms download failed: " + reason);
+    }
+
+    static String failure(Context context, long rowId) {
+        return prefs(context).getString(FAILURE + rowId, null);
+    }
+
+    static void clearFailure(Context context, long rowId) {
+        prefs(context).edit().remove(FAILURE + rowId).apply();
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, 0);
     }
 
     /** Stores a notification as an inbox row and returns its id, or -1. */

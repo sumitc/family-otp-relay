@@ -34,6 +34,11 @@
   and the default SMS subscription still resolves.
 - Pending picture: a push stores a parts-less `mms` row, the inbox lists the
   thread with the subject, and deleting it nulls the thread snippet.
+- Tap to download: with auto off the row stays pending; a tap retries; a
+  failure names the reason; a completed download fills the same row and the
+  thread shows one picture, not two.
+- Auto setting: overflow toggles it, the label flips, and a push with auto on
+  requests the download immediately.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

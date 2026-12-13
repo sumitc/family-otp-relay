@@ -58,15 +58,16 @@ with the same dedupe key, so a race cannot double-forward.
 receiver for the default role, so it is real, not a stub.
 
 1. Parse the push, read the content location and size.
-2. Download only when the user's setting allows it (on by default, off on
-   roaming and above a size cap).
+2. Store a pending row, then download when the setting allows it. Automatic
+   download is on by default; above 1MB the row waits for a tap.
 3. `SmsManager.downloadMultimediaMessage` writes the raw PDU into a
    `FileProvider` URI under `files/mms/`; the platform's
    `com.android.mms.service` owns the HTTP, so Improm needs no network
    permission.
-4. Parse the PDU with the vendored decoder, then insert the `mms` row
-   (`msg_box=inbox`), its `addr` rows and its `part` rows. The provider creates
-   each part file; Improm opens the part URI and writes the bytes.
+4. Parse the PDU with the vendored decoder, then fill the pending row in
+   place with `msg_box=inbox`, its `addr` rows and its `part` rows. The
+   provider creates each part file; Improm opens the part URI and writes the
+   bytes.
 5. Notify with the caption, then let the thread render the picture.
 
 Before download, store the push as a parts-less `mms` row:
@@ -81,8 +82,12 @@ instead of inserting a second row.
 Replacing the row is wrong. After a delete the provider leaves the thread
 snippet null, so the picture's caption never returns on its own.
 
-A failed download posts a low-priority retry notice. Keeping an explicit
-`Tap to download` row is M2 work.
+The thread shows a `Tap to download` line while the row is pending; tapping
+it asks the platform service again. Automatic download is on by default,
+skipped above 1MB, and can be turned off from the overflow menu.
+
+A failed attempt stores a short reason ("No connection", "Carrier rejected
+download") and the row shows it next to the tap label.
 
 The PDU code is vendored from AOSP (Apache-2.0) under
 `com.familyrelay.local.mms`, not `com.google.android.mms`: `framework.jar`

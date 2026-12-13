@@ -101,6 +101,10 @@ classes cannot override them. Repackaging is mandatory for release builds.
 Write a `SENT / PENDING` row, then update status from the sent and delivered
 `PendingIntent`s.
 
+A group thread has no carrier-level group send, so `SmsSender.sendGroup`
+writes one row with the supplied `thread_id` and calls the radio once per
+participant. The single-address `sendMultipartTextMessage` cannot fan out.
+
 Retry through a bounded `JobScheduler` job, maximum three attempts, with a
 visible failed state.
 

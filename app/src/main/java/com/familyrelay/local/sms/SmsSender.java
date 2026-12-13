@@ -13,6 +13,7 @@ import android.telephony.SmsManager;
 import android.telephony.SubscriptionManager;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /** Minimal SMS send path. Writes the provider row, then asks the radio to send. */
 public final class SmsSender {
@@ -31,24 +32,13 @@ public final class SmsSender {
             throw new IllegalArgumentException("Write a message first.");
         }
         Context app = context.getApplicationContext();
-        int subscription = SubscriptionManager.getDefaultSmsSubscriptionId();
-        SmsManager manager;
-        if (Build.VERSION.SDK_INT >= 31) {
-            SmsManager service = app.getSystemService(SmsManager.class);
-            manager = service == null ? SmsManager.getDefault()
-                    : subscription >= 0 ? service.createForSubscriptionId(subscription)
-                    : service;
-        } else {
-            manager = subscription >= 0
-                    ? SmsManager.getSmsManagerForSubscriptionId(subscription)
-                    : SmsManager.getDefault();
-        }
+        SmsManager manager = manager(app);
         ArrayList<String> parts = manager.divideMessage(body);
         if (parts == null || parts.isEmpty()) {
             throw new IllegalStateException("The message could not be split for sending.");
         }
 
-        long rowId = writeRow(app, address, body);
+        long rowId = writeRow(app, address, body, -1L);
         ArrayList<PendingIntent> sent = new ArrayList<>();
         ArrayList<PendingIntent> delivered = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
@@ -78,7 +68,66 @@ public final class SmsSender {
         }
     }
 
-    private static long writeRow(Context context, String address, String body) {
+    /**
+     * Group SMS: no carrier-level group send exists, so one row holds the
+     * thread and each recipient gets its own radio send. Returns failures.
+     */
+    public static int sendGroup(Context context, long threadId, List<String> addresses,
+                                String body) {
+        if (threadId <= 0) {
+            throw new IllegalArgumentException("This conversation is not ready yet.");
+        }
+        if (addresses == null || addresses.isEmpty()) {
+            throw new IllegalArgumentException("This conversation has no recipients.");
+        }
+        if (body == null || body.trim().isEmpty()) {
+            throw new IllegalArgumentException("Write a message first.");
+        }
+        Context app = context.getApplicationContext();
+        SmsManager manager = manager(app);
+        ArrayList<String> parts = manager.divideMessage(body);
+        if (parts == null || parts.isEmpty()) {
+            throw new IllegalStateException("The message could not be split for sending.");
+        }
+
+        long rowId = writeRow(app, addresses.get(0), body, threadId);
+        int failed = 0;
+        for (String address : addresses) {
+            try {
+                manager.sendMultipartTextMessage(address, null, parts, null, null);
+            } catch (RuntimeException e) {
+                failed++;
+                Diagnostics.record("group send failed for one recipient: "
+                        + e.getClass().getSimpleName());
+            }
+        }
+        if (failed == addresses.size()) {
+            if (rowId > 0) {
+                mark(context, rowId, Telephony.Sms.MESSAGE_TYPE_FAILED);
+            }
+            throw new IllegalStateException(
+                    "The message reached no recipient. Check your SIM and signal.");
+        }
+        Diagnostics.record("group sent to " + (addresses.size() - failed)
+                + "/" + addresses.size());
+        return failed;
+    }
+
+    private static SmsManager manager(Context app) {
+        int subscription = SubscriptionManager.getDefaultSmsSubscriptionId();
+        if (Build.VERSION.SDK_INT >= 31) {
+            SmsManager service = app.getSystemService(SmsManager.class);
+            return service == null ? SmsManager.getDefault()
+                    : subscription >= 0 ? service.createForSubscriptionId(subscription)
+                    : service;
+        }
+        return subscription >= 0
+                ? SmsManager.getSmsManagerForSubscriptionId(subscription)
+                : SmsManager.getDefault();
+    }
+
+    private static long writeRow(Context context, String address, String body,
+                                 long threadId) {
         ContentValues values = new ContentValues();
         values.put(Telephony.Sms.ADDRESS, address);
         values.put(Telephony.Sms.BODY, body);
@@ -86,6 +135,9 @@ public final class SmsSender {
         values.put(Telephony.Sms.READ, 1);
         values.put(Telephony.Sms.SEEN, 1);
         values.put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT);
+        if (threadId > 0) {
+            values.put(Telephony.Sms.THREAD_ID, threadId);
+        }
         try {
             ContentResolver resolver = context.getContentResolver();
             Uri row = resolver.insert(Telephony.Sms.Sent.CONTENT_URI, values);

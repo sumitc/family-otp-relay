@@ -39,6 +39,9 @@
   thread shows one picture, not two.
 - Auto setting: overflow toggles it, the label flips, and a push with auto on
   requests the download immediately.
+- Group reply: a multi-recipient thread shows the reply bar, one reply stores
+  one sent row in the shared thread, and the radio is asked once per person.
+- Group partial failure: note which recipients failed only when a send throws.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

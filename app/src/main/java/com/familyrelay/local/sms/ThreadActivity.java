@@ -45,6 +45,7 @@ public final class ThreadActivity extends Activity {
     private TextView sendReply;
     private String address;
     private String replyAddress;
+    private List<String> people = new ArrayList<>();
     private long threadId = -1L;
 
     public static Intent intent(Context context, long threadId, String address) {
@@ -200,19 +201,33 @@ public final class ThreadActivity extends Activity {
 
     private void submitReply() {
         String text = reply.getText().toString().trim();
-        if (text.isEmpty() || replyAddress == null) {
+        if (text.isEmpty()) {
+            return;
+        }
+        String target = replyAddress;
+        boolean group = target == null && people.size() > 1;
+        if (target == null && !group) {
             return;
         }
         reply.setEnabled(false);
         sendReply.setAlpha(0.6f);
-        String target = replyAddress;
+        List<String> recipients = new ArrayList<>(people);
         new Thread(() -> {
             try {
-                SmsSender.send(this, target, text);
+                int failed = target != null
+                        ? 0 : SmsSender.sendGroup(this, threadId, recipients, text);
+                if (target != null) {
+                    SmsSender.send(this, target, text);
+                }
                 main.post(() -> {
                     reply.setText("");
                     reply.setEnabled(true);
                     sendReply.setAlpha(1f);
+                    if (failed > 0) {
+                        Toast.makeText(this, "Sent to " + (recipients.size() - failed)
+                                + " of " + recipients.size() + " recipients.",
+                                Toast.LENGTH_LONG).show();
+                    }
                     load(threadId);
                 });
             } catch (RuntimeException e) {
@@ -229,19 +244,20 @@ public final class ThreadActivity extends Activity {
         new Thread(() -> {
             try {
                 SmsRepository.markRead(this, threadId);
-                List<String> people = SmsRepository.participants(this, threadId);
+                List<String> roster = SmsRepository.participants(this, threadId);
                 List<SmsRepository.Message> messages =
                         SmsRepository.thread(this, threadId, 400);
                 MessageNotifications.clearThread(this, threadId);
                 main.post(() -> {
-                    String label = SmsRepository.participantLabel(people);
+                    people = roster;
+                    String label = SmsRepository.participantLabel(roster);
                     if (label != null) {
                         name.setText(SmsRepository.title(label));
                     }
-                    boolean group = people.size() > 1;
-                    replyBar.setVisibility(group ? View.GONE : View.VISIBLE);
-                    replyAddress = group || people.isEmpty()
-                            ? null : people.get(0);
+                    boolean group = roster.size() > 1;
+                    replyBar.setVisibility(View.VISIBLE);
+                    replyAddress = group || roster.isEmpty()
+                            ? null : roster.get(0);
                     if (!group && replyAddress == null) {
                         replyAddress = address;
                     }

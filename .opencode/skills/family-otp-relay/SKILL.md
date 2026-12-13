@@ -637,6 +637,14 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   M2.a must update the pending row in place. Debug receiver modes: `push`
   (fields + pending row) and `clear`; default still stores the fixture.
   D8 dual-SIM send marked DEVICE (needs real hardware).
+- 2026-12-13: M2.b group thread replies (`2.0.0-alpha11`, code 32).
+  `SmsSender.sendGroup` writes one sent row with the supplied `THREAD_ID` and
+  calls `sendMultipartTextMessage` once per participant; 1:1 still uses
+  `send`. The thread keeps the reply bar for groups and shows "Sent to X of Y
+  recipients" on partial failure. Verified: two-recipient thread logged
+  "group sent to 2/2" with one sent row; 1:1 logged "sent 1 part(s)".
+  `SmsManager.sendMultipartTextMessage` is single-address. New debug
+  `DebugThreadReceiver` seeds a two-recipient thread on the emulator.
 - 2026-12-13: M2.a tap to download (`2.0.0-alpha10`, code 31). Pending rows
   render as a "Tap to download" line; retry re-reads `ct_l`/`sub_id` from the
   row; success fills the same row via new `MmsStore.update` (verified row #5

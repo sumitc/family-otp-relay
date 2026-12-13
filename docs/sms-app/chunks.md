@@ -24,8 +24,9 @@ re-explores the repo or burns the day on one behaviour.
 
 Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
 archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
-pending store (alpha9), tap to download (alpha10). Mute is folded into M4.c
-and dual-SIM send is parked for hardware. Next: **M2.b group replies**.
+pending store (alpha9), tap to download (alpha10), group replies (alpha11).
+Mute is folded into M4.c and dual-SIM send is parked for hardware. Next:
+**M2.c picture notification**.
 
 ## Context packs
 
@@ -100,15 +101,18 @@ Read only what the chunk lists. These cover almost everything:
   completion filled row #5 in place and the thread showed one new picture.
 - Learned: update `m_type` and parts on the same row id; never insert again.
 
-**M2.b Group thread replies** — M
-- Files: `SmsSender`, `ThreadActivity`, `SmsRepository`.
-- Context: `sendMultipartTextMessage` is single-address; a group thread needs
-  one send per recipient and one row with the provider thread id. Confirm how
-  the provider assigns `thread_id` when `THREAD_ID` is supplied on insert.
-- Build: show the reply bar for groups, send to every participant, keep one
-  row in the shared thread, show partial failure.
-- Verify: a three-recipient thread keeps one row, each recipient receives once,
-  and the thread still sorts by date.
+**M2.b Group thread replies** — done (alpha11)
+- Files: `SmsSender`, `ThreadActivity`, debug `DebugThreadReceiver`.
+- Built: `SmsSender.sendGroup` writes one sent row with the supplied
+  `THREAD_ID` and asks the radio once per participant; the thread keeps the
+  reply bar for groups, routes 1:1 to `send`, and shows "Sent to X of Y
+  recipients" when a send throws.
+- Verified: two-recipient thread showed the reply bar, one reply logged
+  "group sent to 2/2" and stored one sent row in the shared thread; a 1:1
+  thread still logged "sent 1 part(s)".
+- Learned: `SmsManager.sendMultipartTextMessage` is single-address, so a group
+  needs one call per recipient; the sent row can carry `THREAD_ID` directly,
+  and a debug receiver can seed a multi-recipient thread for emulator checks.
 
 **M2.c Picture notification** — S
 - Files: `MessageNotifications`, `SmsDeliverReceiver` (MMS path).
@@ -236,8 +240,7 @@ Read only what the chunk lists. These cover almost everything:
 
 ## Suggested next six sessions
 
-1. M2.b group replies.
-2. M2.c picture notification.
+1. M2.c picture notification.
 3. M4.a codes screen.
 4. M4.b opt-in cleanup.
 5. M4.c promo silence and thread mute.

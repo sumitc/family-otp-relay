@@ -23,7 +23,8 @@ re-explores the repo or burns the day on one behaviour.
 ## Current pointer
 
 Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
-archive (alpha6), notification grouping (alpha7). Next: **M1.b thread mute**.
+archive (alpha6), notification grouping (alpha7), SIM probe (alpha8).
+Mute is folded into M4.c. Next: **M1.d dual-SIM send selection**.
 
 ## Context packs
 
@@ -43,15 +44,10 @@ Read only what the chunk lists. These cover almost everything:
 - Shipped: inbox hides archived threads, overflow opens Archived, long-press
   archives and unarchives, search stays inside the current view.
 
-**M1.b Thread mute** — S
-- Files: `MessageNotifications`, `SmsRepository` (or a small `MuteStore`),
-  `InboxActivity`, `ThreadActivity`.
-- Context: the provider has no mute column, so mute is local state keyed by
-  thread id. Receive path already calls `MessageNotifications.post`.
-- Build: mute and unmute in long-press plus thread menu, a mute glyph on the
-  row, no notification when muted, unread badge still counts.
-- Verify: muted thread receives without a notification, badge still appears,
-  unmute restores notifications.
+**M1.b Thread mute** — folded into M4.c
+- Same gate as promo silence: one "should this thread alert" decision, so the
+  two rules cannot drift. Muted threads still count unread and must not create
+  a summary child.
 
 **M1.c Notification grouping** — done (alpha7)
 - Context learned: alert ids must be thread ids so a new message replaces the
@@ -61,14 +57,20 @@ Read only what the chunk lists. These cover almost everything:
 - Shipped: one alert per conversation, one summary with counts and lines, and
   a delete intent that recounts after a swipe.
 
+**M1.d0 SIM probe** — done (alpha8)
+- Findings: without `READ_PHONE_STATE` the active list is empty and the count
+  throws; `getDefaultSmsSubscriptionId` still returns 1;
+  `getActiveModemCount` and `createForSubscriptionId` work freely.
+- Result: permission is requested lazily from the picker only, never at
+  startup, and only when more than one modem exists.
+
 **M1.d Dual-SIM send selection** — M
-- Files: `SmsSender`, `ComposeActivity`, `ThreadActivity`, new small picker.
-- Context: `SmsManager.createForSubscriptionId` is already used with the
-  default subscription. `SubscriptionManager.getActiveSubscriptionInfoList`
-  may need `READ_PHONE_STATE`; probe before building UI.
-- Build: one-tap SIM choice when two SIMs are active, persisted per thread,
-  `sub_id` written on the sent row.
-- Verify: each SIM sends, row carries its `sub_id`, single-SIM hides the UI.
+- Files: `SmsSender`, `ComposeActivity`, `ThreadActivity`, new `DualSim` UI.
+- Depends on M1.d0.
+- Build: SIM chip when two modems exist, lazy `READ_PHONE_STATE` request, per
+  thread memory of the chosen subscription, `sub_id` written on the sent row.
+- Verify: each SIM sends, the row carries its `sub_id`, denying permission
+  falls back to the default with an explanation, single-SIM hides the chip.
 
 ## M2 — MMS receive hardening
 
@@ -224,11 +226,11 @@ Read only what the chunk lists. These cover almost everything:
 
 ## Suggested next six sessions
 
-1. M1.b thread mute.
-2. M1.d0 dual-SIM probe, then M1.d.
-3. M2.a0 pending store spike.
-4. M2.a tap to download.
-5. M2.b group replies.
+1. M1.d dual-SIM send selection.
+2. M2.a0 pending store spike.
+3. M2.a tap to download.
+4. M2.b group replies.
+5. M2.c picture notification.
 6. M4.a codes screen.
 
 Finishing M1 first keeps the SMS surface trustworthy before MMS grows.

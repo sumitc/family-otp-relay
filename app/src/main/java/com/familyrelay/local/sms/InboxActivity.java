@@ -75,6 +75,9 @@ public final class InboxActivity extends Activity {
         super.onCreate(state);
         long started = android.os.SystemClock.uptimeMillis();
         Diagnostics.markProcessStart();
+        if (com.familyrelay.local.BuildConfig.DEBUG) {
+            DualSim.probe(this);
+        }
         MessageNotifications.ensureChannels(this);
         setContentView(build());
         Diagnostics.record("inbox ready in "

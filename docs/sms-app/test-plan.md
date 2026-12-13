@@ -30,6 +30,8 @@
 - Notifications: two threads make two children and one summary; a second
   message in a thread replaces its child; opening a thread recounts the
   summary; opening the last thread removes it.
+- SIM probe: without phone state the active list is empty, the count throws,
+  and the default SMS subscription still resolves.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

@@ -612,6 +612,16 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   threads -> two children + "2 conversations"; repeat message replaced the
   child; opening one thread -> "1 conversation"; opening the last -> summary
   cancelled.
+- 2026-12-13: M1.d0 SIM probe (`2.0.0-alpha8`, code 29). Emulator API 35
+  evidence without `READ_PHONE_STATE`: `getActiveSubscriptionInfoList` is
+  empty (not an exception), `getActiveSubscriptionInfoCount` throws
+  `SecurityException`, `getDefaultSmsSubscriptionId` returns 1,
+  `getActiveModemCount` returns 1, `hasCarrierPrivileges` is false, and
+  `SmsManager.createForSubscriptionId(1)` resolves. Decision: dual-SIM UI
+  asks for phone state only from the picker, only when modems > 1.
+  `DualSim.probe` logs `ImpromDualSim` on every inbox start (temporary).
+- 2026-12-13: thread mute folded into M4.c (one alert gate with promo
+  silence); ledger order updated so M1.d is next.
 - 2026-12-13: wrote `docs/sms-app/chunks.md`, a chunk ledger that splits
   M1–M6 into session-sized units with file lists, provider facts and
   verification steps. Current pointer: next chunk is M1.a archive view, then

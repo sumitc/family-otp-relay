@@ -126,6 +126,33 @@ accepts every part, "Delivered" when the carrier report arrives, "Not sent"
 when the radio rejects a part. Both SMS paths register sent and delivered
 `PendingIntent`s, and the row `status` column is the source of truth.
 
+### Notifications
+
+One alert per conversation, keyed by thread id, so a newer message replaces
+the older alert instead of stacking.
+
+All alerts share one manual group with a single summary: "N conversations"
+plus the first five lines. The summary is rebuilt after each post, each clear
+and each swipe.
+
+The recount receives the just-posted child because
+`getActiveNotifications` can lag one post behind. The summary uses
+`GROUP_ALERT_CHILDREN`, since the framework builder has no `setSilent`.
+
+Opening a thread cancels only its own alert and recounts. A swipe fires a
+delete intent that recounts too, so the count never goes stale.
+
+### SIM selection
+
+Without `READ_PHONE_STATE`, the active subscription list is empty and
+`getActiveSubscriptionInfoCount` throws on API 35.
+
+`getDefaultSmsSubscriptionId`, `getActiveModemCount` and
+`createForSubscriptionId` still work, so the default SIM can always send.
+
+The picker therefore appears only when more than one modem exists, and asks
+for phone state at that moment. Refusing it falls back to the default SIM.
+
 Long-pressing a conversation offers Archive, Mark read/unread and Delete
 (with confirmation). Delete goes through
 `content://mms-sms/conversations/<id>` so the provider removes SMS rows, MMS

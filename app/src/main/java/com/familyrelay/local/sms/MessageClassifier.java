@@ -7,9 +7,11 @@ import java.util.regex.Pattern;
 /**
  * Deterministic, offline classifier for P0 of the Improm SMS app.
  *
- * <p>Order matters: OTP wins over everything, then strong transaction
- * markers, then promotional keywords, then sender heuristics. A message is
- * only silent when it is promotional and not an OTP.
+ * <p>Order matters: OTP wins over everything, then money movement verbs, then
+ * promotional keywords, then the remaining transaction markers. Promotion is
+ * checked before amount-only markers because real offers quote prices
+ * ("flat 40% off", "Rs 5 lakh loan") just like receipts do. A message is only
+ * silent when it is promotional and not an OTP.
  */
 public final class MessageClassifier {
 
@@ -44,6 +46,12 @@ public final class MessageClassifier {
             + "security\\s+code)\\b|\\brs\\.?\\s*\\d|\\u20b9",
             Pattern.CASE_INSENSITIVE);
 
+    /** Money actually moved; these beat a promotional word in the same SMS. */
+    private static final Pattern MOVEMENT = Pattern.compile(
+            "\\b(?:debited|credited|withdrawn|deposited|transferred|refunded|"
+            + "reversed)\\b",
+            Pattern.CASE_INSENSITIVE);
+
     private static final Pattern WEAK = Pattern.compile(
             "\\b(?:order|ordered|shipped|delivered|dispatch|booking|booked|"
             + "ticket|appointment|bill|payment|paid|receipt|subscription|"
@@ -51,9 +59,11 @@ public final class MessageClassifier {
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern PROMO = Pattern.compile(
-            "\\b(?:offer|offers|sale|discount|cashback|coupon|deal|deals|free|"
-            + "win|winner|won|subscribe|unsubscribe|unsub|limited\\s+time|"
-            + "shop\\s+now|buy\\s+now|save\\s+\\d|flat\\s+\\d)\\b|%\\s*off",
+            "\\b(?:offer|offers|sale|discount|cashback|coupon|subscribe|"
+            + "unsubscribe|unsub|limited\\s+time|shop\\s+now|buy\\s+now|"
+            + "pre[\\s-]?approved|instant\\s+loan|low\\s+interest|apply\\s+now|"
+            + "win\\s+(?:a\\s+)?(?:prize|cash|rs|\\u20b9)|"
+            + "you(?:'ve|\\s+have)?\\s+won)\\b|%\\s*off|\\b(?:save|flat)\\s+\\d+",
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern SHORT_CODE =
@@ -74,11 +84,14 @@ public final class MessageClassifier {
         if (OtpDetector.isOtp(text)) {
             return new Result(Category.TRANSACTIONAL, true, "otp");
         }
-        if (STRONG.matcher(text).find()) {
+        if (MOVEMENT.matcher(text).find()) {
             return new Result(Category.TRANSACTIONAL, false, "transaction");
         }
         if (PROMO.matcher(text).find()) {
             return new Result(Category.PROMOTIONAL, false, "promo");
+        }
+        if (STRONG.matcher(text).find()) {
+            return new Result(Category.TRANSACTIONAL, false, "transaction");
         }
         if (WEAK.matcher(text).find()) {
             return new Result(Category.TRANSACTIONAL, false, "service");

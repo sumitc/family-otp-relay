@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha15 (`versionCode=36`)** — source of truth is the
+- Version: **2.0.0-alpha16 (`versionCode=37`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -136,6 +136,11 @@ trusted person (including sign-in/payment codes). Forwarding is **one-way**.
   OTPs from the selected recipient.
 - **D5 Regex heuristic detection**, English + Hindi, 4–8 digits, money-like
   messages excluded. Known limitation: can miss OTPs or flag ordinary codes.
+  The M4.d golden set (`app/src/test/resources/sms-classifier-samples.txt`,
+  32 anonymised SMS) is the gate: add one line per real misfire and keep the
+  suite green. Promo words are checked before amount-only markers, but money
+  movement verbs still win. Keep promo rules narrow ("I won the match" and
+  "free tonight?" must stay personal).
 - **D6 Duplicate protection** via SHA-256 fingerprint of `(message, time,
   sender)`; failure of local duplicate check pauses forwarding.
 - **D7 Persistent status notification + pause control** required while
@@ -666,6 +671,17 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   raised the unread count with no alert; unmute restored the alert; a
   two-promo burst produced one child on the low channel. New `ThreadPrefsTest`.
   Next chunk: M4.d classifier golden set.
+- 2026-12-14: M4.d classifier golden set (`2.0.0-alpha16`, code 37). New
+  `app/src/test/resources/sms-classifier-samples.txt` holds 32 anonymised
+  Indian SMS (codes, money/services, promotions, personal) in
+  `expected|otp|address|body` lines; `ClassifierGoldenTest` asserts every
+  line and needs at least 30. Rule fixes: MOVEMENT verbs still outrank promo
+  words, but PROMO now runs before amount-only STRONG, because offers quote
+  prices; `flat`/`save` accept multi-digit amounts (the old `flat\s+\d\b`
+  failed "flat 60"); bare `win`/`won`/`deal`/`free` were dropped for
+  `win a prize`/`you've won` and loan phrases (`pre-approved`, `apply now`,
+  `low interest`). Verified: full unit suite green, 32/32 golden lines.
+  Next chunk: M5.a relay on the `SMS_DELIVER` path.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

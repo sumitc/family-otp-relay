@@ -26,8 +26,9 @@ Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
 archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
 pending store (alpha9), tap to download (alpha10), group replies (alpha11),
 picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
-(alpha14), promo silence and thread mute (alpha15). Dual-SIM send is parked
-for hardware. Next: **M4.d classifier golden set**.
+(alpha14), promo silence and thread mute (alpha15), classifier golden set
+(alpha16). Dual-SIM send is parked for hardware. Next: **M5.a relay on the
+`SMS_DELIVER` path**.
 
 ## Context packs
 
@@ -213,11 +214,22 @@ Read only what the chunk lists. These cover almost everything:
   silence, so the rule lives once in `MessageNotifications`; the provider
   keeps owning unread state.
 
-**M4.d Classifier golden set** — S
-- Files: `MessageClassifier`, tests, `docs/sms-app/test-plan.md`.
-- Build: thirty real anonymised samples in the test fixture, one table-free
-  expectations file, fix rules until the set passes.
-- Verify: golden set green and the Codes view still catches every code.
+**M4.d Classifier golden set** — done (alpha16)
+- Files: `ClassifierGoldenTest`, `sms-classifier-samples.txt`,
+  `MessageClassifier`, `test-plan.md`.
+- Built: 32 anonymised Indian SMS in a pipe-delimited fixture, split into
+  transactional codes, money/services, promotions and personal chat. The
+  test parses the file, asserts category and OTP flag on every line, requires
+  at least 30 samples, and fails with a readable list. Rule fixes: money
+  movement verbs (`debited`, `credited`, ...) still beat promo words, but
+  promo keywords now come before amount-only markers, since offers quote
+  prices. `flat`/`save` accept multi-digit amounts. `win`/`won`/`deal`/`free`
+  no longer match ordinary chat; loan language (`pre-approved`, `apply now`,
+  `low interest`) is promotional.
+- Verified: 32/32 pass with the full unit suite.
+- Learned: the old `flat\s+\d\b` branch never matched "flat 60" because the
+  word boundary sat between two digits. Keep promo keywords narrow enough
+  that "I won the match" and "free tonight?" stay personal.
 
 ## M5 — relay port
 
@@ -273,12 +285,12 @@ Read only what the chunk lists. These cover almost everything:
 
 ## Suggested next six sessions
 
-1. M4.d classifier golden set.
-2. M5.a relay on the `SMS_DELIVER` path.
-3. M5.b relay setup flow.
-4. M6.a dark theme.
-5. M6.b accessibility and font scaling.
-6. M6.d Play pack.
+1. M5.a relay on the `SMS_DELIVER` path.
+2. M5.b relay setup flow.
+3. M5.c upgrade and default-lost warning.
+4. M5.d live log and QR in the new shell.
+5. M6.a dark theme.
+6. M6.b accessibility and font scaling.
 
 Device-only work stays parked together: dual-SIM send, real carrier MMS
 receive, MMSC probe and picture-send pass.

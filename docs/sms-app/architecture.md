@@ -181,6 +181,18 @@ promotions channel: `MessageClassifier` gives it the high `codes` channel.
 Opening a thread cancels only its own alert and recounts. A swipe fires a
 delete intent that recounts too, so the count never goes stale.
 
+### Classification
+
+`MessageClassifier` is rule-based and offline. Order: OTP first, then money
+movement verbs (`debited`, `credited`, ...), then promotional keywords, then
+amount-only transaction markers, weak service words, and finally sender
+heuristics. Promotions come before amount markers because real offers quote
+prices ("Rs 5 lakh loan", "flat 40% off").
+
+The M4.d golden set lives in
+`app/src/test/resources/sms-classifier-samples.txt` (32 anonymised SMS) and
+must stay green; add one line per new real-world misfire.
+
 ### Codes
 
 The Codes screen scans received SMS newest first and keeps the rows whose body

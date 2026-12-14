@@ -55,6 +55,9 @@
   "Muted ·"; unmute restores alerts; the state survives a restart.
 - Promo silence: a two-message promo burst posts one quiet child on the
   `promotions` channel; an OTP in the same thread still uses `codes`.
+- Classifier: the 32-line golden fixture in
+  `app/src/test/resources/sms-classifier-samples.txt` passes 32/32; adding a
+  real anonymised SMS means adding one line and keeping the suite green.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

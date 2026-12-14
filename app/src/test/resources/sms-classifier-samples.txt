@@ -1,0 +1,45 @@
+# Classifier golden set: 32 anonymised SMS, real Indian senders.
+# Format: expected|otp|address|body
+# expected: personal | transactional | promotional
+# otp: 1 when the message carries a live verification code.
+# Keep this file free of real numbers, names and amounts.
+
+# Transactional, codes
+transactional|1|VM-HDFCBK|Your OTP is 482915 for HDFC Bank login. Do not share.
+transactional|1|AD-ICICIB|991234 is your ICICI Bank verification code. Valid for 10 minutes.
+transactional|1|Google|G-772341 is your Google verification code.
+transactional|1|VM-AMZNIN|Use code 556677 to sign in to Amazon. Never share this OTP.
+transactional|1|+919812345678|Your one-time password for the family account is 3311.
+
+# Transactional, money and services
+transactional|0|VM-HDFCBK|Rs. 2,499 debited from A/c XX1234 on 14-12. Balance Rs 18,000.
+transactional|0|VM-SBIINB|Rs 12,000 credited to your account XX8899 by salary.
+transactional|0|VM-ICICIB|UPI payment of Rs 350 to Cafe Coffee Day was successful. Txn ID 884422.
+transactional|0|VM-AXISBK|EMI of Rs 4,210 due on 20 Dec for loan ending 4411.
+transactional|0|VM-PAYTM|Your electricity bill of Rs 1,240 is due on 18 Dec. Pay now to avoid late fee.
+transactional|0|AMZNIN|Your order #A1234 has shipped and will be delivered tomorrow.
+transactional|0|IRCTC|Your ticket PNR 4455667 is confirmed. Coach B2, seat 34.
+transactional|0|VM-APOLLO|Appointment with Dr. Rao confirmed for 16 Dec at 5 pm.
+transactional|0|VM-HDFCBK|Your credit card statement for November is ready. Total due Rs 9,800.
+transactional|0|VM-JIO|Your recharge of Rs 299 is successful. Validity 28 days.
+transactional|0|51234|Thanks for your request. Our team will call you shortly.
+transactional|0|VM-ZOMATO|Payment of Rs 480 received. Your receipt is in the app.
+
+# Promotional
+promotional|0|VM-OFFER|Flat 50% off today. Buy now at our store.
+promotional|0|AD-HDFCBK|Get 10% cashback on your next order. Limited time.
+promotional|0|VM-MYNTRA|Mega sale: extra 30% off on fashion. Shop now.
+promotional|0|VM-SWIGGY|Hungry? Get flat 60 off your next order. Order now.
+promotional|0|VM-BANK|Win a prize of Rs 1 lakh. Answer this quiz today.
+promotional|0|VM-LOAN|Pre-approved loan up to Rs 5 lakh at low interest. Apply now.
+promotional|0|VM-HOTEL|Book your stay at 40% off. Offer ends tonight.
+promotional|0|VM-RECHARGE|Recharge with Rs 239 and get free 2GB data. Subscribe now.
+promotional|0|VM-CREDIT|Your new credit card offer: 5% cashback on all spends.
+promotional|0|VM-STORE|Festive deal: flat 40% off. Unsubscribe to stop.
+
+# Personal
+personal|0|+919876543210|Dinner at 8?
+personal|0|+919812345678|Call me when you reach home.
+personal|0|+919900112233|Photos from yesterday are on the laptop.
+personal|0|+919700001111|I won the match! Come over.
+personal|0|+919812345678|Can you pick up milk on the way?

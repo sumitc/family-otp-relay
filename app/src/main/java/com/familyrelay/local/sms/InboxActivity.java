@@ -722,9 +722,11 @@ public final class InboxActivity extends Activity {
     private void showActions(Conversation conversation) {
         String read = conversation.unread > 0 ? "Mark read" : "Mark unread";
         String archive = archivedMode ? "Unarchive" : "Archive";
+        boolean muted = ThreadPrefs.isMuted(this, conversation.threadId);
+        String mute = muted ? "Unmute" : "Mute";
         new AlertDialog.Builder(this)
                 .setTitle(SmsRepository.title(conversation.title))
-                .setItems(new CharSequence[]{archive, read, "Delete conversation"},
+                .setItems(new CharSequence[]{archive, read, mute, "Delete conversation"},
                         (dialog, which) -> {
                     if (which == 0) {
                         toggleArchive(conversation);
@@ -737,11 +739,24 @@ public final class InboxActivity extends Activity {
                             }
                             main.post(this::load);
                         }, "thread-read").start();
+                    } else if (which == 2) {
+                        toggleMute(conversation, !muted);
                     } else {
                         confirmDelete(conversation);
                     }
                 })
                 .show();
+    }
+
+    private void toggleMute(Conversation conversation, boolean muted) {
+        ThreadPrefs.setMuted(this, conversation.threadId, muted);
+        if (muted) {
+            MessageNotifications.clearThread(this, conversation.threadId);
+        }
+        Toast.makeText(this, muted
+                ? "Conversation muted"
+                : "Conversation unmuted", Toast.LENGTH_SHORT).show();
+        load();
     }
 
     private void toggleArchive(Conversation conversation) {
@@ -902,9 +917,12 @@ public final class InboxActivity extends Activity {
 
             void bind(Conversation conversation, boolean last) {
                 String title = conversation.title;
+                boolean muted = ThreadPrefs.isMuted(
+                        InboxActivity.this, conversation.threadId);
                 avatar.setText(SmsRepository.initials(title));
                 name.setText(SmsRepository.title(title));
-                snippet.setText(conversation.snippet.replace('\n', ' '));
+                String shortSnippet = conversation.snippet.replace('\n', ' ');
+                snippet.setText(muted ? "Muted \u00b7 " + shortSnippet : shortSnippet);
                 time.setText(SmsRepository.time(conversation.date));
                 if (conversation.unread > 0) {
                     unread.setVisibility(View.VISIBLE);
@@ -919,6 +937,7 @@ public final class InboxActivity extends Activity {
                     return true;
                 });
                 row.setContentDescription(SmsRepository.title(title)
+                        + (muted ? ", muted" : "")
                         + ", " + conversation.snippet
                         + (conversation.unread > 0
                         ? ", " + conversation.unread + " unread" : ""));

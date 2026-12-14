@@ -26,8 +26,8 @@ Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
 archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
 pending store (alpha9), tap to download (alpha10), group replies (alpha11),
 picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
-(alpha14). Mute is folded into M4.c and dual-SIM send is parked for hardware.
-Next: **M4.c promo silence and thread mute**.
+(alpha14), promo silence and thread mute (alpha15). Dual-SIM send is parked
+for hardware. Next: **M4.d classifier golden set**.
 
 ## Context packs
 
@@ -47,7 +47,7 @@ Read only what the chunk lists. These cover almost everything:
 - Shipped: inbox hides archived threads, overflow opens Archived, long-press
   archives and unarchives, search stays inside the current view.
 
-**M1.b Thread mute** — folded into M4.c
+**M1.b Thread mute** — done (alpha15, with M4.c)
 - Same gate as promo silence: one "should this thread alert" decision, so the
   two rules cannot drift. Muted threads still count unread and must not create
   a summary child.
@@ -193,11 +193,25 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: `content query` needs quoted shell where clauses; the debug
   broadcast returned before the thread inserted, so wait before querying.
 
-**M4.c Promo silence** — S
-- Files: `MessageNotifications`, classifier use.
-- Build: promotional messages stay in the inbox but notify silently after the
-  first one in a thread.
-- Verify: a promo burst yields one quiet notification.
+**M4.c Promo silence and thread mute** — done (alpha15)
+- Files: `ThreadPrefs`, `MessageNotifications`, `ThreadActivity`,
+  `InboxActivity`, new `ThreadPrefsTest`.
+- Built: `ThreadPrefs` keeps a muted-thread id set in `sms_threads` prefs.
+  `MessageNotifications.post` returns before posting when the thread is
+  muted, so muted messages stay unread in the provider and never reach the
+  shade or the summary. The thread header has a Mute/Unmute control and the
+  inbox long-press menu has the same toggle; the inbox snippet shows
+  "Muted ·" so the state survives a restart. Promotions keep the low
+  `promotions` channel (no sound, no peek) and now post with
+  `setOnlyAlertOnce`, so a burst updates one quiet child even if the user
+  raises that channel's importance.
+- Verified: muted a thread from the thread header, injected an SMS — the row
+  gained an unread count and no notification appeared; unmuting and sending
+  again produced one alert. A two-message promo burst produced one child on
+  the low channel. Mute also cleared the thread's existing alert.
+- Learned: mute belongs to the same "should this thread alert?" gate as promo
+  silence, so the rule lives once in `MessageNotifications`; the provider
+  keeps owning unread state.
 
 **M4.d Classifier golden set** — S
 - Files: `MessageClassifier`, tests, `docs/sms-app/test-plan.md`.
@@ -259,13 +273,15 @@ Read only what the chunk lists. These cover almost everything:
 
 ## Suggested next six sessions
 
-1. M2.c picture notification.
-3. M4.a codes screen.
-4. M4.b opt-in cleanup.
-5. M4.c promo silence and thread mute.
-6. M6.a i18n and accessibility pass.
+1. M4.d classifier golden set.
+2. M5.a relay on the `SMS_DELIVER` path.
+3. M5.b relay setup flow.
+4. M6.a dark theme.
+5. M6.b accessibility and font scaling.
+6. M6.d Play pack.
 
-Finishing M1 first keeps the SMS surface trustworthy before MMS grows.
+Device-only work stays parked together: dual-SIM send, real carrier MMS
+receive, MMSC probe and picture-send pass.
 
 ## Stop rules
 

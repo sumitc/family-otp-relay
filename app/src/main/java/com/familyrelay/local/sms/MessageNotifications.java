@@ -61,6 +61,11 @@ public final class MessageNotifications {
             Diagnostics.record("notification skipped: permission missing");
             return;
         }
+        if (ThreadPrefs.isMuted(context, threadId)) {
+            // Muted stays unread in the inbox; it just never reaches the shade.
+            Diagnostics.record("notification skipped: thread muted");
+            return;
+        }
         ensureChannels(context);
         NotificationManager manager =
                 (NotificationManager) context.getSystemService(NotificationManager.class);
@@ -101,6 +106,12 @@ public final class MessageNotifications {
             builder.setLargeIcon(picture);
         }
 
+        if (classification.silent()) {
+            // Promotions already live on the low channel (no sound, no peek);
+            // updating the collapsed child must stay quiet even if the user
+            // raises that channel's importance later.
+            builder.setOnlyAlertOnce(true);
+        }
         if (classification.otp) {
             builder.setSubText("Verification code");
         }

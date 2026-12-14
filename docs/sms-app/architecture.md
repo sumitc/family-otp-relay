@@ -136,7 +136,8 @@ address.
 
 Opening a thread sets `read`/`seen` on both tables and dismisses only that
 thread's notifications. The inline reply bar writes a `SENT` row and sends
-through `SmsSender`. Group threads hide the bar until group replies ship.
+through `SmsSender`. Group threads keep the reply bar: one sent row plus one
+radio call per participant.
 
 Search runs in the provider, not on the loaded page: SMS `body LIKE` and
 picture `part.text LIKE` matches collapse to one row per conversation, so a
@@ -164,6 +165,18 @@ Picture messages expand to the decoded image: `BigPictureStyle` with the
 caption as the summary, plus the same bitmap as the large icon so the
 collapsed alert shows a thumbnail. Tapping opens the thread, which decodes and
 renders the picture.
+
+Mute and promo silence share one gate in `MessageNotifications.post`.
+`ThreadPrefs` keeps muted thread ids in local prefs; a muted thread posts
+nothing at all, so its messages stay unread in the provider and never join
+the summary. The thread header and the inbox long-press menu both toggle the
+same flag, and the inbox snippet shows "Muted \u00b7" so the state is visible
+after a restart.
+
+Promotions stay on the low `promotions` channel (no sound, no heads-up) and
+now set `setOnlyAlertOnce`, so a burst updates one quiet child per thread even
+if the user raises that channel's importance later. An OTP never uses the
+promotions channel: `MessageClassifier` gives it the high `codes` channel.
 
 Opening a thread cancels only its own alert and recounts. A swipe fires a
 delete intent that recounts too, so the count never goes stale.

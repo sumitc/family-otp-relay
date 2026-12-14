@@ -50,12 +50,16 @@
 - Cleanup: default off; preview counts only old promotional inbox rows; a row
   containing a code is never deleted; manual cleanup offers Undo and restore
   brings rows back; auto-clean toggle schedules/cancels the weekly job.
+- Mute: mute from the thread header or the inbox long-press menu; an incoming
+  message still gains an unread count but posts no alert; the inbox shows
+  "Muted ·"; unmute restores alerts; the state survives a restart.
+- Promo silence: a two-message promo burst posts one quiet child on the
+  `promotions` channel; an OTP in the same thread still uses `codes`.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.
 - Picture download, render, retry after failure, and part cleanup on delete.
 - Inline reply, copy action, delete with five-second undo.
-- Notification channels and promo silence.
 - Dark mode, 200% font scale, RTL, TalkBack labels.
 
 ## Reliability drills

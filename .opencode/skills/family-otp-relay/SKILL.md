@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha1 (`versionCode=22`)** — source of truth is the
+- Version: **2.0.0-alpha15 (`versionCode=36`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -431,7 +431,16 @@ differentiation. Constraints:
 Non-goals for P0: RCS, chat features/typing indicators, cloud AI, Google Drive
 backup, translation, expense passbook, train status, block/report.
 
-### Decisions D18-D24
+### Decisions D18-D25
+
+- **D26 Thread mute is local, messages are not.** Muted thread ids live in
+  the `sms_threads` prefs (`ThreadPrefs`). A muted thread posts no
+  notification and never joins the summary, but the provider row stays,
+  unread counts still rise, and the relay still runs. The thread header and
+  the inbox long-press menu toggle the same flag; the inbox snippet prefixes
+  "Muted ·". Promo silence reuses the same gate: promos stay on the low
+  `promotions` channel and set `setOnlyAlertOnce`, so a burst is one quiet
+  child per thread while an OTP still uses the high `codes` channel.
 
 - **D25 Pending picture store is a provider row.** A push becomes a
   parts-less `mms` inbox row (`m_type=130`, `ct_l`, `exp`, `m_size`, `sub`,
@@ -646,6 +655,17 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   Verified: seeded one old promo + one old OTP -> removed only promo, Undo
   restored it, OTP stayed; toggle flipped On. Debug `DebugCleanupReceiver`
   seeds rows.
+- 2026-12-14: M4.c promo silence and thread mute (`2.0.0-alpha15`, code 36).
+  New `ThreadPrefs` stores muted thread ids in `sms_threads` prefs; `post`
+  returns early for a muted thread, so the message stays unread in the
+  provider and never creates a summary child. Thread header gets a
+  Mute/Unmute control, the inbox long-press menu gains the same toggle, and
+  the inbox snippet prefixes "Muted ·". Promos keep the low `promotions`
+  channel and add `setOnlyAlertOnce`, so a burst is one quiet child while an
+  OTP still uses the high `codes` channel. Verified: an SMS to a muted thread
+  raised the unread count with no alert; unmute restored the alert; a
+  two-promo burst produced one child on the low channel. New `ThreadPrefsTest`.
+  Next chunk: M4.d classifier golden set.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

@@ -40,6 +40,8 @@ public final class ThreadActivity extends Activity {
     private RecyclerView list;
     private TextView status;
     private TextView name;
+    private TextView subtitle;
+    private TextView mute;
     private LinearLayout replyBar;
     private EditText reply;
     private TextView sendReply;
@@ -113,14 +115,25 @@ public final class ThreadActivity extends Activity {
         name.setTextColor(Tokens.TEXT);
         name.setTypeface(Typeface.create("sans-serif-medium", 0));
         name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titles.addView(name);
         TextView subtitle = new TextView(this);
         subtitle.setText("Messages \u00b7 on device");
         subtitle.setTextSize(12);
         subtitle.setTextColor(Tokens.TEXT_SECONDARY);
         titles.addView(subtitle);
+        this.subtitle = subtitle;
         bar.addView(titles, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        mute = new TextView(this);
+        mute.setTextSize(14);
+        mute.setGravity(Gravity.CENTER);
+        mute.setPadding(Tokens.dp(this, 10), 0, Tokens.dp(this, 10), 0);
+        mute.setOnClickListener(v -> toggleMute());
+        bar.addView(mute, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, Tokens.dp(this, 48)));
+        renderMute(ThreadPrefs.isMuted(this, threadId));
         root.addView(bar);
 
         View divider = new View(this);
@@ -197,6 +210,26 @@ public final class ThreadActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         wrap.addView(row);
         return wrap;
+    }
+
+    private void toggleMute() {
+        boolean muted = !ThreadPrefs.isMuted(this, threadId);
+        ThreadPrefs.setMuted(this, threadId, muted);
+        if (muted) {
+            MessageNotifications.clearThread(this, threadId);
+        }
+        renderMute(muted);
+        Toast.makeText(this, muted
+                ? "Conversation muted. New messages stay unread."
+                : "Conversation unmuted.", Toast.LENGTH_SHORT).show();
+    }
+
+    private void renderMute(boolean muted) {
+        mute.setText(muted ? "Unmute" : "Mute");
+        mute.setTextColor(muted ? Tokens.PRIMARY : Tokens.TEXT_SECONDARY);
+        mute.setContentDescription(muted
+                ? "Unmute conversation" : "Mute conversation");
+        subtitle.setText(muted ? "Muted \u00b7 no alerts" : "Messages \u00b7 on device");
     }
 
     private void submitReply() {

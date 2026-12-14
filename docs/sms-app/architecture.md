@@ -175,6 +175,15 @@ passes `OtpDetector.findCode`. It groups them as Today, Yesterday and Earlier,
 copies a code on tap, and is strictly read-only: no row is ever removed, so a
 code survives any later cleanup pass that only touches promotional messages.
 
+### Cleanup
+
+Promotional cleanup is opt-in and off by default. A row is eligible only when
+it is an inbox SMS, older than 30 days, classified as promotional, and
+`OtpDetector.findCode` returns no code. The menu shows a preview count before
+turning weekly cleanup on or before a manual run. Manual cleanup offers Undo,
+which reinserts the removed rows. The weekly job uses `JobScheduler` and does
+nothing when the switch is off.
+
 ### SIM selection
 
 Without `READ_PHONE_STATE`, the active subscription list is empty and

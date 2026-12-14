@@ -637,6 +637,15 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   M2.a must update the pending row in place. Debug receiver modes: `push`
   (fields + pending row) and `clear`; default still stores the fixture.
   D8 dual-SIM send marked DEVICE (needs real hardware).
+- 2026-12-14: M4.b opt-in cleanup (`2.0.0-alpha14`, code 35). New `Cleanup`
+  picks inbox SMS older than 30 days that classify as promotional and do not
+  yield `OtpDetector.findCode`; preview count shown before enabling or manual
+  run. Manual cleanup deletes and offers Undo (reinserts rows). Weekly
+  `JobScheduler` (`CleanupJobService`) is scheduled only when the switch is on.
+  Overflow menu has "Auto-clean promos: On/Off" and "Clean up old promos".
+  Verified: seeded one old promo + one old OTP -> removed only promo, Undo
+  restored it, OTP stayed; toggle flipped On. Debug `DebugCleanupReceiver`
+  seeds rows.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

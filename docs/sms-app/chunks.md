@@ -25,8 +25,9 @@ re-explores the repo or burns the day on one behaviour.
 Done: M1 core (alpha3), read/delete (alpha4), search and delivery (alpha5),
 archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
 pending store (alpha9), tap to download (alpha10), group replies (alpha11),
-picture notification (alpha12), Codes screen (alpha13). Mute is folded into
-M4.c and dual-SIM send is parked for hardware. Next: **M4.b opt-in cleanup**.
+picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
+(alpha14). Mute is folded into M4.c and dual-SIM send is parked for hardware.
+Next: **M4.c promo silence and thread mute**.
 
 ## Context packs
 
@@ -179,11 +180,18 @@ Read only what the chunk lists. These cover almost everything:
   is needed. Group by local day boundaries, not elapsed hours.
 - Follow-up: M4.b cleanup must skip any row that yields a code.
 
-**M4.b Opt-in cleanup** — M
-- Files: new cleanup job plus settings, `SmsRepository` delete helpers.
-- Context: default off; never touch messages that contain a code.
-- Build: WorkManager weekly job, preview count before enabling, undo window.
-- Verify: enabling with a preview deletes only old promotional rows.
+**M4.b Opt-in cleanup** — done (alpha14)
+- Files: `Cleanup`, `CleanupJobService`, `InboxActivity`, manifest, debug
+  `DebugCleanupReceiver`.
+- Built: off by default; preview counts old (>30d) inbox promos; manual
+  "Clean up old promos" and "Auto-clean promos" menu items; weekly
+  `JobScheduler` service; Undo reinserts removed rows. A row with a code is
+  never eligible.
+- Verified: two seeded old rows (one promo, one OTP) -> preview said 1; Remove
+  deleted only the promo row; Undo restored it; the OTP row stayed. Auto-clean
+  toggle flipped to On.
+- Learned: `content query` needs quoted shell where clauses; the debug
+  broadcast returned before the thread inserted, so wait before querying.
 
 **M4.c Promo silence** — S
 - Files: `MessageNotifications`, classifier use.

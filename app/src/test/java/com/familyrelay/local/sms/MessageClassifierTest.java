@@ -3,12 +3,19 @@ package com.familyrelay.local.sms;
 import com.familyrelay.local.sms.MessageClassifier.Category;
 import com.familyrelay.local.sms.MessageClassifier.Result;
 
+import android.provider.Telephony;
+
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
 public class MessageClassifierTest {
 
     private static Result classify(String address, String body) {
@@ -85,5 +92,19 @@ public class MessageClassifierTest {
     public void emptyMessageIsPersonal() {
         Result result = classify("+919876543210", "");
         assertEquals(Category.PERSONAL, result.category);
+    }
+
+    @Test
+    public void cleanupKeepsCodeAndCleansOnlyOldPromo() {
+        long now = 1000L * 24 * 60 * 60 * 1000;
+        long cutoff = now - Cleanup.AGE_MILLIS;
+        long old = cutoff - (10L * 24 * 60 * 60 * 1000);
+        long recent = now - (2L * 24 * 60 * 60 * 1000);
+        assertTrue(Cleanup.eligible("VM-OFFER", "Flat 50% off, buy now", 1, old, cutoff));
+        assertFalse(Cleanup.eligible("VM-OFFER", "Your OTP is 482915. Do not share it.", 1,
+                old, cutoff));
+        assertFalse(Cleanup.eligible("VM-OFFER", "Flat 50% off, buy now", 1, recent, cutoff));
+        assertFalse(Cleanup.eligible("+919876543210", "Lunch at 1?", 1, old, cutoff));
+        assertFalse(Cleanup.eligible("VM-OFFER", "Flat 50% off, buy now", 2, old, cutoff));
     }
 }

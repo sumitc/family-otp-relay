@@ -47,6 +47,9 @@
 - Codes: the Codes chip and the overflow item open the Codes screen; received
   OTPs group under Today, older ones under Yesterday/Earlier; Copy puts the
   code on the clipboard; no message row is deleted.
+- Cleanup: default off; preview counts only old promotional inbox rows; a row
+  containing a code is never deleted; manual cleanup offers Undo and restore
+  brings rows back; auto-clean toggle schedules/cancels the weekly job.
 - Search: an older message and an MMS caption both surface their thread.
 - Delivery state: radio accept shows Sent, carrier report shows Delivered,
   radio rejection shows Not sent.

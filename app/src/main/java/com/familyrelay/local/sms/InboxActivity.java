@@ -480,6 +480,103 @@ public final class InboxActivity extends Activity {
         }
     }
 
+    private void toggleCleanup() {
+        if (Cleanup.enabled(this)) {
+            Cleanup.setEnabled(this, false);
+            Toast.makeText(this, "Automatic cleanup is off.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new Thread(() -> {
+            List<Cleanup.Row> rows;
+            try {
+                rows = Cleanup.preview(this);
+            } catch (RuntimeException e) {
+                main.post(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                return;
+            }
+            int count = rows.size();
+            main.post(() -> new AlertDialog.Builder(this)
+                    .setTitle("Clean up old promos")
+                    .setMessage("Turn on weekly cleanup? It removes "
+                            + count + " promotional messages older than 30 days now, "
+                            + "and checks weekly after that. Codes and other messages stay.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Turn on", (d, w) -> {
+                        Cleanup.setEnabled(this, true);
+                        runCleanup(rows);
+                    })
+                    .show());
+        }, "cleanup-preview").start();
+    }
+
+    private void startCleanup() {
+        new Thread(() -> {
+            List<Cleanup.Row> rows;
+            try {
+                rows = Cleanup.preview(this);
+            } catch (RuntimeException e) {
+                main.post(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                return;
+            }
+            main.post(() -> {
+                if (rows.isEmpty()) {
+                    Toast.makeText(this, "No old promos to clean up.",
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                new AlertDialog.Builder(this)
+                        .setTitle("Clean up old promos")
+                        .setMessage("Remove " + rows.size()
+                                + " promotional messages older than 30 days? "
+                                + "Codes and other messages stay.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Remove", (d, w) -> runCleanup(rows))
+                        .show();
+            });
+        }, "cleanup-preview").start();
+    }
+
+    private void runCleanup(List<Cleanup.Row> rows) {
+        if (rows.isEmpty()) {
+            Toast.makeText(this, "No old promos to clean up.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new Thread(() -> {
+            List<Cleanup.Row> removed;
+            try {
+                removed = Cleanup.delete(this, rows);
+            } catch (RuntimeException e) {
+                main.post(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                return;
+            }
+            main.post(() -> {
+                load();
+                int count = removed.size();
+                Toast.makeText(this, count == 0 ? "No messages removed."
+                        : "Removed " + count + " promos.", Toast.LENGTH_LONG).show();
+                if (count > 0) {
+                    new AlertDialog.Builder(this)
+                            .setTitle("Cleanup done")
+                            .setMessage("Removed " + count
+                                    + " promotional messages. You can put them back now.")
+                            .setNegativeButton("Keep removed", null)
+                            .setPositiveButton("Undo", (d, w) -> undoCleanup(removed))
+                            .show();
+                }
+            });
+        }, "cleanup-run").start();
+    }
+
+    private void undoCleanup(List<Cleanup.Row> rows) {
+        new Thread(() -> {
+            Cleanup.restore(this, rows);
+            main.post(() -> {
+                load();
+                Toast.makeText(this, "Messages restored.", Toast.LENGTH_SHORT).show();
+            });
+        }, "cleanup-undo").start();
+    }
+
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add(archivedMode ? "Inbox" : "Archived");
@@ -487,6 +584,9 @@ public final class InboxActivity extends Activity {
         menu.getMenu().add("Codes");
         menu.getMenu().add(MmsPending.auto(this)
                 ? "Auto-download pictures: On" : "Auto-download pictures: Off");
+        menu.getMenu().add(Cleanup.enabled(this)
+                ? "Auto-clean promos: On" : "Auto-clean promos: Off");
+        menu.getMenu().add("Clean up old promos");
         menu.getMenu().add("Improm relay");
         menu.getMenu().add("Refresh");
         menu.getMenu().add("About Improm");
@@ -521,6 +621,14 @@ public final class InboxActivity extends Activity {
             }
             if ("Refresh".contentEquals(title)) {
                 load();
+                return true;
+            }
+            if ("Clean up old promos".contentEquals(title)) {
+                startCleanup();
+                return true;
+            }
+            if (title != null && title.toString().startsWith("Auto-clean promos:")) {
+                toggleCleanup();
                 return true;
             }
             showAbout();

@@ -116,7 +116,7 @@ extends BroadcastReceiver {
             return;
         }
         int subscription = intent.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", intent.getIntExtra("subscription", -1));
-        SmsReceiver.send(context, store, sender, body, recipient, subscription, consent);
+        RelayQueue.forward(context, store, sender, body, recipient, subscription, consent);
     }
 
     static String participantSkipReason(String sender, String ownPhone, String recipientPhone) {
@@ -142,40 +142,4 @@ extends BroadcastReceiver {
             throw new IllegalStateException("Local duplicate protection is unavailable.", e);
         }
     }
-
-    private static void send(Context context, RelayStore store, String sender, String body, ContactCard recipient, int incomingSubscription, long consent) {
-        int subscription;
-        if (body.length() > 1600) {
-            store.newOtpEvent(sender, recipient.phone, "Skipped: message exceeds the 1,600-character limit", 0);
-            RelayNotifications.error(context, "A long OTP message was not forwarded. See Live activity.");
-            return;
-        }
-        int n = subscription = store.incomingSim() && incomingSubscription >= 0 ? incomingSubscription : SubscriptionManager.getDefaultSmsSubscriptionId();
-        if (subscription < 0) {
-            store.newOtpEvent(sender, recipient.phone, "Failed: choose a default SMS SIM in Android settings", 0);
-            RelayNotifications.error(context, "Set a default SMS SIM in Android settings, then try a new OTP.");
-            return;
-        }
-        SmsManager manager = Build.VERSION.SDK_INT >= 31 ? ((SmsManager)context.getSystemService(SmsManager.class)).createForSubscriptionId(subscription) : SmsManager.getSmsManagerForSubscriptionId((int)subscription);
-        String forwarded = "[Family Relay]\nFrom: " + sender + "\n" + body;
-        ArrayList parts = manager.divideMessage(forwarded);
-        String eventId = store.newOtpEvent(sender, recipient.phone, "Sending: awaiting carrier result", parts.size());
-        ArrayList<PendingIntent> sent = new ArrayList<PendingIntent>();
-        for (int i = 0; i < parts.size(); ++i) {
-            Intent callback = new Intent(context, SendResultReceiver.class).setAction("com.familyrelay.local.SMS_SENT").setData(Uri.parse((String)("familyrelay://sent/" + eventId + "/" + i))).putExtra("event", eventId).putExtra("part", i);
-            sent.add(PendingIntent.getBroadcast((Context)context, (int)0, (Intent)callback, (int)0x44000000));
-        }
-        try {
-            boolean submitted = store.submitIfEnabled(recipient.phone, consent, () -> manager.sendMultipartTextMessage(recipient.phone, null, parts, sent, null));
-            if (!submitted) {
-                store.markSentResult(eventId, 0, false, "forwarding consent changed before sending");
-            }
-        }
-        catch (IllegalArgumentException | SecurityException | UnsupportedOperationException e) {
-            Log.e((String)"Improm", (String)"Carrier SMS submission failed. Check SIM and permissions.");
-            store.markSentResult(eventId, 0, false, "SMS submission was rejected; check SIM and permissions");
-            RelayNotifications.error(context, "SMS submission failed. Check Live activity and SIM settings.");
-        }
-    }
 }
-

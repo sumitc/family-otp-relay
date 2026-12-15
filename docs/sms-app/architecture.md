@@ -52,6 +52,22 @@ Persist before notify. Forward before delete. Delete is never implicit.
 `SMS_RECEIVED` is kept only for the window before the user grants the role,
 with the same dedupe key, so a race cannot double-forward.
 
+### Relay queue
+
+`RelayQueue` is the durable outbox between a received code and the radio.
+
+- A job is written to `relay_queue` prefs before `sendMultipartTextMessage`
+  is called, so a process kill cannot lose a forward.
+- `pending` means the radio has not accepted the parts. `submitted` means it
+  has, and the sent callbacks are the only thing that clears it. A submitted
+  job is never re-sent, so boot cannot duplicate a message.
+- Failures back off 30s, 2m then 10m through one `AlarmManager` self
+  broadcast to `ControlReceiver`; boot, package replace and re-enabling
+  forwarding also drain.
+- A partly delivered message is dropped, never resent. A consent or
+  recipient change is terminal. A submitted job with no callback is dropped
+  after 15 minutes so it cannot block a slot. The queue holds 20 jobs.
+
 ### Picture messages
 
 `WAP_PUSH_DELIVER` carries an MMS notification. Android requires this

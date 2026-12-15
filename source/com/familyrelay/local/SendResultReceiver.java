@@ -35,7 +35,9 @@ extends BroadcastReceiver {
             };
         }
         try {
-            new RelayStore(context).markSentResult(id, intent.getIntExtra("part", 0), success, reason);
+            RelayStore store = new RelayStore(context);
+            store.markSentResult(id, intent.getIntExtra("part", 0), success, reason);
+            RelayQueue.onResult(context, store, id, intent.getIntExtra("part", 0), success);
             if (!success) {
                 RelayNotifications.error(context, "An OTP could not be forwarded: " + reason + ".");
             }

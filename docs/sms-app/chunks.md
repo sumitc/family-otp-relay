@@ -27,8 +27,8 @@ archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
 pending store (alpha9), tap to download (alpha10), group replies (alpha11),
 picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha14), promo silence and thread mute (alpha15), classifier golden set
-(alpha16). Dual-SIM send is parked for hardware. Next: **M5.a relay on the
-`SMS_DELIVER` path**.
+(alpha16), durable relay queue (alpha17). Dual-SIM send is parked for
+hardware. Next: **M5.b relay setup flow**.
 
 ## Context packs
 
@@ -233,13 +233,26 @@ Read only what the chunk lists. These cover almost everything:
 
 ## M5 — relay port
 
-**M5.a Relay on the default path** — M
-- Files: `SmsDeliverReceiver`, relay enqueue, `MessageClassifier`.
-- Context: dedupe key is `address|body|timestamp|subId`; forward before any
-  cleanup, persist before notify.
-- Build: one forward per code, queue survives process death, skip log entry.
-- Verify: code forwarded once, no duplicate after a reboot, no forward of a
-  personal message.
+**M5.a Relay on the default path** — done (alpha17)
+- Files: `RelayQueue`, `RelayQueueTest`, `SmsReceiver`, `SendResultReceiver`,
+  `ControlReceiver`, `MainActivity` enable hooks, `architecture.md`,
+  `test-plan.md`.
+- Built: a durable JSON outbox is written before the radio is touched. A job
+  is `pending` until every part is accepted, then `submitted` until the sent
+  callbacks confirm each part. Failures back off 30s, 2m, 10m through one
+  `AlarmManager` self-broadcast; boot, package replace and re-enabling
+  forwarding all drain. Submitted jobs are never re-sent, stale submitted
+  jobs are dropped after 15 minutes, a partly delivered message is never
+  resent, and a consent change is terminal instead of a retry. The relay
+  itself already runs from `SmsDeliverReceiver` via `SmsReceiver.process`, so
+  the default app and the pre-role `SMS_RECEIVED` window share one pipeline.
+- Verified: 7 Robolectric tests cover persist/reload, one submit per job,
+  no resend after a restart, backoff before retry, partial delivery, stale
+  rows and the 20-job ceiling. Full unit suite green.
+- Learned: `RelayStore.markSentResult` marks the whole event failed on any
+  part failure, so the queue has to track parts itself; and the carrier
+  callback is the only signal that a submitted job is done, so an unanswered
+  job needs a stale sweep to stop it blocking a slot.
 
 **M5.b Relay setup flow** — M
 - Files: `MainActivity` (relay tab), new setup activity.

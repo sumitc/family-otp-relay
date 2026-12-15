@@ -10,5 +10,8 @@
         <receiver
             android:name="com.familyrelay.local.sms.DebugCleanupReceiver"
             android:exported="true" />
+        <receiver
+            android:name="com.familyrelay.local.DebugRelayReceiver"
+            android:exported="true" />
     </application>
 </manifest>

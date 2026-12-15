@@ -716,6 +716,7 @@ extends Activity {
             }
         }
         this.store.setEnabled(true);
+        RelayQueue.drain((Context)this, this.store);
         RelayNotifications.refresh((Context)this);
     }
 
@@ -771,6 +772,7 @@ extends Activity {
         }
         UiProtection.show(new AlertDialog.Builder((Context)this).setTitle((CharSequence)"Turn on forwarding?").setMessage((CharSequence)("Full OTPs to:\n" + recipient.name + "\n" + recipient.phone + "\n\nIncludes bank and sign-in codes. Others with these codes can access accounts. Carrier charges apply.\n\nWorks when closed. Pause anytime.")).setNegativeButton((CharSequence)"Cancel", null).setPositiveButton((CharSequence)"Turn on forwarding", (dialog, which) -> {
             this.store.setEnabled(true);
+            RelayQueue.drain((Context)this, this.store);
             RelayNotifications.refresh((Context)this);
             this.render();
         }).create());

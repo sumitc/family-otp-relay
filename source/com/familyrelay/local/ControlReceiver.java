@@ -16,10 +16,19 @@ extends BroadcastReceiver {
 
     public void onReceive(Context context, Intent intent) {
         try {
-            if (PAUSE.equals(intent.getAction())) {
-                new RelayStore(context).setEnabled(false);
+            RelayStore store = new RelayStore(context);
+            String action = intent.getAction();
+            if (PAUSE.equals(action)) {
+                store.setEnabled(false);
             }
-            RelayNotifications.refresh(context);
+            if (Intent.ACTION_BOOT_COMPLETED.equals(action)
+                    || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
+                    || RelayQueue.ACTION_DRAIN.equals(action)) {
+                RelayQueue.drain(context, store);
+            }
+            if (!RelayQueue.ACTION_DRAIN.equals(action)) {
+                RelayNotifications.refresh(context);
+            }
         }
         catch (IllegalStateException e) {
             Log.e((String)"Improm", (String)"Could not restore relay status. Review local data and permissions.");

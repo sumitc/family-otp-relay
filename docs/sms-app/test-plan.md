@@ -68,6 +68,9 @@
 ## Reliability drills
 
 - Process killed mid-receive.
+- Process killed after a forward is queued but before the radio accepts it.
+- Process killed after the radio accepts it: the job stays `submitted` and
+  is never resent.
 - Process killed mid-download, then resumed.
 - Storage full, provider locked, no SIM.
 - Dual-SIM send failure.

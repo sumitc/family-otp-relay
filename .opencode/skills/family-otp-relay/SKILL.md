@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha16 (`versionCode=37`)** — source of truth is the
+- Version: **2.0.0-alpha17 (`versionCode=38`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -682,6 +682,23 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `win a prize`/`you've won` and loan phrases (`pre-approved`, `apply now`,
   `low interest`). Verified: full unit suite green, 32/32 golden lines.
   Next chunk: M5.a relay on the `SMS_DELIVER` path.
+- 2026-12-15: M5.a durable relay queue (`2.0.0-alpha17`, code 38). New
+  `RelayQueue` (app/src, unit-tested) persists a JSON outbox in
+  `relay_queue` prefs before the radio is touched. States: `pending` until
+  parts accepted, then `submitted` until sent callbacks confirm every part;
+  submitted jobs are never resent (reboot-safe, no duplicates). Failures back
+  off 30s/2m/10m via one `AlarmManager` self-broadcast (`ACTION_DRAIN`) to
+  `ControlReceiver`; boot/package-replace/re-enable also drain. A partly
+  delivered multipart is dropped, not resent. Consent/recipient change is
+  terminal. Stale submitted jobs (>15m, no callback) are dropped so they do
+  not block the 20-slot queue. `SmsReceiver.process` (called by
+  `SmsDeliverReceiver` after provider insert) now enqueues via
+  `RelayQueue.forward`; `SendResultReceiver` reports per-part results;
+  `MainActivity` drains on enable. Debug-only `DebugRelayReceiver` seeds
+  setup/queue/drain. Verified: 7 new Robolectric tests + full unit suite,
+  npm test, apk build; emulator smoke showed OTP forwarded once and queue
+  emptied (`Sent to carrier; delivery unconfirmed`).
+  Next chunk: M5.b relay setup flow.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

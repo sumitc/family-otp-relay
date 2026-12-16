@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha17 (`versionCode=38`)** — source of truth is the
+- Version: **2.0.0-alpha18 (`versionCode=39`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -699,6 +699,16 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   npm test, apk build; emulator smoke showed OTP forwarded once and queue
   emptied (`Sent to carrier; delivery unconfirmed`).
   Next chunk: M5.b relay setup flow.
+- 2026-12-16: M5.b relay setup flow (`2.0.0-alpha18`, code 39). `MainActivity`
+  adds "Pick from contacts" (system `ACTION_PICK` on `Phone.CONTENT_URI`;
+  reads only the returned row, so no `READ_CONTACTS` permission/prompt) and a
+  "Show contact names" toggle stored in `RelayStore.showNames` (default on);
+  when off, Live/People show the number instead of the name. QR scan, paste
+  and manual entry remain. `scripts/ux-check.py` updated to allow that single
+  explicit People toggle and to require the detector after the divider.
+  Verified: full unit suite, npm test/ux/mobile, APK build; emulator smoke
+  showed the new controls on People with no permission prompt.
+  Next chunk: M5.c upgrade and default-lost warning.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

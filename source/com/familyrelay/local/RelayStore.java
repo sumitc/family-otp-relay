@@ -278,6 +278,14 @@ public final class RelayStore {
         this.persist(this.prefs.edit().putString("sender_filter", filter.trim()));
     }
 
+    public boolean showNames() {
+        return this.prefs.getBoolean("show_names", true);
+    }
+
+    public void setShowNames(boolean value) {
+        this.persist(this.prefs.edit().putBoolean("show_names", value));
+    }
+
     public boolean allowsSender(String sender) {
         String filter = this.senderFilter();
         if (filter.isEmpty()) {

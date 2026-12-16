@@ -27,8 +27,9 @@ archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
 pending store (alpha9), tap to download (alpha10), group replies (alpha11),
 picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha14), promo silence and thread mute (alpha15), classifier golden set
-(alpha16), durable relay queue (alpha17). Dual-SIM send is parked for
-hardware. Next: **M5.b relay setup flow**.
+(alpha16), durable relay queue (alpha17), relay setup flow (alpha18).
+Dual-SIM send is parked for hardware. Next: **M5.c upgrade and default-lost
+warning**.
 
 ## Context packs
 
@@ -254,13 +255,17 @@ Read only what the chunk lists. These cover almost everything:
   callback is the only signal that a submitted job is done, so an unanswered
   job needs a stale sweep to stop it blocking a slot.
 
-**M5.b Relay setup flow** — M
-- Files: `MainActivity` (relay tab), new setup activity.
-- Context: contacts permission is requested only here, and only when "Show
-  contact names" is on.
-- Build: pick one recipient, picker, pause switch, name display toggle.
-- Verify: no permission prompt at first launch; declining contacts still
-  works; one recipient only.
+**M5.b Relay setup flow** — done (alpha18)
+- Files: `MainActivity`, `RelayStore`, `scripts/ux-check.py`.
+- Built: "Pick from contacts" uses the system contact picker (`ACTION_PICK`)
+  so Improm reads only the picked row back (no `READ_CONTACTS` permission, no
+  prompt). A "Show contact names" toggle (default on) hides names on Live and
+  People when off. Existing QR/paste/manual add remain. UX check updated to
+  allow that single explicit toggle and to require the detector to appear
+  after the divider (not immediately adjacent).
+- Verified: unit suite green, UX/mobile/docs checks green, APK built. Emulator
+  smoke: People tab shows "Pick from contacts" and "Show contact names" with no
+  contact permission request.
 
 **M5.c Upgrade and default-lost (D17)** — M
 - Context: 1.3.6 held `SMS_RECEIVED`, 2.0 holds `SMS_DELIVER`; a window

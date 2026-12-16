@@ -334,8 +334,9 @@ extends Activity {
         status.addView((View)heading);
 
         if (ready) {
-            status.addView((View)this.text("To " + recipient.name, 17, INK, true));
-            status.addView((View)this.text(recipient.phone, 13, MUTED, false));
+            boolean showName = this.store.showNames();
+            status.addView((View)this.text("To " + (showName ? recipient.name : recipient.phone), 17, INK, true));
+            status.addView((View)this.text(showName ? recipient.phone : "Contact name hidden", 13, MUTED, false));
         } else if (this.store.profile() == null) {
             status.addView((View)this.text("Next: create your QR", 16, INK, true));
             status.addView((View)this.button("Create my QR", true, () -> {
@@ -411,6 +412,8 @@ extends Activity {
         if (me == null) {
             this.content.addView((View)this.text(this.profileStatus, 13, MUTED, false));
             this.content.addView((View)this.button("Enter number instead", false, this::editProfile));
+        } else {
+            this.content.addView((View)this.button("Pick from contacts", false, this::pickContact));
         }
         this.registeredPeople();
     }
@@ -430,9 +433,10 @@ extends Activity {
             boolean selected = contact.phone.equals(this.store.selectedPhone());
 
             LinearLayout identity = this.column();
-            TextView name = this.text(contact.name, 15, INK, true);
+            boolean showName = this.store.showNames();
+            TextView name = this.text(showName ? contact.name : contact.phone, 15, INK, true);
             name.setPadding(0, 0, 0, 0);
-            TextView phone = this.text(contact.phone, 11, MUTED, false);
+            TextView phone = this.text(showName ? contact.phone : "Name hidden", 11, MUTED, false);
             phone.setPadding(0, 0, 0, 0);
             identity.addView((View)name);
             identity.addView((View)phone);
@@ -471,6 +475,18 @@ extends Activity {
             }).create())), (ViewGroup.LayoutParams)removeParams);
             person.addView((View)actions, (ViewGroup.LayoutParams)new LinearLayout.LayoutParams(-2, -2));
         }
+
+        Switch names = new Switch((Context)this);
+        names.setText((CharSequence)"Show contact names");
+        names.setTextColor(INK);
+        names.setChecked(this.store.showNames());
+        names.setOnCheckedChangeListener((button, checked) -> {
+            this.store.setShowNames(checked);
+            this.render();
+        });
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
+        nameParams.setMargins(0, this.dp(10), 0, 0);
+        this.content.addView((View)names, (ViewGroup.LayoutParams)nameParams);
 
         this.content.addView((View)this.divider());
         this.content.addView((View)this.button("Try offline detector", false, this::testDetector));
@@ -651,6 +667,10 @@ extends Activity {
 
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 60 && resultCode == -1 && data != null) {
+            this.importPickedContact(data.getData());
+            return;
+        }
         if (requestCode == 20 && resultCode == -1 && data != null) {
             try {
                 this.confirmContact(ContactCard.fromQr(data.getStringExtra("qr")));
@@ -658,6 +678,52 @@ extends Activity {
             catch (IllegalArgumentException e) {
                 this.showError(e.getMessage());
             }
+        }
+    }
+
+    private void pickContact() {
+        if (this.store.profile() == null) {
+            this.showError("Create your QR first.");
+            return;
+        }
+        Intent pick = new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
+        try {
+            this.startActivityForResult(pick, 60);
+        } catch (Exception e) {
+            this.showError("No contacts app found.");
+        }
+    }
+
+    private void importPickedContact(android.net.Uri uri) {
+        if (uri == null) {
+            this.showError("No contact was selected.");
+            return;
+        }
+        String name = "";
+        String phone = "";
+        try (android.database.Cursor cursor = this.getContentResolver().query(uri,
+                new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                name = cursor.getString(0);
+                phone = cursor.getString(1);
+            }
+        } catch (Exception e) {
+            this.showError("Could not read that contact.");
+            return;
+        }
+        if (phone == null || phone.trim().isEmpty()) {
+            this.showError("That contact has no phone number.");
+            return;
+        }
+        if (name == null || name.trim().isEmpty()) {
+            name = "Contact";
+        }
+        try {
+            this.confirmContact(new ContactCard(name, phone));
+        } catch (IllegalArgumentException e) {
+            this.showError(e.getMessage());
         }
     }
 

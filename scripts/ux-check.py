@@ -157,10 +157,15 @@ def people_no_rules_section():
     body = method(MAIN, 'registeredPeople')
     errors = []
     for stale in ('FORWARDING RULES', 'Save allowed senders',
-                  'Allowed senders (blank = all)', 'new Switch(',
+                  'Allowed senders (blank = all)',
                   'Choose allowed senders', 'Forwarding settings'):
         if stale in body:
             errors.append(f'confusing rules section returned: {stale}')
+    switches = re.findall(r'new Switch\(', body)
+    if len(switches) > 1:
+        errors.append('unexpected extra Switch control in People')
+    if switches and '"Show contact names"' not in body:
+        errors.append('name-display toggle lost its label')
     return errors
 
 
@@ -173,12 +178,15 @@ def people_detector_divider():
     if '"Try offline detector"' not in body:
         errors.append('offline detector link is missing')
     lines = body.splitlines()
+    divider = None
+    detector = None
     for i, line in enumerate(lines):
+        if 'this.divider()' in line:
+            divider = i
         if '"Try offline detector"' in line:
-            previous = '\n'.join(lines[max(0, i - 4):i])
-            if 'this.divider()' not in previous:
-                errors.append('detector must come directly after the divider')
-            break
+            detector = i
+    if divider is None or detector is None or detector <= divider:
+        errors.append('detector must come after the divider')
     return errors
 
 

@@ -274,12 +274,21 @@ public final class InboxActivity extends Activity {
                     null, true);
             return;
         }
-        if (!SmsRole.isHeld(this)) {
+        com.familyrelay.local.RelayStore store = new com.familyrelay.local.RelayStore(this);
+        boolean held = SmsRole.isHeld(this);
+        if (held) {
+            store.setWasDefaultSms(true);
+        }
+        if (!held) {
             messenger.setVisibility(View.GONE);
-            showGate("Make Improm your SMS app",
-                    "Then messages open here and the relay keeps working. "
-                            + "SMS and picture messages stay on this phone.",
-                    "Set as SMS app", false);
+            boolean lost = store.wasDefaultSms();
+            String title = lost ? "Improm is not your SMS app" : "Make Improm your SMS app";
+            String body = lost
+                    ? "Messages that arrived while another app was the default SMS app may be missing here. "
+                    + "Set Improm as default again to store new messages and keep the relay working."
+                    : "Then messages open here and the relay keeps working. "
+                    + "SMS and picture messages stay on this phone.";
+            showGate(title, body, "Set as SMS app", false);
             return;
         }
         gate.setVisibility(View.GONE);

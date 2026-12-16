@@ -27,9 +27,9 @@ archive (alpha6), notification grouping (alpha7), SIM probe (alpha8),
 pending store (alpha9), tap to download (alpha10), group replies (alpha11),
 picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha14), promo silence and thread mute (alpha15), classifier golden set
-(alpha16), durable relay queue (alpha17), relay setup flow (alpha18).
-Dual-SIM send is parked for hardware. Next: **M5.c upgrade and default-lost
-warning**.
+(alpha16), durable relay queue (alpha17), relay setup flow (alpha18),
+upgrade/default-lost warning (alpha19). Dual-SIM send is parked for
+hardware. Next: **M5.d live log and QR in the new shell**.
 
 ## Context packs
 
@@ -267,13 +267,18 @@ Read only what the chunk lists. These cover almost everything:
   smoke: People tab shows "Pick from contacts" and "Show contact names" with no
   contact permission request.
 
-**M5.c Upgrade and default-lost (D17)** — M
-- Context: 1.3.6 held `SMS_RECEIVED`, 2.0 holds `SMS_DELIVER`; a window
-  exists between install and role grant.
-- Build: migrate old preferences, warn while not default, explain missed
-  messages in the gap, keep the role banner honest.
-- Verify: install over 1.3.6 keeps the recipient, role loss warns, granting
-  the role stops the warning.
+**M5.c Upgrade and default-lost (D17)** — done (alpha19)
+- Files: `InboxActivity`, `MainActivity`, `RelayStore`, docs.
+- Built: `RelayStore.wasDefaultSms` records that Improm has held the SMS role
+  before. When the role is not held now, Inbox shows "Improm is not your SMS
+  app" (if it was held before) and explains messages may be missing from the
+  gap; the relay settings screen shows the same warning. Granting/holding the
+  role clears the warning and sets the flag. Existing relay prefs remain in
+  the same `family_relay` store, so 1.3.6 recipients survive upgrade.
+- Verified: unit suite green, UX/mobile/docs green, APK built. Emulator smoke:
+  with role held no warning; after removing role holder Inbox shows the
+  "not your SMS app / missing gap" copy and the relay screen shows the
+  default-lost warning.
 
 **M5.d Live log and QR** — S
 - Build: keep the existing Live tab and QR pairing inside the new shell.

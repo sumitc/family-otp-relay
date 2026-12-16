@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha18 (`versionCode=39`)** — source of truth is the
+- Version: **2.0.0-alpha19 (`versionCode=40`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -709,6 +709,15 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   Verified: full unit suite, npm test/ux/mobile, APK build; emulator smoke
   showed the new controls on People with no permission prompt.
   Next chunk: M5.c upgrade and default-lost warning.
+- 2026-12-16: M5.c upgrade/default-lost warning (`2.0.0-alpha19`, code 40).
+  `RelayStore.wasDefaultSms` persists that Improm has held the SMS role
+  before (same `family_relay` prefs, so 1.3.6 recipients/config survive
+  upgrade). `InboxActivity` and relay `MainActivity` now show an explicit
+  "not your SMS app / messages may be missing from the gap" warning only when
+  the role was held before but is not now; holding the role sets the flag and
+  clears the warning. Verified: unit suite + npm test + apk; emulator smoke
+  showed the lost-role copy after removing the role holder.
+  Next chunk: M5.d live log and QR in the new shell.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

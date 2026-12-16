@@ -286,6 +286,17 @@ public final class RelayStore {
         this.persist(this.prefs.edit().putBoolean("show_names", value));
     }
 
+    /** Tracks whether Improm has ever held the SMS role on this device. */
+    public boolean wasDefaultSms() {
+        return this.prefs.getBoolean("was_default_sms", false);
+    }
+
+    public void setWasDefaultSms(boolean value) {
+        if (this.wasDefaultSms() != value) {
+            this.persist(this.prefs.edit().putBoolean("was_default_sms", value));
+        }
+    }
+
     public boolean allowsSender(String sender) {
         String filter = this.senderFilter();
         if (filter.isEmpty()) {

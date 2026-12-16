@@ -38,6 +38,7 @@ import com.familyrelay.local.RelayStore;
 import com.familyrelay.local.ScanActivity;
 import com.familyrelay.local.SmsReceiver;
 import com.familyrelay.local.UiProtection;
+import com.familyrelay.local.sms.SmsRole;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
@@ -317,6 +318,33 @@ extends Activity {
     private void live() {
         ContactCard recipient = this.store.recipient();
         boolean ready = this.store.profile() != null && recipient != null;
+        if (SmsRole.supported() && !SmsRole.isHeld(this)) {
+            LinearLayout warn = this.card();
+            warn.setBackground((Drawable)this.background(Color.rgb(255, 247, 237), 24));
+            boolean lost = this.store.wasDefaultSms();
+            warn.addView((View)this.text(lost ? "Default SMS app changed" : "Default SMS app needed", 16, INK, true));
+            warn.addView((View)this.text(lost
+                    ? "Improm can only receive and store new messages while it is the default SMS app. "
+                    + "Messages that arrived while another app was default may be missing. "
+                    + "Forwarding still works when SMS permission is allowed."
+                    : "Improm needs the default SMS role to receive and store new messages. "
+                    + "Forwarding still needs SMS permission.", 13, MUTED, false));
+            warn.addView((View)this.button("Make Improm default", false, () -> {
+                if (SmsRole.isHeld(this)) {
+                    this.render();
+                    return;
+                }
+                Intent request = SmsRole.requestIntent(this);
+                if (request != null) {
+                    this.startActivityForResult(request, 50);
+                } else {
+                    this.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
+                }
+            }));
+            this.content.addView((View)warn);
+        } else if (SmsRole.isHeld(this)) {
+            this.store.setWasDefaultSms(true);
+        }
         LinearLayout status = this.card();
         status.setBackground((Drawable)this.background(ACCENT_SOFT, 24));
         LinearLayout heading = this.inlineInfo(
@@ -667,6 +695,10 @@ extends Activity {
 
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 50) {
+            this.render();
+            return;
+        }
         if (requestCode == 60 && resultCode == -1 && data != null) {
             this.importPickedContact(data.getData());
             return;

@@ -13,12 +13,12 @@ import android.telephony.TelephonyManager;
 import com.familyrelay.local.ContactCard;
 import java.util.Locale;
 
-final class PhoneProfile {
+public final class PhoneProfile {
     private PhoneProfile() {
     }
 
     /** Prefer the user-set device name; fall back to a readable hardware name. */
-    static String deviceName(Context context) {
+    public static String deviceName(Context context) {
         ContentResolver resolver = context.getContentResolver();
         String name = "";
         if (Build.VERSION.SDK_INT <= 31) {
@@ -74,7 +74,7 @@ final class PhoneProfile {
         return !value.contains(" ") && value.matches(".*\\d.*");
     }
 
-    static ContactCard read(Context context) {
+    public static ContactCard read(Context context) {
         if (context.checkSelfPermission("android.permission.READ_PHONE_NUMBERS") != 0) {
             throw new IllegalStateException("Phone-number access is off. Allow it to create your QR automatically, or enter your number once.");
         }

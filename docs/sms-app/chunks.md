@@ -29,8 +29,8 @@ picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha14), promo silence and thread mute (alpha15), classifier golden set
 (alpha16), durable relay queue (alpha17), relay setup flow (alpha18),
 upgrade/default-lost warning (alpha19), live log and QR in shell (alpha20),
-dark theme (alpha21). Dual-SIM send is parked for hardware. Next: **Codes OTP
-hub (relay setup merged into the Codes tab)**.
+dark theme (alpha21), Codes OTP hub (alpha22). Dual-SIM send is parked for
+hardware. Next: **M6.b accessibility and font scaling**.
 
 ## Context packs
 
@@ -308,18 +308,23 @@ Read only what the chunk lists. These cover almost everything:
   UI-mode change recreates activities; `-1` text on a light-dark accent fails
   contrast, hence `ON_PRIMARY`.
 
-**Codes OTP hub (relay setup in Codes)** — M
-- Files: `CodesActivity`, `MainActivity`, `scripts/ux-check.py`, docs.
-- Context: the user asked that the relay setup merge into the Codes tab, so
-  Codes becomes the one destination for everything OTP: codes list, relay
-  status/setup, compact activity. Brand stays Improm; package and inbox header
-  are unchanged.
-- Build: a relay card on Codes (status, recipient, one next action), move QR /
-  picker / name toggle / pause into it, keep a compact activity log; decide
-  whether Live/People is retired or kept as an advanced screen. Update the UX
-  contract to target Codes instead of only `MainActivity`.
-- Verify: first-run discovery from Codes, no permission prompt, one recipient,
-  codes stay read-only; dark + light pass.
+**Codes OTP hub (relay setup in Codes)** — done (alpha22)
+- Files: `CodesActivity`, new `RelaySetup`, `PhoneProfile`, `RelayQueue`,
+  `UiProtection`, `scripts/ux-check.py`, docs.
+- Built: Codes now opens as "Codes and forwarding": a relay card above the codes
+  list carries forwarding state, recipient, the full setup steps (create QR,
+  enter number, scan, pick from contacts, paste QR text), pause/play, contact
+  names and a compact OTP activity log. Setup dialogs and permission handling
+  live in `RelaySetup` so the activity stays under the 400-line stop rule.
+  Three package-private helpers were made public for cross-package reuse.
+  `MainActivity` (Live/People) stays as the advanced shell for managing
+  multiple contacts; retiring it is a separate chunk.
+- Verified: unit suite, 18 UX cases (two new Codes cases), docs/mobile checks,
+  APK; emulator pass in light and night mode across first-run setup, codes and
+  the existing relay shell.
+- Learned: the relay's consent/QR/permission flow is self-contained but was
+  written against `MainActivity`; extracting it first avoids a second copy of
+  the security-sensitive dialogs.
 
 **M6.b Accessibility and font scaling** — S
 - Build: content descriptions, 48dp targets, 1.3x font pass, TalkBack order.
@@ -343,7 +348,7 @@ Read only what the chunk lists. These cover almost everything:
 3. M5.c upgrade and default-lost warning.
 4. M5.d live log and QR in the new shell.
 5. M6.a dark theme.
-6. Codes OTP hub (relay setup in Codes).
+6. M6.b accessibility and font scaling.
 
 Device-only work stays parked together: dual-SIM send, real carrier MMS
 receive, MMSC probe and picture-send pass.

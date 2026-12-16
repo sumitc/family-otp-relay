@@ -11,6 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAIN = (ROOT / 'source/com/familyrelay/local/MainActivity.java').read_text()
+CODES = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/CodesActivity.java').read_text()
+SETUP = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelaySetup.java').read_text()
 PROTECT = (ROOT / 'source/com/familyrelay/local/UiProtection.java').read_text()
 
 CASES = []
@@ -363,6 +365,36 @@ def nav_two_tabs():
     return errors
 
 
+# --- Codes OTP hub --------------------------------------------------------
+
+@case('codes.otp_hub')
+def codes_otp_hub():
+    errors = []
+    body = method(CODES, 'renderRelay')
+    for label in ('Create my QR', 'Scan contact QR', 'Pick from contacts',
+                  'Paste QR text'):
+        if f'"{label}"' not in body:
+            errors.append(f'Codes hub is missing setup action: {label}')
+    if 'store.otpEvents()' not in body:
+        errors.append('Codes hub has no compact OTP activity log')
+    if 'ScanActivity.class' not in CODES + SETUP:
+        errors.append('QR scan does not open the scanner')
+    return errors
+
+
+@case('codes.read_only')
+def codes_read_only():
+    errors = []
+    body = method(CODES, 'row')
+    if 'copy(code.code)' not in body:
+        errors.append('tapping a code must copy it')
+    if 'delete' in body.lower():
+        errors.append('Codes rows must not delete provider messages')
+    if 'SmsRepository.codes' not in CODES:
+        errors.append('Codes must read from the system provider')
+    return errors
+
+
 def main():
     failures = 0
     for name, fn in CASES:
@@ -378,7 +410,7 @@ def main():
     if failures:
         print(f'UX CHECK FAILED — {failures}/{total} cases')
         sys.exit(1)
-    print(f'UX CHECK PASS — {total} cases (Live, People, dialogs, navigation)')
+    print(f'UX CHECK PASS — {total} cases (Live, People, Codes, dialogs, navigation)')
 
 
 if __name__ == '__main__':

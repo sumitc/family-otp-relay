@@ -160,7 +160,7 @@ public final class RelayQueue {
      * Sends every job that is due. Called on receive, boot, package replace,
      * when forwarding is turned back on, and from the backoff alarm.
      */
-    static void drain(Context context, RelayStore store) {
+    public static void drain(Context context, RelayStore store) {
         if (!store.enabled()) {
             return;
         }

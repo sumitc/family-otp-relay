@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha21 (`versionCode=42`)** — source of truth is the
+- Version: **2.0.0-alpha22 (`versionCode=43`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -736,6 +736,15 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   No in-app theme toggle: follow system night mode. Verified: unit suite +
   npm test + apk; emulator pass in light and night across all screens.
   Next chunk: Codes OTP hub (relay setup merged into the Codes tab).
+- 2026-12-16: Codes OTP hub (`2.0.0-alpha22`, code 43). Codes opens as "Codes
+  and forwarding": relay state, recipient, full QR/contact setup, pause/play,
+  contact-name toggle and a compact OTP activity log above the read-only codes
+  list. Setup dialogs and permissions moved into new `RelaySetup` helper;
+  `PhoneProfile`, `RelayQueue.drain` and `UiProtection.show` are now public for
+  cross-package reuse. `MainActivity` Live/People remains the advanced shell.
+  UX suite grew to 18 cases with `codes.otp_hub` and `codes.read_only`.
+  Verified: unit suite + npm test + apk; light/night emulator pass.
+  Next chunk: M6.b accessibility and font scaling.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

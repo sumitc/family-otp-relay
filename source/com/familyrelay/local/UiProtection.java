@@ -13,7 +13,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Toast;
 
-final class UiProtection {
+public final class UiProtection {
     private UiProtection() {
     }
 
@@ -45,7 +45,7 @@ final class UiProtection {
         }
     }
 
-    static void show(AlertDialog dialog) {
+    public static void show(AlertDialog dialog) {
         dialog.show();
         Window window = dialog.getWindow();
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);

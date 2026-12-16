@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.os.Build;
@@ -17,18 +18,32 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.familyrelay.local.ContactCard;
+import com.familyrelay.local.RelayNotifications;
+import com.familyrelay.local.RelayStore;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.DateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
 
 /**
- * Verification codes found in received messages. Read-only: a code is copied
- * on tap and never deleted from the provider.
+ * The OTP hub: codes found in received messages plus relay setup and state.
+ * Codes stay read-only — a code is copied on tap and never deleted.
  */
 public final class CodesActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
+    private RelayStore store;
+    private RelaySetup setup;
+    private LinearLayout relayCard;
     private LinearLayout list;
     private TextView status;
 
@@ -38,7 +53,10 @@ public final class CodesActivity extends Activity {
         Tokens.apply(this);
         long started = SystemClock.uptimeMillis();
         Diagnostics.markProcessStart();
+        store = new RelayStore((Context) this);
+        setup = new RelaySetup(this, store, this::renderRelay);
         setContentView(build());
+        renderRelay();
         load();
         Diagnostics.record("codes ready in " + (SystemClock.uptimeMillis() - started) + "ms");
     }
@@ -77,7 +95,7 @@ public final class CodesActivity extends Activity {
         bar.addView(back, new LinearLayout.LayoutParams(
                 Tokens.dp(this, 48), Tokens.dp(this, 48)));
         TextView title = new TextView(this);
-        title.setText("Codes");
+        title.setText("Codes and forwarding");
         title.setTextSize(20);
         title.setTextColor(Tokens.TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", 0));
@@ -95,22 +113,163 @@ public final class CodesActivity extends Activity {
         root.addView(divider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
+        relayCard = card();
+        root.addView(relayCard);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
         status = new TextView(this);
         status.setTextSize(14);
         status.setTextColor(Tokens.TEXT_SECONDARY);
         status.setGravity(Gravity.CENTER);
         status.setPadding(Tokens.dp(this, 24), Tokens.dp(this, 24),
-                Tokens.dp(this, 24), Tokens.dp(this, 24));
+                Tokens.dp(this, 24), Tokens.dp(this, 12));
         status.setText("Loading codes\u2026");
-        root.addView(status);
-
+        content.addView(status);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(list);
+        content.addView(list);
+        scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return root;
+    }
+
+    private LinearLayout card() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 12),
+                Tokens.dp(this, 16), Tokens.dp(this, 12));
+        card.setBackground(Tokens.rounded(this, Tokens.PRIMARY_CONTAINER, 20));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(Tokens.dp(this, 16), Tokens.dp(this, 12),
+                Tokens.dp(this, 16), Tokens.dp(this, 8));
+        card.setLayoutParams(params);
+        return card;
+    }
+
+    private TextView line(String text, int size, int color, boolean medium) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (medium) {
+            view.setTypeface(Typeface.create("sans-serif-medium", 0));
+        }
+        return view;
+    }
+
+    private TextView action(String label, boolean primary, Runnable run) {
+        TextView view = line(label, 14, primary ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
+        view.setGravity(Gravity.CENTER);
+        view.setBackground(Tokens.rounded(this,
+                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 16));
+        view.setPadding(Tokens.dp(this, 14), Tokens.dp(this, 10),
+                Tokens.dp(this, 14), Tokens.dp(this, 10));
+        view.setContentDescription(label);
+        view.setOnClickListener(v -> run.run());
+        return view;
+    }
+
+    private TextView glyph(String icon, String description, boolean primary, Runnable run) {
+        TextView view = line(icon, 20, primary ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
+        view.setGravity(Gravity.CENTER);
+        view.setBackground(Tokens.rounded(this,
+                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 12));
+        view.setContentDescription(description);
+        view.setOnClickListener(v -> run.run());
+        return view;
+    }
+
+    /** Rebuild the relay card from the current store state. */
+    private void renderRelay() {
+        relayCard.removeAllViews();
+        ContactCard recipient = store.recipient();
+        boolean ready = store.profile() != null && recipient != null;
+        relayCard.addView(line(store.enabled()
+                ? "Forwarding on" : "Forwarding paused", 13, Tokens.PRIMARY, true));
+        if (ready) {
+            boolean showName = store.showNames();
+            relayCard.addView(line("To " + (showName ? recipient.name : recipient.phone),
+                    17, Tokens.TEXT, true));
+            relayCard.addView(line(showName ? recipient.phone : "Contact name hidden",
+                    12, Tokens.TEXT_SECONDARY, false));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(action("Show my QR", false, setup::showQr),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            if (store.enabled()) {
+                row.addView(glyph("\u23F8", "Pause forwarding", false, () -> {
+                    store.setEnabled(false);
+                    RelayNotifications.refresh((Context) this);
+                    renderRelay();
+                }), new LinearLayout.LayoutParams(Tokens.dp(this, 38), Tokens.dp(this, 38)));
+            } else {
+                row.addView(glyph("\u25B6", "Turn on forwarding", true, setup::requestEnable),
+                        new LinearLayout.LayoutParams(Tokens.dp(this, 38), Tokens.dp(this, 38)));
+            }
+            relayCard.addView(row);
+        } else if (store.profile() == null) {
+            relayCard.addView(line("Next: create your QR", 16, Tokens.TEXT, true));
+            relayCard.addView(action("Create my QR", true, setup::createProfile));
+            relayCard.addView(action("Enter number instead", false, setup::editProfile));
+        } else {
+            relayCard.addView(line("Next: add a contact", 16, Tokens.TEXT, true));
+            relayCard.addView(action("Scan contact QR", true, setup::scanQr));
+            relayCard.addView(action("Pick from contacts", false, setup::pickContact));
+            relayCard.addView(action("Paste QR text", false, setup::pasteQr));
+        }
+        if (!store.contacts().isEmpty()) {
+            Switch names = new Switch(this);
+            names.setText("Show contact names");
+            names.setTextColor(Tokens.TEXT);
+            names.setChecked(store.showNames());
+            names.setOnCheckedChangeListener((button, checked) -> {
+                store.setShowNames(checked);
+                renderRelay();
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+            params.topMargin = Tokens.dp(this, 8);
+            relayCard.addView(names, params);
+        }
+
+        relayCard.addView(line("OTP activity", 12, Tokens.TEXT_SECONDARY, true));
+        JSONArray events = store.otpEvents();
+        if (events.length() == 0) {
+            relayCard.addView(line("All quiet for now.", 13, Tokens.TEXT_SECONDARY, false));
+        } else {
+            try {
+                int shown = Math.min(3, events.length());
+                for (int i = events.length() - 1, n = 0; i >= 0 && n < shown; i--, n++) {
+                    JSONObject event = events.getJSONObject(i);
+                    String status = event.getString("status");
+                    relayCard.addView(line(event.getString("source") + "  /  "
+                            + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                                    .format(new Date(event.getLong("time"))),
+                            11, Tokens.TEXT_SECONDARY, false));
+                    relayCard.addView(line(status, 13,
+                            status.startsWith("Failed")
+                                    ? (Tokens.dark ? 0xFFFF8A80 : 0xFFB3261E)
+                                    : Tokens.PRIMARY, true));
+                }
+            } catch (JSONException ignored) {
+                // Skip a malformed event; never show raw JSON in the UI.
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        setup.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        setup.onRequestPermissionsResult(requestCode, permissions, results);
     }
 
     private void load() {

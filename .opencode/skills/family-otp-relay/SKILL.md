@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha19 (`versionCode=40`)** — source of truth is the
+- Version: **2.0.0-alpha20 (`versionCode=41`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -718,6 +718,13 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   clears the warning. Verified: unit suite + npm test + apk; emulator smoke
   showed the lost-role copy after removing the role holder.
   Next chunk: M5.d live log and QR in the new shell.
+- 2026-12-16: M5.d live log and QR in new shell (`2.0.0-alpha20`, code 41).
+  Relay Live keeps the OTP-only activity log (status/sender, never codes) and
+  QR pairing. Added inbox overflow entries "Improm relay" (Live) and "Show my
+  QR" (People) plus a "Show my QR" action on the Live status card when ready;
+  `MainActivity` honors a `tab` extra. Verified: unit suite + npm test + apk;
+  emulator smoke showed the overflow entries and People QR screen.
+  Next chunk: M6.a dark theme.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

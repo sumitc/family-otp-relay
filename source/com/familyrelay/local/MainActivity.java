@@ -365,6 +365,7 @@ extends Activity {
             boolean showName = this.store.showNames();
             status.addView((View)this.text("To " + (showName ? recipient.name : recipient.phone), 17, INK, true));
             status.addView((View)this.text(showName ? recipient.phone : "Contact name hidden", 13, MUTED, false));
+            status.addView((View)this.button("Show my QR", false, this::showQr));
         } else if (this.store.profile() == null) {
             status.addView((View)this.text("Next: create your QR", 16, INK, true));
             status.addView((View)this.button("Create my QR", true, () -> {

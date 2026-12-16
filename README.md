@@ -2,7 +2,7 @@
 
 Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** Version 2.0.0-alpha19 (code 40) is in progress and not published.
+**Status:** Version 2.0.0-alpha20 (code 41) is in progress and not published.
 Install 1.3.6 (code 21) for the relay-only build.
 
 ## Where this is going
@@ -96,4 +96,4 @@ See the project brain skill for the full architecture and flows.
 - Docs and UI checks: `npm test`.
 - Unit tests: `./gradlew :app:testReleaseUnitTest`.
 - Last stable APK: `dist/Improm-1.3.6.apk`.
-- Version 2.0.0-alpha19 (code 40) is built locally, not shipped.
+- Version 2.0.0-alpha20 (code 41) is built locally, not shipped.

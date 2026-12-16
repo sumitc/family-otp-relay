@@ -597,6 +597,7 @@ public final class InboxActivity extends Activity {
                 ? "Auto-clean promos: On" : "Auto-clean promos: Off");
         menu.getMenu().add("Clean up old promos");
         menu.getMenu().add("Improm relay");
+        menu.getMenu().add("Show my QR");
         menu.getMenu().add("Refresh");
         menu.getMenu().add("About Improm");
         menu.setOnMenuItemClickListener(item -> {
@@ -625,7 +626,15 @@ public final class InboxActivity extends Activity {
                 return true;
             }
             if ("Improm relay".contentEquals(title)) {
-                startActivity(new Intent(this, MainActivity.class));
+                Intent i = new Intent(this, MainActivity.class);
+                i.putExtra("tab", "Live");
+                startActivity(i);
+                return true;
+            }
+            if ("Show my QR".contentEquals(title)) {
+                Intent i = new Intent(this, MainActivity.class);
+                i.putExtra("tab", "People");
+                startActivity(i);
                 return true;
             }
             if ("Refresh".contentEquals(title)) {

@@ -280,9 +280,15 @@ Read only what the chunk lists. These cover almost everything:
   "not your SMS app / missing gap" copy and the relay screen shows the
   default-lost warning.
 
-**M5.d Live log and QR** — S
-- Build: keep the existing Live tab and QR pairing inside the new shell.
-- Verify: log still records status and sender only, never codes.
+**M5.d Live log and QR** — done (alpha20)
+- Files: `MainActivity`, `InboxActivity`.
+- Built: relay Live keeps OTP activity (status/sender only, no codes) and the
+  QR pairing flow; added "Show my QR" in inbox overflow and "Show my QR" on
+  the Live status card when a recipient is set. `MainActivity` now honors a
+  `tab` extra so shell links land on Live/People.
+- Verified: unit suite green, UX/mobile/docs green, APK built. Emulator smoke:
+  inbox overflow shows "Show my QR"/"Improm relay"; "Show my QR" opens relay on
+  People; Live shows the activity log/status card.
 
 ## M6 — launch
 

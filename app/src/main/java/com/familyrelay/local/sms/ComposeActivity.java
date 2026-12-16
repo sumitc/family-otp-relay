@@ -26,6 +26,7 @@ public final class ComposeActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Tokens.apply(this);
         long started = android.os.SystemClock.uptimeMillis();
         Diagnostics.markProcessStart();
         setContentView(build());
@@ -77,7 +78,7 @@ public final class ComposeActivity extends Activity {
         send = new TextView(this);
         send.setText("Send");
         send.setTextSize(14);
-        send.setTextColor(0xFFFFFFFF);
+        send.setTextColor(Tokens.ON_PRIMARY);
         send.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         send.setGravity(Gravity.CENTER);
         send.setBackground(Tokens.rounded(this, Tokens.PRIMARY, 20));

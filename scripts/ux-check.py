@@ -240,7 +240,7 @@ def live_inline_link():
     helper = method(MAIN, 'link')
     if 'LINK_BLUE' not in helper or 'Paint.UNDERLINE_TEXT_FLAG' not in helper:
         errors.append('link must use the blue underlined style')
-    if 'private static final int LINK_BLUE' not in MAIN:
+    if not re.search(r'private static (?:final )?int LINK_BLUE', MAIN):
         errors.append('link colour is not defined')
     return errors
 

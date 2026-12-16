@@ -73,6 +73,7 @@ public final class InboxActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Tokens.apply(this);
         long started = android.os.SystemClock.uptimeMillis();
         Diagnostics.markProcessStart();
         if (com.familyrelay.local.BuildConfig.DEBUG) {
@@ -324,7 +325,7 @@ public final class InboxActivity extends Activity {
             TextView button = new TextView(this);
             button.setText(primary);
             button.setTextSize(15);
-            button.setTextColor(0xFFFFFFFF);
+            button.setTextColor(Tokens.ON_PRIMARY);
             button.setTypeface(Typeface.create("sans-serif-medium", 0));
             button.setGravity(Gravity.CENTER);
             button.setBackground(Tokens.rounded(this, Tokens.PRIMARY, 24));
@@ -911,7 +912,7 @@ public final class InboxActivity extends Activity {
                 right.addView(time);
                 unread = new TextView(InboxActivity.this);
                 unread.setTextSize(11);
-                unread.setTextColor(0xFFFFFFFF);
+                unread.setTextColor(Tokens.ON_PRIMARY);
                 unread.setGravity(Gravity.CENTER);
                 unread.setBackground(Tokens.rounded(InboxActivity.this,
                         Tokens.PRIMARY, 10));

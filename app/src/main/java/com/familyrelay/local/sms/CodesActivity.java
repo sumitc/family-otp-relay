@@ -35,6 +35,7 @@ public final class CodesActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Tokens.apply(this);
         long started = SystemClock.uptimeMillis();
         Diagnostics.markProcessStart();
         setContentView(build());

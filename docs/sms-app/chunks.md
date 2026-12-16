@@ -28,8 +28,9 @@ pending store (alpha9), tap to download (alpha10), group replies (alpha11),
 picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha14), promo silence and thread mute (alpha15), classifier golden set
 (alpha16), durable relay queue (alpha17), relay setup flow (alpha18),
-upgrade/default-lost warning (alpha19). Dual-SIM send is parked for
-hardware. Next: **M5.d live log and QR in the new shell**.
+upgrade/default-lost warning (alpha19), live log and QR in shell (alpha20),
+dark theme (alpha21). Dual-SIM send is parked for hardware. Next: **Codes OTP
+hub (relay setup merged into the Codes tab)**.
 
 ## Context packs
 
@@ -292,10 +293,33 @@ Read only what the chunk lists. These cover almost everything:
 
 ## M6 — launch
 
-**M6.a Dark theme** — M
-- Files: `Tokens`, all three screens, `values-night`.
-- Context: dark tokens are already chosen in the brain; only light is coded.
-- Verify: every screen and dialog in dark, contrast checked on the emulator.
+**M6.a Dark theme** — done (alpha21)
+- Files: `Tokens`, `values-night/values.xml`, four messenger screens, relay
+  `MainActivity`.
+- Built: `Tokens.apply(context)` switches the palette from the system UI mode;
+  every screen calls it in `onCreate` before building views. Dark surfaces are
+  `#0F141B` / `#161E27` / `#1B242F` with `#8AB4F8` accent, `#E8EAED` text;
+  primary-button text flips to dark ink for contrast. The relay panel uses the
+  same dark palette, and `values-night` gives dialogs, popups and system bars a
+  dark theme. No in-app toggle: it follows system night mode.
+- Verified: unit suite, UX/mobile/docs checks, APK green; emulator pass in both
+  light and night mode across inbox, thread, compose, Codes and relay.
+- Learned: static token fields must be refreshed on every `onCreate` because a
+  UI-mode change recreates activities; `-1` text on a light-dark accent fails
+  contrast, hence `ON_PRIMARY`.
+
+**Codes OTP hub (relay setup in Codes)** — M
+- Files: `CodesActivity`, `MainActivity`, `scripts/ux-check.py`, docs.
+- Context: the user asked that the relay setup merge into the Codes tab, so
+  Codes becomes the one destination for everything OTP: codes list, relay
+  status/setup, compact activity. Brand stays Improm; package and inbox header
+  are unchanged.
+- Build: a relay card on Codes (status, recipient, one next action), move QR /
+  picker / name toggle / pause into it, keep a compact activity log; decide
+  whether Live/People is retired or kept as an advanced screen. Update the UX
+  contract to target Codes instead of only `MainActivity`.
+- Verify: first-run discovery from Codes, no permission prompt, one recipient,
+  codes stay read-only; dark + light pass.
 
 **M6.b Accessibility and font scaling** — S
 - Build: content descriptions, 48dp targets, 1.3x font pass, TalkBack order.
@@ -319,7 +343,7 @@ Read only what the chunk lists. These cover almost everything:
 3. M5.c upgrade and default-lost warning.
 4. M5.d live log and QR in the new shell.
 5. M6.a dark theme.
-6. M6.b accessibility and font scaling.
+6. Codes OTP hub (relay setup in Codes).
 
 Device-only work stays parked together: dual-SIM send, real carrier MMS
 receive, MMSC probe and picture-send pass.

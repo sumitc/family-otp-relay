@@ -54,17 +54,21 @@ import org.json.JSONObject;
 
 public final class MainActivity
 extends Activity {
-    private static final int ACCENT = Color.rgb((int)26, (int)115, (int)232);
-    private static final int ACCENT_SOFT = Color.rgb((int)232, (int)240, (int)254);
-    private static final int INK = Color.rgb((int)31, (int)41, (int)51);
-    private static final int MUTED = Color.rgb((int)95, (int)107, (int)122);
-    private static final int LINK_BLUE = Color.rgb((int)26, (int)115, (int)232);
-    private static final int BACKGROUND = Color.rgb((int)255, (int)255, (int)255);
+    private static int ACCENT = Color.rgb((int)26, (int)115, (int)232);
+    private static int ACCENT_SOFT = Color.rgb((int)232, (int)240, (int)254);
+    private static int INK = Color.rgb((int)31, (int)41, (int)51);
+    private static int MUTED = Color.rgb((int)95, (int)107, (int)122);
+    private static int LINK_BLUE = Color.rgb((int)26, (int)115, (int)232);
+    private static int BACKGROUND = Color.rgb((int)255, (int)255, (int)255);
+    private static int SURFACE = Color.rgb((int)255, (int)255, (int)255);
+    private static int ON_PRIMARY = Color.rgb((int)255, (int)255, (int)255);
+    private static int ERROR = Color.rgb((int)167, (int)51, (int)37);
     private static final int SMS_PERMISSION_REQUEST = 10;
     private static final int SCAN_REQUEST = 20;
     private static final int DETECTION_PERMISSION_REQUEST = 30;
     private static final int PHONE_PERMISSION_REQUEST = 40;
     private RelayStore store;
+    private boolean dark;
     private LinearLayout content;
     private String tab = "Live";
     private ScrollView pageScroll;
@@ -88,7 +92,19 @@ extends Activity {
 
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        this.getWindow().getDecorView().setSystemUiVisibility(8208);
+        int mask = this.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        this.dark = mask == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        ACCENT = this.dark ? Color.rgb((int)138, (int)180, (int)248) : Color.rgb((int)26, (int)115, (int)232);
+        ACCENT_SOFT = this.dark ? Color.rgb((int)27, (int)43, (int)64) : Color.rgb((int)232, (int)240, (int)254);
+        INK = this.dark ? Color.rgb((int)232, (int)234, (int)237) : Color.rgb((int)31, (int)41, (int)51);
+        MUTED = this.dark ? Color.rgb((int)154, (int)165, (int)177) : Color.rgb((int)95, (int)107, (int)122);
+        LINK_BLUE = ACCENT;
+        BACKGROUND = this.dark ? Color.rgb((int)15, (int)20, (int)27) : Color.rgb((int)255, (int)255, (int)255);
+        SURFACE = this.dark ? Color.rgb((int)22, (int)30, (int)39) : Color.rgb((int)255, (int)255, (int)255);
+        ON_PRIMARY = this.dark ? BACKGROUND : Color.rgb((int)255, (int)255, (int)255);
+        ERROR = this.dark ? Color.rgb((int)255, (int)138, (int)128) : Color.rgb((int)167, (int)51, (int)37);
+        this.getWindow().getDecorView().setSystemUiVisibility(this.dark ? 0 : 8208);
         this.store = new RelayStore((Context)this);
         if (state != null) {
             this.tab = "People".equals(state.getString("tab")) ? "People" : "Live";
@@ -157,7 +173,7 @@ extends Activity {
     private LinearLayout card() {
         LinearLayout card = this.column();
         card.setPadding(this.dp(16), this.dp(12), this.dp(16), this.dp(12));
-        card.setBackground((Drawable)this.background(-1, 20));
+        card.setBackground((Drawable)this.background(SURFACE, 20));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMargins(0, this.dp(8), 0, 0);
         this.content.addView((View)card, (ViewGroup.LayoutParams)params);
@@ -169,7 +185,7 @@ extends Activity {
         button.setText((CharSequence)label);
         button.setAllCaps(false);
         button.setTextSize(15.0f);
-        button.setTextColor(primary ? -1 : ACCENT);
+        button.setTextColor(primary ? ON_PRIMARY : ACCENT);
         button.setBackground((Drawable)this.background(primary ? ACCENT : ACCENT_SOFT, 16));
         button.setPadding(this.dp(14), this.dp(10), this.dp(14), this.dp(10));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, this.dp(46));
@@ -188,7 +204,7 @@ extends Activity {
 
     /** Compact icon action: single glyph, theme colours, 38dp target. */
     private TextView actionButton(String glyph, String description, boolean primary, int topMargin, Runnable action) {
-        TextView view = this.text(glyph, 20, primary ? -1 : ACCENT, true);
+        TextView view = this.text(glyph, 20, primary ? ON_PRIMARY : ACCENT, true);
         view.setGravity(17);
         view.setPadding(this.dp(4), this.dp(4), this.dp(4), this.dp(4));
         view.setBackground((Drawable)this.background(primary ? ACCENT : ACCENT_SOFT, 12));
@@ -293,13 +309,13 @@ extends Activity {
             this.live();
         }
         LinearLayout navigation = new LinearLayout((Context)this);
-        navigation.setBackgroundColor(-1);
+        navigation.setBackgroundColor(SURFACE);
         navigation.setPadding(this.dp(8), this.dp(6), this.dp(8), this.dp(6));
         for (String name : new String[]{"Live", "People"}) {
             TextView item = this.text("Live".equals(name) ? "Live" : "People", 14, this.tab.equals(name) ? ACCENT : MUTED, this.tab.equals(name));
             item.setGravity(17);
             item.setPadding(this.dp(6), this.dp(10), this.dp(6), this.dp(10));
-            item.setBackground((Drawable)this.background(this.tab.equals(name) ? ACCENT_SOFT : -1, 16));
+            item.setBackground((Drawable)this.background(this.tab.equals(name) ? ACCENT_SOFT : Color.TRANSPARENT, 16));
             item.setOnClickListener(v -> {
                 this.tab = name;
                 this.render();
@@ -320,7 +336,7 @@ extends Activity {
         boolean ready = this.store.profile() != null && recipient != null;
         if (SmsRole.supported() && !SmsRole.isHeld(this)) {
             LinearLayout warn = this.card();
-            warn.setBackground((Drawable)this.background(Color.rgb(255, 247, 237), 24));
+            warn.setBackground((Drawable)this.background(this.dark ? Color.rgb((int)60, (int)44, (int)30) : Color.rgb((int)255, (int)247, (int)237), 24));
             boolean lost = this.store.wasDefaultSms();
             warn.addView((View)this.text(lost ? "Default SMS app changed" : "Default SMS app needed", 16, INK, true));
             warn.addView((View)this.text(lost
@@ -395,7 +411,7 @@ extends Activity {
 
         LinearLayout show = this.column();
         show.setPadding(this.dp(10), this.dp(10), this.dp(10), this.dp(10));
-        show.setBackground((Drawable)this.background(-1, 20));
+        show.setBackground((Drawable)this.background(SURFACE, 20));
         show.addView((View)this.text("SHOW QR", 15, INK, true));
         TextView showSub = this.text("to receive OTPs", 10, MUTED, false);
         showSub.setPadding(0, 0, 0, 0);
@@ -419,7 +435,7 @@ extends Activity {
 
         LinearLayout scan = this.column();
         scan.setPadding(this.dp(10), this.dp(10), this.dp(10), this.dp(10));
-        scan.setBackground((Drawable)this.background(-1, 20));
+        scan.setBackground((Drawable)this.background(SURFACE, 20));
         scan.setContentDescription((CharSequence)"Scan a contact QR");
         scan.addView((View)this.text("SCAN QR", 15, INK, true));
         TextView scanSub = this.text("to forward OTPs", 10, MUTED, false);
@@ -540,7 +556,7 @@ extends Activity {
                     status = "Carrier result unknown";
                 }
                 item.addView((View)this.text(event.getString("source") + "  /  " + DateFormat.getDateTimeInstance(2, 3).format(new Date(timestamp)), 11, MUTED, true));
-                item.addView((View)this.text(status, 16, status.startsWith("Failed") ? Color.rgb((int)167, (int)51, (int)37) : ACCENT, true));
+                item.addView((View)this.text(status, 16, status.startsWith("Failed") ? ERROR : ACCENT, true));
                 item.addView((View)this.text("From " + event.getString("sender"), 14, INK, false));
                 String recipient = event.getString("recipient");
                 if (recipient.isEmpty()) continue;

@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha20 (`versionCode=41`)** — source of truth is the
+- Version: **2.0.0-alpha21 (`versionCode=42`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -725,6 +725,17 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `MainActivity` honors a `tab` extra. Verified: unit suite + npm test + apk;
   emulator smoke showed the overflow entries and People QR screen.
   Next chunk: M6.a dark theme.
+- 2026-12-16: M6.a dark theme (`2.0.0-alpha21`, code 42). `Tokens.apply(ctx)`
+  refreshes static color fields from `UI_MODE_NIGHT_*`; all four messenger
+  screens call it in `onCreate` before building views. Dark palette: background
+  `#0F141B`, surfaces `#161E27`/`#1B242F`, outline `#2C3743`, accent `#8AB4F8`,
+  text `#E8EAED`/`#9AA5B1`; `ON_PRIMARY` flips to dark ink so text stays
+  readable on the dark-mode accent. Relay `MainActivity` uses the same dark
+  colors, a dark warning card and no light system-UI flags. New
+  `res/values-night/values.xml` themes dialogs, popups and system bars dark.
+  No in-app theme toggle: follow system night mode. Verified: unit suite +
+  npm test + apk; emulator pass in light and night across all screens.
+  Next chunk: Codes OTP hub (relay setup merged into the Codes tab).
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

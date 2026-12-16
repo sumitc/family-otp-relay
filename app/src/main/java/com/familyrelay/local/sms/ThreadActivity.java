@@ -59,6 +59,7 @@ public final class ThreadActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Tokens.apply(this);
         long started = android.os.SystemClock.uptimeMillis();
         Diagnostics.markProcessStart();
         threadId = getIntent().getLongExtra(EXTRA_THREAD, -1L);
@@ -191,7 +192,7 @@ public final class ThreadActivity extends Activity {
         sendReply = new TextView(this);
         sendReply.setText("Send");
         sendReply.setTextSize(14);
-        sendReply.setTextColor(0xFFFFFFFF);
+        sendReply.setTextColor(Tokens.ON_PRIMARY);
         sendReply.setTypeface(Typeface.create("sans-serif-medium", 0));
         sendReply.setGravity(Gravity.CENTER);
         sendReply.setBackground(Tokens.rounded(this, Tokens.PRIMARY, 20));

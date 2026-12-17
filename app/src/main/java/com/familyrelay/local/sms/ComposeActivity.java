@@ -1,6 +1,7 @@
 package com.familyrelay.local.sms;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -16,12 +17,19 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.familyrelay.local.R;
+
 /** Handles sms:/smsto: links as the default SMS app. */
 public final class ComposeActivity extends Activity {
     private EditText to;
     private EditText body;
     private TextView send;
     private boolean sending;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocale.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -66,26 +74,26 @@ public final class ComposeActivity extends Activity {
         back.setTextSize(30);
         back.setTextColor(Tokens.TEXT);
         back.setGravity(Gravity.CENTER);
-        back.setContentDescription("Back");
+        back.setContentDescription(getString(R.string.back));
         back.setOnClickListener(v -> finish());
         bar.addView(back, new LinearLayout.LayoutParams(
                 Tokens.dp(this, 48), Tokens.dp(this, 48)));
         TextView title = new TextView(this);
-        title.setText("New message");
+        title.setText(R.string.new_message);
         title.setTextSize(20);
         title.setTextColor(Tokens.TEXT);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         bar.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         send = new TextView(this);
-        send.setText("Send");
+        send.setText(R.string.send);
         send.setTextSize(14);
         send.setTextColor(Tokens.ON_PRIMARY);
         send.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         send.setGravity(Gravity.CENTER);
         send.setBackground(Tokens.rounded(this, Tokens.PRIMARY, 20));
         send.setMinimumHeight(Tokens.dp(this, 48));
-        send.setContentDescription("Send message");
+        send.setContentDescription(getString(R.string.send_message));
         send.setOnClickListener(v -> submit());
         bar.addView(send, new LinearLayout.LayoutParams(
                 Tokens.dp(this, 72), Tokens.dp(this, 48)));
@@ -97,7 +105,7 @@ public final class ComposeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         to = new EditText(this);
-        to.setHint("To");
+        to.setHint(R.string.to);
         to.setSingleLine(true);
         to.setTextSize(15);
         to.setHintTextColor(Tokens.TEXT_SECONDARY);
@@ -111,7 +119,7 @@ public final class ComposeActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         body = new EditText(this);
-        body.setHint("Message");
+        body.setHint(R.string.message);
         body.setTextSize(16);
         body.setHintTextColor(Tokens.TEXT_SECONDARY);
         body.setTextColor(Tokens.TEXT);
@@ -125,8 +133,7 @@ public final class ComposeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView note = new TextView(this);
-        note.setText("Text messages stay on your phone. "
-                + "Pictures you receive stay on your phone too.");
+        note.setText(R.string.text_stays_on_phone);
         note.setTextSize(12);
         note.setTextColor(Tokens.TEXT_SECONDARY);
         note.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 4),
@@ -181,11 +188,11 @@ public final class ComposeActivity extends Activity {
         String address = to.getText().toString().trim();
         String text = body.getText().toString();
         if (address.isEmpty()) {
-            Toast.makeText(this, "Add a phone number first.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.add_phone_number_first, Toast.LENGTH_SHORT).show();
             return;
         }
         if (text.trim().isEmpty()) {
-            Toast.makeText(this, "Write a message first.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.write_message_first, Toast.LENGTH_SHORT).show();
             return;
         }
         sending = true;
@@ -194,7 +201,7 @@ public final class ComposeActivity extends Activity {
             try {
                 SmsSender.send(this, address, text);
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "Message sent", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.message_sent, Toast.LENGTH_SHORT).show();
                     finish();
                 });
             } catch (RuntimeException e) {

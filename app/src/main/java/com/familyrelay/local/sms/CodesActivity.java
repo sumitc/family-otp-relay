@@ -22,6 +22,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.familyrelay.local.R;
+
 import com.familyrelay.local.ContactCard;
 import com.familyrelay.local.RelayNotifications;
 import com.familyrelay.local.RelayStore;
@@ -46,6 +48,11 @@ public final class CodesActivity extends Activity {
     private LinearLayout relayCard;
     private LinearLayout list;
     private TextView status;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocale.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -92,19 +99,19 @@ public final class CodesActivity extends Activity {
         back.setTextSize(30);
         back.setTextColor(Tokens.TEXT);
         back.setGravity(Gravity.CENTER);
-        back.setContentDescription("Back");
+        back.setContentDescription(getString(R.string.back));
         back.setOnClickListener(v -> finish());
         bar.addView(back, new LinearLayout.LayoutParams(
                 Tokens.dp(this, 48), Tokens.dp(this, 48)));
         TextView title = new TextView(this);
-        title.setText("Codes and forwarding");
+        title.setText(R.string.codes_and_forwarding);
         title.setTextSize(20);
         title.setTextColor(Tokens.TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", 0));
         bar.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView note = new TextView(this);
-        note.setText("Never deleted");
+        note.setText(R.string.never_deleted);
         note.setTextSize(12);
         note.setTextColor(Tokens.TEXT_SECONDARY);
         bar.addView(note);
@@ -127,7 +134,7 @@ public final class CodesActivity extends Activity {
         status.setGravity(Gravity.CENTER);
         status.setPadding(Tokens.dp(this, 24), Tokens.dp(this, 24),
                 Tokens.dp(this, 24), Tokens.dp(this, 12));
-        status.setText("Loading codes\u2026");
+        status.setText(R.string.loading_codes);
         content.addView(status);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -192,43 +199,44 @@ public final class CodesActivity extends Activity {
         relayCard.removeAllViews();
         ContactCard recipient = store.recipient();
         boolean ready = store.profile() != null && recipient != null;
-        relayCard.addView(line(store.enabled()
-                ? "Forwarding on" : "Forwarding paused", 13, Tokens.PRIMARY, true));
+        relayCard.addView(line(getString(store.enabled()
+                ? R.string.forwarding_on : R.string.forwarding_paused),
+                13, Tokens.PRIMARY, true));
         if (ready) {
             boolean showName = store.showNames();
-            relayCard.addView(line("To " + (showName ? recipient.name : recipient.phone),
-                    17, Tokens.TEXT, true));
-            relayCard.addView(line(showName ? recipient.phone : "Contact name hidden",
+            relayCard.addView(line(getString(R.string.to_recipient,
+                    showName ? recipient.name : recipient.phone), 17, Tokens.TEXT, true));
+            relayCard.addView(line(showName ? recipient.phone : getString(R.string.contact_name_hidden),
                     12, Tokens.TEXT_SECONDARY, false));
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(action("Show my QR", false, setup::showQr),
+            row.addView(action(getString(R.string.show_my_qr), false, setup::showQr),
                     new LinearLayout.LayoutParams(0, -2, 1f));
             if (store.enabled()) {
-                row.addView(glyph("\u23F8", "Pause forwarding", false, () -> {
+                row.addView(glyph("\u23F8", getString(R.string.pause_forwarding), false, () -> {
                     store.setEnabled(false);
                     RelayNotifications.refresh((Context) this);
                     renderRelay();
                 }), new LinearLayout.LayoutParams(Tokens.dp(this, 48), Tokens.dp(this, 48)));
             } else {
-                row.addView(glyph("\u25B6", "Turn on forwarding", true, setup::requestEnable),
+                row.addView(glyph("\u25B6", getString(R.string.turn_on_forwarding), true, setup::requestEnable),
                         new LinearLayout.LayoutParams(Tokens.dp(this, 48), Tokens.dp(this, 48)));
             }
             relayCard.addView(row);
         } else if (store.profile() == null) {
-            relayCard.addView(line("Next: create your QR", 16, Tokens.TEXT, true));
-            relayCard.addView(action("Create my QR", true, setup::createProfile));
-            relayCard.addView(action("Enter number instead", false, setup::editProfile));
+            relayCard.addView(line(getString(R.string.next_create_your_qr), 16, Tokens.TEXT, true));
+            relayCard.addView(action(getString(R.string.create_my_qr), true, setup::createProfile));
+            relayCard.addView(action(getString(R.string.enter_number_instead), false, setup::editProfile));
         } else {
-            relayCard.addView(line("Next: add a contact", 16, Tokens.TEXT, true));
-            relayCard.addView(action("Scan contact QR", true, setup::scanQr));
-            relayCard.addView(action("Pick from contacts", false, setup::pickContact));
-            relayCard.addView(action("Paste QR text", false, setup::pasteQr));
+            relayCard.addView(line(getString(R.string.next_add_a_contact), 16, Tokens.TEXT, true));
+            relayCard.addView(action(getString(R.string.scan_contact_qr), true, setup::scanQr));
+            relayCard.addView(action(getString(R.string.pick_from_contacts), false, setup::pickContact));
+            relayCard.addView(action(getString(R.string.paste_qr_text), false, setup::pasteQr));
         }
         if (!store.contacts().isEmpty()) {
             Switch names = new Switch(this);
-            names.setText("Show contact names");
+            names.setText(R.string.show_contact_names);
             names.setTextColor(Tokens.TEXT);
             names.setChecked(store.showNames());
             names.setOnCheckedChangeListener((button, checked) -> {
@@ -240,10 +248,10 @@ public final class CodesActivity extends Activity {
             relayCard.addView(names, params);
         }
 
-        relayCard.addView(line("OTP activity", 12, Tokens.TEXT_SECONDARY, true));
+        relayCard.addView(line(getString(R.string.otp_activity), 12, Tokens.TEXT_SECONDARY, true));
         JSONArray events = store.otpEvents();
         if (events.length() == 0) {
-            relayCard.addView(line("All quiet for now.", 13, Tokens.TEXT_SECONDARY, false));
+            relayCard.addView(line(getString(R.string.all_quiet_for_now), 13, Tokens.TEXT_SECONDARY, false));
         } else {
             try {
                 int shown = Math.min(3, events.length());
@@ -293,13 +301,13 @@ public final class CodesActivity extends Activity {
     private void showEmpty(String message) {
         list.removeAllViews();
         status.setVisibility(View.VISIBLE);
-        status.setText(message == null ? "No codes yet." : message);
+        status.setText(message == null ? getString(R.string.no_codes_yet_short) : message);
     }
 
     private void render(List<SmsRepository.Code> codes) {
         list.removeAllViews();
         if (codes.isEmpty()) {
-            showEmpty("No codes yet. Verification messages will appear here.");
+            showEmpty(getString(R.string.no_codes_yet));
             return;
         }
         status.setVisibility(View.GONE);
@@ -309,7 +317,7 @@ public final class CodesActivity extends Activity {
         long yesterday = startOfDay(now);
         String section = null;
         for (SmsRepository.Code code : codes) {
-            String label = section(code.date, today, yesterday);
+            String label = getString(section(code.date, today, yesterday));
             if (!label.equals(section)) {
                 section = label;
                 list.addView(header(label));
@@ -355,7 +363,7 @@ public final class CodesActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView copy = new TextView(this);
-        copy.setText("Copy");
+        copy.setText(R.string.copy);
         copy.setTextSize(13);
         copy.setTextColor(Tokens.PRIMARY);
         copy.setTypeface(Typeface.create("sans-serif-medium", 0));
@@ -364,13 +372,13 @@ public final class CodesActivity extends Activity {
         copy.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 12),
                 Tokens.dp(this, 16), Tokens.dp(this, 12));
         copy.setMinimumHeight(Tokens.dp(this, 48));
-        copy.setContentDescription("Copy code " + code.code);
+        copy.setContentDescription(getString(R.string.copy_code_action, code.code));
         copy.setOnClickListener(v -> copy(code.code));
         row.addView(copy);
 
-        row.setContentDescription(code.code + " from "
-                + SmsRepository.title(code.address) + ", "
-                + SmsRepository.fullTime(code.date));
+        row.setContentDescription(getString(R.string.copy_row_description,
+                code.code, SmsRepository.title(code.address),
+                SmsRepository.fullTime(code.date)));
         Accessibility.hideChildren(row);
         return row;
     }
@@ -379,9 +387,10 @@ public final class CodesActivity extends Activity {
         ClipboardManager clipboard =
                 (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("Verification code", code));
+            clipboard.setPrimaryClip(ClipData.newPlainText(
+                getString(R.string.verification_code), code));
         }
-        Toast.makeText(this, "Code copied", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.code_copied, Toast.LENGTH_SHORT).show();
     }
 
     private static long startOfDay(Calendar day) {
@@ -393,10 +402,10 @@ public final class CodesActivity extends Activity {
         return copy.getTimeInMillis();
     }
 
-    static String section(long date, long today, long yesterday) {
+    static int section(long date, long today, long yesterday) {
         if (date >= today) {
-            return "Today";
+            return R.string.today;
         }
-        return date >= yesterday ? "Yesterday" : "Earlier";
+        return date >= yesterday ? R.string.yesterday : R.string.earlier;
     }
 }

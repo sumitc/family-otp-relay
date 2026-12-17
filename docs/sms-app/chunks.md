@@ -30,7 +30,8 @@ picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha16), durable relay queue (alpha17), relay setup flow (alpha18),
 upgrade/default-lost warning (alpha19), live log and QR in shell (alpha20),
 dark theme (alpha21), Codes OTP hub (alpha22), accessibility and font scaling
-(alpha23). Dual-SIM send is parked for hardware. Next: **M6.c Indic strings**.
+(alpha23), Hindi strings and language switch (alpha24). Dual-SIM send is parked
+for hardware. Next: **M6.d Play pack**.
 
 ## Context packs
 
@@ -346,10 +347,21 @@ Read only what the chunk lists. These cover almost everything:
   `LayoutParams` heights — `setTextSize` is already SP, so clipping came from
   containers, not text units.
 
-**M6.c Indic strings** — M
-- Context: Hindi first, then Marathi; no machine-translated policy copy.
-- Build: `values-hi` and a language switch, keeping every string resource.
-- Verify: the messenger works end to end in Hindi with no clipped labels.
+**M6.c Indic strings** — done (alpha24)
+- Files: new `values/strings.xml`, `values-hi/strings.xml`, `AppLocale`, five
+  messenger/relay screens, UX suite, `SmsRepositoryTest`, docs.
+- Built: 183 string pairs cover inbox, thread, compose, Codes and relay setup.
+  `AppLocale` keeps an English/Hindi choice in `sms_ui` prefs and wraps each
+  Activity base context with `createConfigurationContext`; the inbox overflow
+  has a "Language" item that toggles and recreates. Consent copy is written,
+  not machine translated. The advanced Live/People shell stays English until
+  it is retired.
+- Verified: unit suite, 28 UX cases (six new i18n cases), docs/mobile checks,
+  APK; emulator pass in English and Hindi at font scale 1.0 and 1.3.
+- Learned: Robolectric's `CodesActivity.section` now returns a resource id, so
+  section headers follow the locale without a second string set. Placeholder
+  names may be reordered in Hindi for natural word order; the UX check compares
+  sorted format arguments.
 
 **M6.d Play pack** — M
 - Files: `docs/sms-app/play-release.md`, listing assets, privacy policy page.

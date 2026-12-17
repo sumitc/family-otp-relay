@@ -3,6 +3,7 @@ package com.familyrelay.local.sms;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.database.ContentObserver;
 import android.graphics.Insets;
@@ -32,6 +33,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.familyrelay.local.MainActivity;
+import com.familyrelay.local.R;
 import com.familyrelay.local.sms.SmsRepository.Conversation;
 
 import java.util.ArrayList;
@@ -69,6 +71,11 @@ public final class InboxActivity extends Activity {
             main.postDelayed(reload, 250L);
         }
     };
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocale.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -139,7 +146,7 @@ public final class InboxActivity extends Activity {
         messenger.addView(notificationsCard);
 
         search = new EditText(this);
-        search.setHint("Search messages");
+        search.setHint(R.string.search_messages);
         search.setTextSize(15);
         search.setTextColor(Tokens.TEXT);
         search.setHintTextColor(Tokens.TEXT_SECONDARY);
@@ -208,7 +215,7 @@ public final class InboxActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         heading = new TextView(this);
-        heading.setText("Messages");
+        heading.setText(R.string.messages);
         heading.setTextSize(20);
         heading.setTextColor(Tokens.TEXT);
         heading.setTypeface(Typeface.create("sans-serif-medium", 0));
@@ -224,7 +231,7 @@ public final class InboxActivity extends Activity {
         compose.setTextSize(24);
         compose.setTextColor(Tokens.TEXT);
         compose.setGravity(Gravity.CENTER);
-        compose.setContentDescription("New message");
+        compose.setContentDescription(getString(R.string.new_message));
         compose.setOnClickListener(v ->
                 startActivity(new Intent(this, ComposeActivity.class)));
         bar.addView(compose, new LinearLayout.LayoutParams(
@@ -235,7 +242,7 @@ public final class InboxActivity extends Activity {
         overflow.setTextSize(22);
         overflow.setTextColor(Tokens.TEXT);
         overflow.setGravity(Gravity.CENTER);
-        overflow.setContentDescription("More options");
+        overflow.setContentDescription(getString(R.string.more_options));
         overflow.setOnClickListener(this::showMenu);
         bar.addView(overflow, new LinearLayout.LayoutParams(
                 Tokens.dp(this, 48), Tokens.dp(this, 48)));
@@ -251,20 +258,20 @@ public final class InboxActivity extends Activity {
         card.setBackgroundColor(Tokens.PRIMARY_CONTAINER);
         card.setVisibility(View.GONE);
         TextView text = new TextView(this);
-        text.setText("Notifications are off. Codes and messages stay unseen.");
+        text.setText(R.string.notifications_off_hint);
         text.setTextSize(13);
         text.setTextColor(Tokens.TEXT);
         card.addView(text, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView action = new TextView(this);
-        action.setText("Turn on");
+        action.setText(R.string.turn_on);
         action.setTextSize(13);
         action.setTextColor(Tokens.PRIMARY);
         action.setTypeface(Typeface.create("sans-serif-medium", 0));
         action.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 12),
                 Tokens.dp(this, 12), Tokens.dp(this, 12));
         action.setMinimumHeight(Tokens.dp(this, 48));
-        action.setContentDescription("Turn on notifications");
+        action.setContentDescription(getString(R.string.turn_on_notifications));
         action.setOnClickListener(v -> requestNotifications());
         card.addView(action);
         return card;
@@ -273,10 +280,8 @@ public final class InboxActivity extends Activity {
     private void refresh() {
         if (!SmsRole.supported()) {
             messenger.setVisibility(View.GONE);
-            showGate("Messages need Android 10",
-                    "This Android version cannot hand Improm the SMS role. "
-                            + "Your relay still works.",
-                    null, true);
+            showGate(getString(R.string.messages_need_android_10),
+                    getString(R.string.messages_need_android_10_body), null, true);
             return;
         }
         com.familyrelay.local.RelayStore store = new com.familyrelay.local.RelayStore(this);
@@ -287,13 +292,11 @@ public final class InboxActivity extends Activity {
         if (!held) {
             messenger.setVisibility(View.GONE);
             boolean lost = store.wasDefaultSms();
-            String title = lost ? "Improm is not your SMS app" : "Make Improm your SMS app";
-            String body = lost
-                    ? "Messages that arrived while another app was the default SMS app may be missing here. "
-                    + "Set Improm as default again to store new messages and keep the relay working."
-                    : "Then messages open here and the relay keeps working. "
-                    + "SMS and picture messages stay on this phone.";
-            showGate(title, body, "Set as SMS app", false);
+            String title = getString(lost ? R.string.improm_not_default_sms
+                    : R.string.make_improm_default_sms);
+            String body = getString(lost ? R.string.improm_not_default_sms_body
+                    : R.string.make_improm_default_sms_body);
+            showGate(title, body, getString(R.string.set_as_sms_app), false);
             return;
         }
         gate.setVisibility(View.GONE);
@@ -339,11 +342,11 @@ public final class InboxActivity extends Activity {
                     startActivityForResult(SmsRole.requestIntent(this), ROLE_REQUEST);
                 } catch (RuntimeException e) {
                     new AlertDialog.Builder(this)
-                            .setTitle("Could not open the SMS picker")
-                            .setMessage("Open Android Settings, then Default apps, then SMS app.")
-                            .setPositiveButton("Open settings", (d, w) ->
+                            .setTitle(R.string.could_not_open_sms_picker)
+                            .setMessage(R.string.open_sms_picker_message)
+                            .setPositiveButton(R.string.open_settings, (d, w) ->
                                     startActivity(new Intent(Settings.ACTION_SETTINGS)))
-                            .setNegativeButton("Close", null)
+                            .setNegativeButton(R.string.close, null)
                             .show();
                 }
             });
@@ -356,14 +359,14 @@ public final class InboxActivity extends Activity {
         }
 
         TextView relay = new TextView(this);
-        relay.setText("Open relay settings");
+        relay.setText(R.string.open_relay_settings);
         relay.setTextSize(15);
         relay.setTextColor(Tokens.PRIMARY);
         relay.setTypeface(Typeface.create("sans-serif-medium", 0));
         relay.setGravity(Gravity.CENTER);
         relay.setPadding(0, Tokens.dp(this, 14), 0, Tokens.dp(this, 14));
         relay.setMinimumHeight(Tokens.dp(this, 48));
-        relay.setContentDescription("Open relay settings");
+        relay.setContentDescription(getString(R.string.open_relay_settings));
         relay.setOnClickListener(v ->
                 startActivity(new Intent(this, MainActivity.class)));
         gate.addView(relay, new LinearLayout.LayoutParams(
@@ -372,7 +375,7 @@ public final class InboxActivity extends Activity {
 
         if (relayOnly) {
             TextView note = new TextView(this);
-            note.setText("The relay needs SMS permission but not the SMS role.");
+            note.setText(R.string.relay_needs_sms_permission);
             note.setTextSize(12);
             note.setTextColor(Tokens.TEXT_SECONDARY);
             note.setGravity(Gravity.CENTER);
@@ -382,10 +385,10 @@ public final class InboxActivity extends Activity {
 
     private void buildChips() {
         chips.removeAllViews();
-        addChip("All", Filter.ALL);
-        addChip("Personal", Filter.PERSONAL);
-        addChip("Transactions", Filter.TRANSACTIONS);
-        addChip("Codes", Filter.CODES);
+        addChip(getString(R.string.filter_all), Filter.ALL);
+        addChip(getString(R.string.filter_personal), Filter.PERSONAL);
+        addChip(getString(R.string.filter_transactions), Filter.TRANSACTIONS);
+        addChip(getString(R.string.filter_codes), Filter.CODES);
     }
 
     private void addChip(String label, Filter value) {
@@ -423,7 +426,7 @@ public final class InboxActivity extends Activity {
         final int generation = ++loadGeneration;
         loading = true;
         status.setVisibility(View.VISIBLE);
-        status.setText("Loading messages\u2026");
+        status.setText(R.string.loading_messages);
         new Thread(() -> {
             try {
                 List<Conversation> loaded;
@@ -488,13 +491,13 @@ public final class InboxActivity extends Activity {
             status.setVisibility(View.VISIBLE);
             String typed = search.getText().toString().trim();
             if (!typed.isEmpty()) {
-                status.setText("No messages match \u201c" + typed + "\u201d.");
+                status.setText(getString(R.string.no_messages_match, typed));
             } else if (!all.isEmpty()) {
-                status.setText("Nothing matches this filter.");
+                status.setText(R.string.nothing_matches_filter);
             } else if (archivedMode) {
-                status.setText("No archived conversations.");
+                status.setText(R.string.no_archived_conversations);
             } else {
-                status.setText("No messages yet. New SMS will appear here.");
+                status.setText(R.string.no_messages_yet);
             }
         } else {
             status.setVisibility(View.GONE);
@@ -504,7 +507,7 @@ public final class InboxActivity extends Activity {
     private void toggleCleanup() {
         if (Cleanup.enabled(this)) {
             Cleanup.setEnabled(this, false);
-            Toast.makeText(this, "Automatic cleanup is off.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.automatic_cleanup_off, Toast.LENGTH_SHORT).show();
             return;
         }
         new Thread(() -> {
@@ -517,12 +520,10 @@ public final class InboxActivity extends Activity {
             }
             int count = rows.size();
             main.post(() -> new AlertDialog.Builder(this)
-                    .setTitle("Clean up old promos")
-                    .setMessage("Turn on weekly cleanup? It removes "
-                            + count + " promotional messages older than 30 days now, "
-                            + "and checks weekly after that. Codes and other messages stay.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Turn on", (d, w) -> {
+                    .setTitle(R.string.clean_up_old_promos)
+                    .setMessage(getString(R.string.turn_on_weekly_cleanup, count))
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.turn_on, (d, w) -> {
                         Cleanup.setEnabled(this, true);
                         runCleanup(rows);
                     })
@@ -541,17 +542,15 @@ public final class InboxActivity extends Activity {
             }
             main.post(() -> {
                 if (rows.isEmpty()) {
-                    Toast.makeText(this, "No old promos to clean up.",
+                    Toast.makeText(this, R.string.no_old_promos,
                             Toast.LENGTH_SHORT).show();
                     return;
                 }
                 new AlertDialog.Builder(this)
-                        .setTitle("Clean up old promos")
-                        .setMessage("Remove " + rows.size()
-                                + " promotional messages older than 30 days? "
-                                + "Codes and other messages stay.")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Remove", (d, w) -> runCleanup(rows))
+                        .setTitle(R.string.clean_up_old_promos)
+                        .setMessage(getString(R.string.remove_old_promos_confirm, rows.size()))
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.remove, (d, w) -> runCleanup(rows))
                         .show();
             });
         }, "cleanup-preview").start();
@@ -559,7 +558,7 @@ public final class InboxActivity extends Activity {
 
     private void runCleanup(List<Cleanup.Row> rows) {
         if (rows.isEmpty()) {
-            Toast.makeText(this, "No old promos to clean up.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.no_old_promos, Toast.LENGTH_SHORT).show();
             return;
         }
         new Thread(() -> {
@@ -573,15 +572,16 @@ public final class InboxActivity extends Activity {
             main.post(() -> {
                 load();
                 int count = removed.size();
-                Toast.makeText(this, count == 0 ? "No messages removed."
-                        : "Removed " + count + " promos.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, count == 0
+                        ? getString(R.string.no_messages_removed)
+                        : getString(R.string.removed_promos_short, count),
+                        Toast.LENGTH_LONG).show();
                 if (count > 0) {
                     new AlertDialog.Builder(this)
-                            .setTitle("Cleanup done")
-                            .setMessage("Removed " + count
-                                    + " promotional messages. You can put them back now.")
-                            .setNegativeButton("Keep removed", null)
-                            .setPositiveButton("Undo", (d, w) -> undoCleanup(removed))
+                            .setTitle(R.string.cleanup_done)
+                            .setMessage(getString(R.string.removed_promos_long, count))
+                            .setNegativeButton(R.string.keep_removed, null)
+                            .setPositiveButton(R.string.undo, (d, w) -> undoCleanup(removed))
                             .show();
                 }
             });
@@ -593,72 +593,80 @@ public final class InboxActivity extends Activity {
             Cleanup.restore(this, rows);
             main.post(() -> {
                 load();
-                Toast.makeText(this, "Messages restored.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.messages_restored, Toast.LENGTH_SHORT).show();
             });
         }, "cleanup-undo").start();
     }
 
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(archivedMode ? "Inbox" : "Archived");
-        menu.getMenu().add("New message");
-        menu.getMenu().add("Codes");
-        menu.getMenu().add(MmsPending.auto(this)
-                ? "Auto-download pictures: On" : "Auto-download pictures: Off");
-        menu.getMenu().add(Cleanup.enabled(this)
-                ? "Auto-clean promos: On" : "Auto-clean promos: Off");
-        menu.getMenu().add("Clean up old promos");
-        menu.getMenu().add("Improm relay");
-        menu.getMenu().add("Show my QR");
-        menu.getMenu().add("Refresh");
-        menu.getMenu().add("About Improm");
+        menu.getMenu().add(getString(archivedMode
+                ? R.string.inbox : R.string.archived));
+        menu.getMenu().add(getString(R.string.new_message));
+        menu.getMenu().add(getString(R.string.filter_codes));
+        menu.getMenu().add(getString(R.string.auto_download_pictures,
+                getString(MmsPending.auto(this) ? R.string.on : R.string.off)));
+        menu.getMenu().add(getString(R.string.auto_clean_promos,
+                getString(Cleanup.enabled(this) ? R.string.on : R.string.off)));
+        menu.getMenu().add(getString(R.string.clean_up_old_promos));
+        menu.getMenu().add(getString(R.string.improm_relay));
+        menu.getMenu().add(getString(R.string.show_my_qr));
+        menu.getMenu().add(getString(R.string.language, AppLocale.label(this)));
+        menu.getMenu().add(getString(R.string.refresh));
+        menu.getMenu().add(getString(R.string.about_improm));
         menu.setOnMenuItemClickListener(item -> {
             CharSequence title = item.getTitle();
-            if ("Archived".contentEquals(title)) {
+            if (getString(R.string.archived).contentEquals(title)) {
                 setArchivedMode(true);
                 return true;
             }
-            if ("Inbox".contentEquals(title)) {
+            if (getString(R.string.inbox).contentEquals(title)) {
                 setArchivedMode(false);
                 return true;
             }
-            if ("New message".contentEquals(title)) {
+            if (getString(R.string.new_message).contentEquals(title)) {
                 startActivity(new Intent(this, ComposeActivity.class));
                 return true;
             }
-            if ("Codes".contentEquals(title)) {
+            if (getString(R.string.filter_codes).contentEquals(title)) {
                 startActivity(new Intent(this, CodesActivity.class));
                 return true;
             }
-            if (title != null && title.toString().startsWith("Auto-download pictures:")) {
+            if (title != null && title.toString().startsWith(
+                    getString(R.string.auto_download_pictures_prefix))) {
                 MmsPending.setAuto(this, !MmsPending.auto(this));
                 Toast.makeText(this, MmsPending.auto(this)
-                        ? "Pictures download automatically."
-                        : "Pictures wait for a tap.", Toast.LENGTH_SHORT).show();
+                        ? R.string.pictures_download_automatically
+                        : R.string.pictures_wait_for_tap, Toast.LENGTH_SHORT).show();
                 return true;
             }
-            if ("Improm relay".contentEquals(title)) {
+            if (getString(R.string.improm_relay).contentEquals(title)) {
                 Intent i = new Intent(this, MainActivity.class);
                 i.putExtra("tab", "Live");
                 startActivity(i);
                 return true;
             }
-            if ("Show my QR".contentEquals(title)) {
+            if (getString(R.string.show_my_qr).contentEquals(title)) {
                 Intent i = new Intent(this, MainActivity.class);
                 i.putExtra("tab", "People");
                 startActivity(i);
                 return true;
             }
-            if ("Refresh".contentEquals(title)) {
+            if (getString(R.string.refresh).contentEquals(title)) {
                 load();
                 return true;
             }
-            if ("Clean up old promos".contentEquals(title)) {
+            if (getString(R.string.clean_up_old_promos).contentEquals(title)) {
                 startCleanup();
                 return true;
             }
-            if (title != null && title.toString().startsWith("Auto-clean promos:")) {
+            if (title != null && title.toString().startsWith(
+                    getString(R.string.auto_clean_promos_prefix))) {
                 toggleCleanup();
+                return true;
+            }
+            if (getString(R.string.language, AppLocale.label(this)).contentEquals(title)) {
+                AppLocale.toggle(this);
                 return true;
             }
             showAbout();
@@ -675,29 +683,26 @@ public final class InboxActivity extends Activity {
             version = "";
         }
         new AlertDialog.Builder(this)
-                .setTitle("Improm")
-                .setMessage("Version " + version
-                        + "\n\nSMS stays on this phone. No internet permission, "
-                        + "no cloud models, no uploaded messages."
-                        + "\n\nThe relay is one-way and can be paused any time.")
-                .setPositiveButton("Close", null)
+                .setTitle(R.string.about_title)
+                .setMessage(getString(R.string.version_label, version))
+                .setPositiveButton(R.string.close, null)
                 .show();
     }
 
     private void showDiagnostics() {
         String text = String.join("\n", Diagnostics.recent(30));
         if (text.isEmpty()) {
-            text = "No events recorded yet.";
+            text = getString(R.string.no_events);
         }
         new AlertDialog.Builder(this)
-                .setTitle("Diagnostics")
+                .setTitle(R.string.diagnostics)
                 .setMessage(text)
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Share", (d, w) -> {
+                .setPositiveButton(R.string.close, null)
+                .setNeutralButton(R.string.share, (d, w) -> {
                     Intent share = new Intent(Intent.ACTION_SEND)
                             .setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, Diagnostics.export());
-                    startActivity(Intent.createChooser(share, "Share diagnostics"));
+                    startActivity(Intent.createChooser(share, getString(R.string.share_diagnostics)));
                 })
                 .show();
     }
@@ -745,18 +750,20 @@ public final class InboxActivity extends Activity {
 
     private void setArchivedMode(boolean archived) {
         archivedMode = archived;
-        heading.setText(archived ? "Archived" : "Messages");
+        heading.setText(archived ? R.string.archived : R.string.messages);
         load();
     }
 
     private void showActions(Conversation conversation) {
-        String read = conversation.unread > 0 ? "Mark read" : "Mark unread";
-        String archive = archivedMode ? "Unarchive" : "Archive";
+        String read = getString(conversation.unread > 0
+                ? R.string.mark_read : R.string.mark_unread);
+        String archive = getString(archivedMode ? R.string.unarchive : R.string.archive);
         boolean muted = ThreadPrefs.isMuted(this, conversation.threadId);
-        String mute = muted ? "Unmute" : "Mute";
+        String mute = getString(muted ? R.string.unmute : R.string.mute);
         new AlertDialog.Builder(this)
                 .setTitle(SmsRepository.title(conversation.title))
-                .setItems(new CharSequence[]{archive, read, mute, "Delete conversation"},
+                .setItems(new CharSequence[]{archive, read, mute,
+                        getString(R.string.delete_conversation)},
                         (dialog, which) -> {
                     if (which == 0) {
                         toggleArchive(conversation);
@@ -784,8 +791,8 @@ public final class InboxActivity extends Activity {
             MessageNotifications.clearThread(this, conversation.threadId);
         }
         Toast.makeText(this, muted
-                ? "Conversation muted"
-                : "Conversation unmuted", Toast.LENGTH_SHORT).show();
+                ? R.string.conversation_muted_short : R.string.conversation_unmuted_short,
+                Toast.LENGTH_SHORT).show();
         load();
     }
 
@@ -797,13 +804,12 @@ public final class InboxActivity extends Activity {
             main.post(() -> {
                 if (!done) {
                     Toast.makeText(this, target
-                            ? "The conversation could not be archived."
-                            : "The conversation could not be moved to the inbox.",
+                            ? R.string.archive_failed : R.string.inbox_failed,
                             Toast.LENGTH_LONG).show();
                 } else {
                     Toast.makeText(this, target
-                            ? "Conversation archived"
-                            : "Moved to inbox", Toast.LENGTH_SHORT).show();
+                            ? R.string.conversation_archived : R.string.moved_to_inbox,
+                            Toast.LENGTH_SHORT).show();
                 }
                 load();
             });
@@ -812,21 +818,20 @@ public final class InboxActivity extends Activity {
 
     private void confirmDelete(Conversation conversation) {
         new AlertDialog.Builder(this)
-                .setTitle("Delete conversation?")
-                .setMessage("Every message with "
-                        + SmsRepository.title(conversation.title)
-                        + " will be removed from this phone.")
-                .setPositiveButton("Delete", (dialog, which) -> new Thread(() -> {
+                .setTitle(R.string.delete_conversation_title)
+                .setMessage(getString(R.string.delete_conversation_message,
+                        SmsRepository.title(conversation.title)))
+                .setPositiveButton(R.string.delete, (dialog, which) -> new Thread(() -> {
                     boolean removed = SmsRepository.deleteThread(this, conversation.threadId);
                     main.post(() -> {
                         if (!removed) {
-                            Toast.makeText(this, "The conversation could not be deleted.",
+                            Toast.makeText(this, R.string.conversation_not_deleted,
                                     Toast.LENGTH_LONG).show();
                         }
                         load();
                     });
                 }, "thread-delete").start())
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -952,7 +957,7 @@ public final class InboxActivity extends Activity {
                 avatar.setText(SmsRepository.initials(title));
                 name.setText(SmsRepository.title(title));
                 String shortSnippet = conversation.snippet.replace('\n', ' ');
-                snippet.setText(muted ? "Muted \u00b7 " + shortSnippet : shortSnippet);
+                snippet.setText(muted ? getString(R.string.muted_prefix, shortSnippet) : shortSnippet);
                 time.setText(SmsRepository.time(conversation.date));
                 if (conversation.unread > 0) {
                     unread.setVisibility(View.VISIBLE);
@@ -967,10 +972,11 @@ public final class InboxActivity extends Activity {
                     return true;
                 });
                 row.setContentDescription(SmsRepository.title(title)
-                        + (muted ? ", muted" : "")
+                        + (muted ? getString(R.string.row_muted_suffix) : "")
                         + ", " + conversation.snippet
                         + (conversation.unread > 0
-                        ? ", " + conversation.unread + " unread" : ""));
+                        ? ", " + conversation.unread
+                                + getString(R.string.row_unread_suffix) : ""));
                 Accessibility.hideChildren(row);
                 wrapper.setPadding(0, 0, 0, last ? Tokens.dp(InboxActivity.this, 16) : 0);
             }

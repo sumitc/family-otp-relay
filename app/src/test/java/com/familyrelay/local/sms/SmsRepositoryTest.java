@@ -45,9 +45,12 @@ public class SmsRepositoryTest {
     public void codeSectionsMatchDayBoundaries() {
         long today = 1_000L;
         long yesterday = 0L;
-        assertEquals("Today", CodesActivity.section(today, today, yesterday));
-        assertEquals("Yesterday", CodesActivity.section(500L, today, yesterday));
-        assertEquals("Earlier", CodesActivity.section(-1L, today, yesterday));
+        assertEquals(com.familyrelay.local.R.string.today,
+                CodesActivity.section(today, today, yesterday));
+        assertEquals(com.familyrelay.local.R.string.yesterday,
+                CodesActivity.section(500L, today, yesterday));
+        assertEquals(com.familyrelay.local.R.string.earlier,
+                CodesActivity.section(-1L, today, yesterday));
     }
 
     @Test

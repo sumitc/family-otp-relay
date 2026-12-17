@@ -8,6 +8,7 @@ broken before, so a future edit fails the build instead of shipping silently.
 import re
 import sys
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
 MAIN = (ROOT / 'source/com/familyrelay/local/MainActivity.java').read_text()
@@ -16,6 +17,9 @@ SETUP = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelaySetup.java').r
 INBOX = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/InboxActivity.java').read_text()
 THREAD = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ThreadActivity.java').read_text()
 COMPOSE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ComposeActivity.java').read_text()
+APPLOCALE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/AppLocale.java').read_text()
+STRINGS_EN = (ROOT / 'app/src/main/res/values/strings.xml').read_text()
+STRINGS_HI = (ROOT / 'app/src/main/res/values-hi/strings.xml').read_text()
 PROTECT = (ROOT / 'source/com/familyrelay/local/UiProtection.java').read_text()
 
 CASES = []
@@ -51,6 +55,12 @@ def card_block(body, card):
     start = body.index(f'LinearLayout {card} = this.column();')
     end = body.index(f'choices.addView((View){card}', start)
     return body[start:end]
+
+
+def parse_strings(text):
+    """Map a string resource file's names to its values."""
+    root = ET.fromstring(text)
+    return {node.attrib['name']: node.text or '' for node in root.findall('string')}
 
 
 def builders(src):
@@ -374,10 +384,10 @@ def nav_two_tabs():
 def codes_otp_hub():
     errors = []
     body = method(CODES, 'renderRelay')
-    for label in ('Create my QR', 'Scan contact QR', 'Pick from contacts',
-                  'Paste QR text'):
-        if f'"{label}"' not in body:
-            errors.append(f'Codes hub is missing setup action: {label}')
+    for key in ('create_my_qr', 'scan_contact_qr', 'pick_from_contacts',
+                'paste_qr_text'):
+        if f'R.string.{key}' not in body:
+            errors.append(f'Codes hub is missing setup action: {key}')
     if 'store.otpEvents()' not in body:
         errors.append('Codes hub has no compact OTP activity log')
     if 'ScanActivity.class' not in CODES + SETUP:
@@ -421,15 +431,15 @@ def a11y_touch_targets():
 @case('a11y.descriptions')
 def a11y_descriptions():
     errors = []
-    for token in ('setContentDescription("Turn on notifications")',
-                  'setContentDescription("Open relay settings")'):
+    for token in ('R.string.turn_on_notifications',
+                  'R.string.open_relay_settings'):
         if token not in INBOX:
             errors.append(f'inbox is missing {token}')
     if 'setContentDescription((CharSequence)"Enlarge my QR")' not in MAIN:
         errors.append('QR enlarge has no accessible label')
     if 'setContentDescription((CharSequence)"Scan a contact QR")' not in MAIN:
         errors.append('scan card has no accessible label')
-    if 'setContentDescription("Download picture message")' not in THREAD:
+    if 'R.string.download_picture_message' not in THREAD:
         errors.append('pending picture has no download label')
     return errors
 
@@ -458,6 +468,95 @@ def a11y_font_scale():
     return errors
 
 
+# --- Indic strings ---------------------------------------------------------
+
+@case('i18n.resource_parity')
+def i18n_resource_parity():
+    errors = []
+    en = parse_strings(STRINGS_EN)
+    hi = parse_strings(STRINGS_HI)
+    if len(en) < 100:
+        errors.append('default string resource set is too small')
+    if set(en) != set(hi):
+        errors.append('English and Hindi resource keys differ')
+    for key, value in hi.items():
+        if not value.strip():
+            errors.append(f'Hindi string {key} is empty')
+    return errors
+
+
+@case('i18n.format_parity')
+def i18n_format_parity():
+    errors = []
+    en = parse_strings(STRINGS_EN)
+    hi = parse_strings(STRINGS_HI)
+    fmt = re.compile(r'%[0-9]+\$[sd]')
+    for key, value in en.items():
+        # Order can differ for natural word order; names and counts must match.
+        if sorted(fmt.findall(value)) != sorted(fmt.findall(hi.get(key, ''))):
+            errors.append(f'{key} format arguments differ across locales')
+    return errors
+
+
+@case('i18n.hindi_strings')
+def i18n_hindi_strings():
+    errors = []
+    hi = parse_strings(STRINGS_HI)
+    devanagari = re.compile(r'[\u0900-\u097f]')
+    for key in ('messages', 'new_message', 'codes_and_forwarding',
+                'forwarding_on', 'copy', 'send', 'language'):
+        if not devanagari.search(hi.get(key, '')):
+            errors.append(f'{key} is not translated to Hindi')
+    return errors
+
+
+@case('i18n.activity_locale')
+def i18n_activity_locale():
+    errors = []
+    for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
+                      (COMPOSE, 'compose'), (CODES, 'codes')):
+        if 'attachBaseContext(AppLocale.wrap(newBase))' not in src:
+            errors.append(f'{name} does not wrap its context in AppLocale')
+    if 'class AppLocale' not in APPLOCALE:
+        errors.append('AppLocale helper is missing')
+    if 'createConfigurationContext' not in APPLOCALE:
+        errors.append('AppLocale does not apply the saved locale to resources')
+    return errors
+
+
+@case('i18n.hardcoded_ui')
+def i18n_hardcoded_ui():
+    errors = []
+    pattern = re.compile(
+        r'(?:setText|setHint|setContentDescription|setTitle|setMessage|'
+        r'setPositiveButton|setNegativeButton|setNeutralButton|'
+        r'Toast\.makeText)\s*\(\s*"(?:[^"\\]|\\.){3,}"')
+    glyphs = ('\\u2039', '\\u22ee', '\\u23f8', '\\u25b6')
+    for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
+                      (COMPOSE, 'compose'), (CODES, 'codes'),
+                      (SETUP, 'relay setup')):
+        for match in pattern.finditer(src):
+            if any(glyph in match.group(0) for glyph in glyphs):
+                continue
+            errors.append(f'{name} still hardcodes UI text: {match.group(0)[:60]}')
+    return errors
+
+
+@case('i18n.language_switch')
+def i18n_language_switch():
+    errors = []
+    menu = method(INBOX, 'showMenu')
+    if 'R.string.language' not in menu:
+        errors.append('inbox overflow has no language item')
+    if 'AppLocale.toggle(this)' not in menu:
+        errors.append('language item does not switch and recreate')
+    if 'AppLocale.label(this)' not in menu:
+        errors.append('language item does not show the current language')
+    if 'toggle(Activity activity)' not in APPLOCALE:
+        errors.append('AppLocale has no toggle helper')
+    return errors
+
+
 def main():
     failures = 0
     for name, fn in CASES:
@@ -473,7 +572,8 @@ def main():
     if failures:
         print(f'UX CHECK FAILED — {failures}/{total} cases')
         sys.exit(1)
-    print(f'UX CHECK PASS — {total} cases (Live, People, Codes, a11y, dialogs)')
+    print(f'UX CHECK PASS — {total} cases '
+          '(Live, People, Codes, a11y, i18n, dialogs)')
 
 
 if __name__ == '__main__':

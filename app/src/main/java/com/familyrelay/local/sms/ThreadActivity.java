@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.familyrelay.local.OtpDetector;
+import com.familyrelay.local.R;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +55,11 @@ public final class ThreadActivity extends Activity {
         return new Intent(context, ThreadActivity.class)
                 .putExtra(EXTRA_THREAD, threadId)
                 .putExtra(EXTRA_ADDRESS, address);
+    }
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocale.wrap(newBase));
     }
 
     @Override
@@ -105,7 +111,7 @@ public final class ThreadActivity extends Activity {
         back.setTextSize(30);
         back.setTextColor(Tokens.TEXT);
         back.setGravity(Gravity.CENTER);
-        back.setContentDescription("Back");
+        back.setContentDescription(getString(R.string.back));
         back.setOnClickListener(v -> finish());
         bar.addView(back, new LinearLayout.LayoutParams(
                 Tokens.dp(this, 48), Tokens.dp(this, 48)));
@@ -121,7 +127,7 @@ public final class ThreadActivity extends Activity {
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titles.addView(name);
         TextView subtitle = new TextView(this);
-        subtitle.setText("Messages \u00b7 on device");
+        subtitle.setText(R.string.messages_on_device);
         subtitle.setTextSize(12);
         subtitle.setTextColor(Tokens.TEXT_SECONDARY);
         titles.addView(subtitle);
@@ -162,7 +168,7 @@ public final class ThreadActivity extends Activity {
         status.setGravity(Gravity.CENTER);
         status.setPadding(Tokens.dp(this, 24), Tokens.dp(this, 16),
                 Tokens.dp(this, 24), Tokens.dp(this, 16));
-        status.setText("Loading messages\u2026");
+        status.setText(R.string.loading_messages);
         root.addView(status);
 
         replyBar = replyBar();
@@ -181,7 +187,7 @@ public final class ThreadActivity extends Activity {
         row.setBackgroundColor(Tokens.SURFACE);
 
         reply = new EditText(this);
-        reply.setHint("Message");
+        reply.setHint(R.string.message);
         reply.setTextSize(15);
         reply.setHintTextColor(Tokens.TEXT_SECONDARY);
         reply.setTextColor(Tokens.TEXT);
@@ -192,18 +198,18 @@ public final class ThreadActivity extends Activity {
         reply.setPadding(Tokens.dp(this, 14), Tokens.dp(this, 10),
                 Tokens.dp(this, 14), Tokens.dp(this, 10));
         reply.setMinHeight(Tokens.dp(this, 48));
-        reply.setContentDescription("Message text");
+        reply.setContentDescription(getString(R.string.message_text));
         row.addView(reply, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         sendReply = new TextView(this);
-        sendReply.setText("Send");
+        sendReply.setText(R.string.send);
         sendReply.setTextSize(14);
         sendReply.setTextColor(Tokens.ON_PRIMARY);
         sendReply.setTypeface(Typeface.create("sans-serif-medium", 0));
         sendReply.setGravity(Gravity.CENTER);
         sendReply.setBackground(Tokens.rounded(this, Tokens.PRIMARY, 20));
-        sendReply.setContentDescription("Send message");
+        sendReply.setContentDescription(getString(R.string.send_message));
         sendReply.setOnClickListener(v -> submitReply());
         sendReply.setMinimumHeight(Tokens.dp(this, 48));
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
@@ -229,16 +235,16 @@ public final class ThreadActivity extends Activity {
         }
         renderMute(muted);
         Toast.makeText(this, muted
-                ? "Conversation muted. New messages stay unread."
-                : "Conversation unmuted.", Toast.LENGTH_SHORT).show();
+                ? R.string.conversation_muted : R.string.conversation_unmuted,
+                Toast.LENGTH_SHORT).show();
     }
 
     private void renderMute(boolean muted) {
-        mute.setText(muted ? "Unmute" : "Mute");
+        mute.setText(muted ? R.string.unmute : R.string.mute);
         mute.setTextColor(muted ? Tokens.PRIMARY : Tokens.TEXT_SECONDARY);
-        mute.setContentDescription(muted
-                ? "Unmute conversation" : "Mute conversation");
-        subtitle.setText(muted ? "Muted \u00b7 no alerts" : "Messages \u00b7 on device");
+        mute.setContentDescription(getString(muted
+                ? R.string.unmute_conversation : R.string.mute_conversation));
+        subtitle.setText(muted ? R.string.muted_no_alerts : R.string.messages_on_device);
     }
 
     private void submitReply() {
@@ -266,8 +272,8 @@ public final class ThreadActivity extends Activity {
                     reply.setEnabled(true);
                     sendReply.setAlpha(1f);
                     if (failed > 0) {
-                        Toast.makeText(this, "Sent to " + (recipients.size() - failed)
-                                + " of " + recipients.size() + " recipients.",
+                        Toast.makeText(this, getString(R.string.sent_to_recipients,
+                                recipients.size() - failed, recipients.size()),
                                 Toast.LENGTH_LONG).show();
                     }
                     load(threadId);
@@ -305,7 +311,7 @@ public final class ThreadActivity extends Activity {
                     }
                     adapter.set(messages);
                     status.setVisibility(messages.isEmpty() ? View.VISIBLE : View.GONE);
-                    status.setText("No messages in this conversation yet.");
+                    status.setText(R.string.no_messages_in_conversation);
                 });
             } catch (RuntimeException e) {
                 main.post(() -> {
@@ -372,7 +378,7 @@ public final class ThreadActivity extends Activity {
                 picture = new ImageView(ThreadActivity.this);
                 picture.setAdjustViewBounds(true);
                 picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                picture.setContentDescription("Picture message");
+                picture.setContentDescription(getString(R.string.picture_message));
                 picture.setImportantForAccessibility(
                         View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 picture.setVisibility(View.GONE);
@@ -414,16 +420,17 @@ public final class ThreadActivity extends Activity {
                 body.setTextColor(Tokens.PRIMARY);
                 body.setTypeface(Typeface.create("sans-serif-medium", 0));
                 body.setMaxWidth(max);
-                body.setContentDescription("Download picture message");
+                body.setContentDescription(getString(R.string.download_picture_message));
                 body.setOnClickListener(v -> startDownload(message.id));
                 copy.setVisibility(View.GONE);
                 copy.setOnClickListener(null);
-                String stamp = SmsRepository.fullTime(message.date) + " \u00b7 Not downloaded";
+                String stamp = SmsRepository.fullTime(message.date)
+                        + getString(R.string.not_downloaded_suffix);
                 time.setText(stamp);
                 time.setGravity(Gravity.START);
                 bubble.setOnLongClickListener(null);
-                line.setContentDescription("Picture message, " + message.body
-                        + ", " + stamp);
+                line.setContentDescription(getString(R.string.picture_message_with_body,
+                        message.body, stamp));
                 Accessibility.hideChildren(line);
             }
 
@@ -457,17 +464,18 @@ public final class ThreadActivity extends Activity {
                 String stamp = SmsRepository.fullTime(message.date);
                 if (outgoing) {
                     if (message.type == Telephony.Sms.MESSAGE_TYPE_FAILED) {
-                        stamp += " \u00b7 Not sent";
+                        stamp += getString(R.string.not_sent_suffix);
                     } else if (message.status == Telephony.Sms.STATUS_COMPLETE) {
-                        stamp += " \u00b7 Delivered";
+                        stamp += getString(R.string.delivered_suffix);
                     } else {
-                        stamp += " \u00b7 Sent";
+                        stamp += getString(R.string.sent_suffix);
                     }
                 }
                 time.setText(stamp);
                 time.setGravity(outgoing ? Gravity.END : Gravity.START);
-                line.setContentDescription((outgoing ? "Sent: " : "Received: ")
-                        + (message.picture != null ? "picture, " : "")
+                line.setContentDescription((outgoing ? getString(R.string.sent_label)
+                        : getString(R.string.received_label))
+                        + (message.picture != null ? getString(R.string.picture_label) : "")
                         + message.body + ", " + stamp);
                 Accessibility.hideChildren(line);
 
@@ -482,7 +490,7 @@ public final class ThreadActivity extends Activity {
                 String code = message.body == null ? null : OtpDetector.findCode(message.body);
                 if (code != null && !outgoing) {
                     copy.setVisibility(View.VISIBLE);
-                    copy.setText("Copy " + code);
+                    copy.setText(getString(R.string.copy_code, code));
                     copy.setOnClickListener(v -> copyCode(code));
                 } else {
                     copy.setVisibility(View.GONE);
@@ -499,7 +507,7 @@ public final class ThreadActivity extends Activity {
     }
 
     private void startDownload(long id) {
-        Toast.makeText(this, "Downloading picture\u2026", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.downloading_picture, Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 MmsDownloader.retry(this, id);
@@ -514,8 +522,9 @@ public final class ThreadActivity extends Activity {
         ClipboardManager clipboard =
                 (ClipboardManager) getSystemService(ClipboardManager.class);
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("Code", code));
-            Toast.makeText(this, "Code copied", Toast.LENGTH_SHORT).show();
+            clipboard.setPrimaryClip(ClipData.newPlainText(
+                    getString(R.string.verification_code), code));
+            Toast.makeText(this, R.string.code_copied, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -523,8 +532,9 @@ public final class ThreadActivity extends Activity {
         ClipboardManager clipboard =
                 (ClipboardManager) getSystemService(ClipboardManager.class);
         if (clipboard != null && text != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("Message", text));
-            Toast.makeText(this, "Message copied", Toast.LENGTH_SHORT).show();
+            clipboard.setPrimaryClip(ClipData.newPlainText(
+                    getString(R.string.message), text));
+            Toast.makeText(this, R.string.message_copied, Toast.LENGTH_SHORT).show();
         }
     }
 }

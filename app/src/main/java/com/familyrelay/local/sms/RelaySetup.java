@@ -18,6 +18,7 @@ import android.widget.Toast;
 
 import com.familyrelay.local.ContactCard;
 import com.familyrelay.local.PhoneProfile;
+import com.familyrelay.local.R;
 import com.familyrelay.local.RelayNotifications;
 import com.familyrelay.local.RelayQueue;
 import com.familyrelay.local.RelayStore;
@@ -52,16 +53,21 @@ public final class RelaySetup {
         this.refresh = refresh;
     }
 
+    private String s(int id) {
+        return activity.getString(id);
+    }
+
     public void createProfile() {
         if (store.enabled()) {
-            showError("Pause forwarding first.");
+            showError(s(R.string.pause_forwarding_first));
             return;
         }
         if (activity.checkSelfPermission("android.permission.READ_PHONE_NUMBERS") != 0) {
             UiProtection.show(new AlertDialog.Builder(activity)
-                    .setTitle("Create my QR?").setMessage("Uses SMS SIM. Nothing uploaded.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Continue", (dialog, which) ->
+                    .setTitle(R.string.create_my_qr_question)
+                    .setMessage(R.string.uses_sms_sim)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.continue_action, (dialog, which) ->
                             activity.requestPermissions(
                                     new String[]{"android.permission.READ_PHONE_NUMBERS"}, 40))
                     .create());
@@ -84,7 +90,7 @@ public final class RelaySetup {
 
     public void scanQr() {
         if (store.profile() == null) {
-            showError("Create your QR first.");
+            showError(s(R.string.create_qr_first));
             return;
         }
         activity.startActivityForResult(new Intent(activity, ScanActivity.class), 20);
@@ -92,7 +98,7 @@ public final class RelaySetup {
 
     public void pickContact() {
         if (store.profile() == null) {
-            showError("Create your QR first.");
+            showError(s(R.string.create_qr_first));
             return;
         }
         Intent pick = new Intent(Intent.ACTION_PICK,
@@ -100,13 +106,13 @@ public final class RelaySetup {
         try {
             activity.startActivityForResult(pick, 60);
         } catch (Exception e) {
-            showError("No contacts app found.");
+            showError(s(R.string.no_contacts_app));
         }
     }
 
     private void importPickedContact(Uri uri) {
         if (uri == null) {
-            showError("No contact was selected.");
+            showError(s(R.string.no_contact_selected));
             return;
         }
         String name = "";
@@ -119,24 +125,25 @@ public final class RelaySetup {
                 phone = cursor.getString(1);
             }
         } catch (Exception e) {
-            showError("Could not read that contact.");
+            showError(s(R.string.could_not_read_contact));
             return;
         }
         if (phone == null || phone.trim().isEmpty()) {
-            showError("That contact has no phone number.");
+            showError(s(R.string.contact_no_number));
             return;
         }
         confirmContact(new ContactCard(
-                name == null || name.trim().isEmpty() ? "Contact" : name, phone));
+                name == null || name.trim().isEmpty() ? s(R.string.contact) : name, phone));
     }
 
     public void pasteQr() {
         LinearLayout layout = dialogLayout();
-        EditText value = input("Paste Improm contact QR text", 131073);
+        EditText value = input(s(R.string.paste_improm_qr), 131073);
         layout.addView(value);
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Register from QR text").setView(layout)
-                .setNegativeButton("Cancel", null).setPositiveButton("Review contact", null).create();
+                .setTitle(R.string.register_from_qr).setView(layout)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.review_contact, null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(-1).setOnClickListener(v -> {
             try {
                 ContactCard contact = ContactCard.fromQr(value.getText().toString());
@@ -151,12 +158,11 @@ public final class RelaySetup {
 
     private void confirmContact(ContactCard contact) {
         UiProtection.show(new AlertDialog.Builder(activity)
-                .setTitle("Authorize " + contact.name + "?")
-                .setMessage("Phone: " + contact.phone
-                        + "\n\nConfirm in person. Turns on forwarding to this person."
-                        + "\n\nFull OTPs, including bank and sign-in codes. Carrier charges apply.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Authorize and forward", (dialog, which) -> {
+                .setTitle(s(R.string.authorize_prefix) + contact.name + "?")
+                .setMessage(s(R.string.phone_prefix) + contact.phone
+                        + s(R.string.authorize_consent) + s(R.string.authorize_risk))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.authorize_and_forward, (dialog, which) -> {
                     try {
                         store.addContact(contact);
                         if (store.enabled()) {
@@ -168,7 +174,7 @@ public final class RelaySetup {
                         pendingAutoEnable = true;
                         autoEnable();
                         refresh.run();
-                        Toast.makeText(activity, "Contact registered", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, R.string.contact_registered, Toast.LENGTH_SHORT).show();
                     } catch (IllegalArgumentException | IllegalStateException e) {
                         showError(e.getMessage());
                     }
@@ -200,16 +206,16 @@ public final class RelaySetup {
 
     public void requestEnable() {
         if (store.profile() == null || store.recipient() == null) {
-            showError("Finish setup above first.");
+            showError(s(R.string.finish_setup_first));
             return;
         }
         UiProtection.show(new AlertDialog.Builder(activity)
-                .setTitle("Turn on forwarding?")
-                .setMessage("Full OTPs to: " + store.recipient().name + "\n"
-                        + store.recipient().phone
-                        + "\n\nIncludes bank and sign-in codes. Others with these codes can access accounts. Carrier charges apply.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Turn on forwarding", (dialog, which) -> {
+                .setTitle(R.string.turn_on_forwarding_question)
+                .setMessage(s(R.string.forward_full_otp_prefix)
+                        + store.recipient().name + "\n" + store.recipient().phone
+                        + s(R.string.forward_risk))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.turn_on_forwarding, (dialog, which) -> {
                     pendingAutoEnable = false;
                     autoEnable();
                 }).create());
@@ -220,7 +226,7 @@ public final class RelaySetup {
         if (!RelayNotifications.allowed(context)) {
             RelayNotifications.refresh(context);
             if (!RelayNotifications.allowed(context)) {
-                showError("Allow Improm alerts, then forwarding can start.");
+                showError(s(R.string.allow_alerts_hint));
                 return;
             }
         }
@@ -233,7 +239,7 @@ public final class RelaySetup {
     public void showQr() {
         ContactCard me = store.profile();
         if (me == null) {
-            showError("Create your QR first.");
+            showError(s(R.string.create_qr_first));
             return;
         }
         LinearLayout layout = dialogLayout();
@@ -245,28 +251,28 @@ public final class RelaySetup {
         layout.addView(label);
         layout.addView(qrImage(me), new LinearLayout.LayoutParams(-1, Tokens.dp(activity, 260)));
         TextView edit = new TextView(activity);
-        edit.setText("Edit details");
+        edit.setText(R.string.edit_details);
         edit.setTextSize(14);
         edit.setTextColor(Tokens.PRIMARY);
         edit.setPadding(Tokens.dp(activity, 8), Tokens.dp(activity, 12),
                 Tokens.dp(activity, 8), Tokens.dp(activity, 12));
         edit.setMinimumHeight(Tokens.dp(activity, 48));
-        edit.setContentDescription("Edit QR details");
+        edit.setContentDescription(s(R.string.edit_qr_details));
         edit.setOnClickListener(v -> editProfile());
         layout.addView(edit);
         UiProtection.show(new AlertDialog.Builder(activity)
-                .setTitle("My contact QR").setView(layout)
-                .setPositiveButton("Done", null).create());
+                .setTitle(R.string.my_contact_qr).setView(layout)
+                .setPositiveButton(R.string.done, null).create());
     }
 
     public void editProfile() {
         if (store.enabled()) {
-            showError("Pause forwarding first.");
+            showError(s(R.string.pause_forwarding_first));
             return;
         }
         LinearLayout layout = dialogLayout();
-        EditText name = input("Name on your QR", 8193);
-        EditText phone = input("Mobile number", 3);
+        EditText name = input(s(R.string.name_on_qr), 8193);
+        EditText phone = input(s(R.string.mobile_number), 3);
         ContactCard existing = store.profile();
         name.setText(existing != null ? existing.name : PhoneProfile.deviceName(activity));
         if (existing != null) {
@@ -275,8 +281,9 @@ public final class RelaySetup {
         layout.addView(name);
         layout.addView(phone);
         AlertDialog edit = new AlertDialog.Builder(activity)
-                .setTitle("QR details").setView(layout)
-                .setNegativeButton("Cancel", null).setPositiveButton("Save QR", null).create();
+                .setTitle(R.string.qr_details).setView(layout)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save_qr, null).create();
         edit.setOnShowListener(ignored -> edit.getButton(-1).setOnClickListener(v -> {
             try {
                 String label = name.getText().toString().trim();
@@ -312,12 +319,12 @@ public final class RelaySetup {
             }
             ImageView image = new ImageView(activity);
             image.setImageBitmap(cachedQr);
-            image.setContentDescription("Your contact registration QR code");
+            image.setContentDescription(s(R.string.qr_content_description));
             image.setScaleType(ImageView.ScaleType.FIT_CENTER);
             image.setAdjustViewBounds(true);
             return image;
         } catch (WriterException e) {
-            throw new IllegalStateException("Could not generate the QR code.", e);
+            throw new IllegalStateException(s(R.string.qr_generation_failed), e);
         }
     }
 
@@ -371,7 +378,7 @@ public final class RelaySetup {
         if (requestCode == 10) {
             if (!SmsReceiver.hasSmsPermissions(context)) {
                 pendingAutoEnable = false;
-                showError("SMS permission not granted. Allow it in App info.");
+                showError(s(R.string.sms_permission_missing));
                 return true;
             }
             if (!RelayNotifications.allowed(context)) {

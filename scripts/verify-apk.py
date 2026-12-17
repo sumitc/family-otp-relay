@@ -30,6 +30,7 @@ def main():
         manifest = z.read('AndroidManifest.xml')
         dex = b''.join(z.read(n) for n in sorted(names)
                        if n.startswith('classes') and n.endswith('.dex'))
+        resources = z.read('resources.arsc')
 
     try:
         pool, _, attrs = pm.parse(manifest)
@@ -100,14 +101,19 @@ def main():
         errors.append(f'DEX suspiciously small: {len(dex)} bytes')
 
     # Shipped copy must match the current token set; retired UI must not return.
+    # Localized labels live in resources.arsc, so search code and resources.
+    shipped = dex + resources
     for token in (
-        b'Forwarding on', b'Forwarding paused', b'Make Improm your SMS app',
-        b'Messages', b'Verification code', b'Picture message',
-        b'Messages \xc2\xb7 on device', b'Tap to download', b'Code copied',
-        b'Never deleted', b'No old promos',
+        'Forwarding on', 'Forwarding paused', 'Make Improm your SMS app',
+        'Messages', 'Verification code', 'Picture message',
+        'Messages \u00b7 on device', 'Tap to download', 'Code copied',
+        'Never deleted', 'No old promos',
     ):
-        if token not in dex:
-            errors.append(f'DEX missing UI text: {token.decode()}')
+        if token.encode('utf-8') not in shipped:
+            errors.append(f'APK missing UI text: {token}')
+    for hindi in ('संदेश', 'नया संदेश', 'कोड और फ़ॉरवर्डिंग', 'फ़ॉरवर्डिंग चालू'):
+        if hindi.encode('utf-8') not in resources:
+            errors.append(f'APK missing Hindi string: {hindi}')
     for stale in (
         b'FORWARDING ON', b'FORWARDING PAUSED', b'FORWARDING RULES',
         b'Forwarding settings', b'Choose allowed senders', b'Forward here',

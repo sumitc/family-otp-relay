@@ -2,7 +2,7 @@
 
 Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** Version 2.0.0-alpha24 (code 45) is in progress and not published.
+**Status:** Version 2.0.0-alpha25 (code 46) is in progress and not published.
 Install 1.3.6 (code 21) for the relay-only build.
 
 ## Where this is going
@@ -69,7 +69,7 @@ the release classes and are now tracked:
 
 - `source/` — decompiled Java, plus the relay logic.
 - `app/` — Gradle module, AndroidX, new 2.0 code and tests.
-- `docs/sms-app/` — UX, architecture, test and Play plan.
+- `docs/sms-app/` — UX, architecture, test, Play plan and privacy policy.
 - `.opencode/skills/family-otp-relay/SKILL.md` — project brain.
 
 Build caches and the signed APK remain local and untracked.
@@ -96,4 +96,4 @@ See the project brain skill for the full architecture and flows.
 - Docs and UI checks: `npm test`.
 - Unit tests: `./gradlew :app:testReleaseUnitTest`.
 - Last stable APK: `dist/Improm-1.3.6.apk`.
-- Version 2.0.0-alpha24 (code 45) is built locally, not shipped.
+- Version 2.0.0-alpha25 (code 46) is built locally, not shipped.

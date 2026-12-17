@@ -30,8 +30,9 @@ picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha16), durable relay queue (alpha17), relay setup flow (alpha18),
 upgrade/default-lost warning (alpha19), live log and QR in shell (alpha20),
 dark theme (alpha21), Codes OTP hub (alpha22), accessibility and font scaling
-(alpha23), Hindi strings and language switch (alpha24). Dual-SIM send is parked
-for hardware. Next: **M6.d Play pack**.
+(alpha23), Hindi strings and language switch (alpha24), Play pack (alpha25).
+Dual-SIM send and carrier MMS are parked for hardware. All planned chunks are
+complete; the remaining work is Play submission and real-device verification.
 
 ## Context packs
 
@@ -363,11 +364,23 @@ Read only what the chunk lists. These cover almost everything:
   names may be reordered in Hindi for natural word order; the UX check compares
   sorted format arguments.
 
-**M6.d Play pack** — M
-- Files: `docs/sms-app/play-release.md`, listing assets, privacy policy page.
-- Build: SMS declaration, Data Safety "no collection", closed-track plan.
-- Verify: pre-launch report clean, declaration accepted, no INTERNET in the
-  merged manifest.
+**M6.d Play pack** — done (alpha25)
+- Files: `docs/sms-app/play-release.md`, `docs/sms-app/privacy-policy.md`,
+  README.
+- Built: the release plan now carries the full SMS permissions declaration
+  (messenger is the core feature, relay is secondary), Data Safety "no
+  collection, no sharing", disclosure/consent wording, short and full
+  listing copy, screenshot guidance, staged rollout and risks. The privacy
+  policy states that SMS/MMS and preferences stay local, the relay sends one
+  OTP to one user-chosen contact, and there is no `INTERNET` permission.
+- Verified: unit suite, 28 UX cases, docs/mobile checks and APK all green;
+  the packaged release manifest has no `INTERNET` (only SMS, MMS, camera,
+  notification, phone-number, boot and overlay permissions).
+- Still external: host the policy at a public URL, run Play's pre-launch
+  report, submit the declaration and pass a real-SIM MMS check before the
+  closed track. These cannot be verified from the emulator.
+- Learned: contacts come from Android's picker, so no `READ_CONTACTS`
+  permission is needed; camera is declared for QR scanning only.
 
 ## Suggested next six sessions
 

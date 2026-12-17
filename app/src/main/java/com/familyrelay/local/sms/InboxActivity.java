@@ -147,8 +147,9 @@ public final class InboxActivity extends Activity {
         search.setInputType(InputType.TYPE_CLASS_TEXT);
         search.setBackground(Tokens.rounded(this, Tokens.SURFACE_VARIANT, 24));
         search.setPadding(Tokens.dp(this, 16), 0, Tokens.dp(this, 16), 0);
+        search.setMinHeight(Tokens.dp(this, 48));
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 48));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         searchParams.setMargins(Tokens.dp(this, 16), Tokens.dp(this, 4),
                 Tokens.dp(this, 16), Tokens.dp(this, 8));
         messenger.addView(search, searchParams);
@@ -202,8 +203,9 @@ public final class InboxActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(Tokens.dp(this, 16), 0, Tokens.dp(this, 4), 0);
+        bar.setMinimumHeight(Tokens.dp(this, 56));
         bar.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 56)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         heading = new TextView(this);
         heading.setText("Messages");
@@ -259,8 +261,10 @@ public final class InboxActivity extends Activity {
         action.setTextSize(13);
         action.setTextColor(Tokens.PRIMARY);
         action.setTypeface(Typeface.create("sans-serif-medium", 0));
-        action.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 10),
-                Tokens.dp(this, 12), Tokens.dp(this, 10));
+        action.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 12),
+                Tokens.dp(this, 12), Tokens.dp(this, 12));
+        action.setMinimumHeight(Tokens.dp(this, 48));
+        action.setContentDescription("Turn on notifications");
         action.setOnClickListener(v -> requestNotifications());
         card.addView(action);
         return card;
@@ -343,8 +347,10 @@ public final class InboxActivity extends Activity {
                             .show();
                 }
             });
+            button.setMinimumHeight(Tokens.dp(this, 48));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 48));
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             params.topMargin = Tokens.dp(this, 4);
             gate.addView(button, params);
         }
@@ -356,10 +362,13 @@ public final class InboxActivity extends Activity {
         relay.setTypeface(Typeface.create("sans-serif-medium", 0));
         relay.setGravity(Gravity.CENTER);
         relay.setPadding(0, Tokens.dp(this, 14), 0, Tokens.dp(this, 14));
+        relay.setMinimumHeight(Tokens.dp(this, 48));
+        relay.setContentDescription("Open relay settings");
         relay.setOnClickListener(v ->
                 startActivity(new Intent(this, MainActivity.class)));
         gate.addView(relay, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 48)));
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         if (relayOnly) {
             TextView note = new TextView(this);
@@ -392,6 +401,8 @@ public final class InboxActivity extends Activity {
                 selected ? Tokens.PRIMARY_CONTAINER : 0x00000000, 16));
         chip.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 8),
                 Tokens.dp(this, 12), Tokens.dp(this, 8));
+        chip.setMinimumHeight(Tokens.dp(this, 48));
+        chip.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.rightMargin = Tokens.dp(this, 4);
@@ -960,6 +971,7 @@ public final class InboxActivity extends Activity {
                         + ", " + conversation.snippet
                         + (conversation.unread > 0
                         ? ", " + conversation.unread + " unread" : ""));
+                Accessibility.hideChildren(row);
                 wrapper.setPadding(0, 0, 0, last ? Tokens.dp(InboxActivity.this, 16) : 0);
             }
         }

@@ -95,8 +95,10 @@ public final class ThreadActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(Tokens.dp(this, 4), 0, Tokens.dp(this, 8), 0);
         bar.setBackgroundColor(Tokens.BACKGROUND);
+        bar.setMinimumHeight(Tokens.dp(this, 56));
         bar.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 56)));
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView back = new TextView(this);
         back.setText("\u2039");
@@ -130,10 +132,13 @@ public final class ThreadActivity extends Activity {
         mute = new TextView(this);
         mute.setTextSize(14);
         mute.setGravity(Gravity.CENTER);
-        mute.setPadding(Tokens.dp(this, 10), 0, Tokens.dp(this, 10), 0);
+        mute.setPadding(Tokens.dp(this, 10), Tokens.dp(this, 12),
+                Tokens.dp(this, 10), Tokens.dp(this, 12));
+        mute.setMinimumHeight(Tokens.dp(this, 48));
         mute.setOnClickListener(v -> toggleMute());
         bar.addView(mute, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, Tokens.dp(this, 48)));
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         renderMute(ThreadPrefs.isMuted(this, threadId));
         root.addView(bar);
 
@@ -184,10 +189,12 @@ public final class ThreadActivity extends Activity {
         reply.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         reply.setBackground(Tokens.rounded(this, Tokens.SURFACE_VARIANT, 20));
-        reply.setPadding(Tokens.dp(this, 14), 0, Tokens.dp(this, 14), 0);
+        reply.setPadding(Tokens.dp(this, 14), Tokens.dp(this, 10),
+                Tokens.dp(this, 14), Tokens.dp(this, 10));
+        reply.setMinHeight(Tokens.dp(this, 48));
         reply.setContentDescription("Message text");
         row.addView(reply, new LinearLayout.LayoutParams(0,
-                Tokens.dp(this, 40), 1f));
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         sendReply = new TextView(this);
         sendReply.setText("Send");
@@ -198,8 +205,9 @@ public final class ThreadActivity extends Activity {
         sendReply.setBackground(Tokens.rounded(this, Tokens.PRIMARY, 20));
         sendReply.setContentDescription("Send message");
         sendReply.setOnClickListener(v -> submitReply());
+        sendReply.setMinimumHeight(Tokens.dp(this, 48));
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
-                Tokens.dp(this, 64), Tokens.dp(this, 40));
+                Tokens.dp(this, 64), ViewGroup.LayoutParams.WRAP_CONTENT);
         sendParams.leftMargin = Tokens.dp(this, 8);
         row.addView(sendReply, sendParams);
 
@@ -365,6 +373,8 @@ public final class ThreadActivity extends Activity {
                 picture.setAdjustViewBounds(true);
                 picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 picture.setContentDescription("Picture message");
+                picture.setImportantForAccessibility(
+                        View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 picture.setVisibility(View.GONE);
                 bubble.addView(picture);
                 body = new TextView(ThreadActivity.this);
@@ -404,6 +414,7 @@ public final class ThreadActivity extends Activity {
                 body.setTextColor(Tokens.PRIMARY);
                 body.setTypeface(Typeface.create("sans-serif-medium", 0));
                 body.setMaxWidth(max);
+                body.setContentDescription("Download picture message");
                 body.setOnClickListener(v -> startDownload(message.id));
                 copy.setVisibility(View.GONE);
                 copy.setOnClickListener(null);
@@ -413,6 +424,7 @@ public final class ThreadActivity extends Activity {
                 bubble.setOnLongClickListener(null);
                 line.setContentDescription("Picture message, " + message.body
                         + ", " + stamp);
+                Accessibility.hideChildren(line);
             }
 
             void bind(SmsRepository.Message message) {
@@ -457,6 +469,7 @@ public final class ThreadActivity extends Activity {
                 line.setContentDescription((outgoing ? "Sent: " : "Received: ")
                         + (message.picture != null ? "picture, " : "")
                         + message.body + ", " + stamp);
+                Accessibility.hideChildren(line);
 
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,

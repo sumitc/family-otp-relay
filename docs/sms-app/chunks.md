@@ -29,8 +29,8 @@ picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha14), promo silence and thread mute (alpha15), classifier golden set
 (alpha16), durable relay queue (alpha17), relay setup flow (alpha18),
 upgrade/default-lost warning (alpha19), live log and QR in shell (alpha20),
-dark theme (alpha21), Codes OTP hub (alpha22). Dual-SIM send is parked for
-hardware. Next: **M6.b accessibility and font scaling**.
+dark theme (alpha21), Codes OTP hub (alpha22), accessibility and font scaling
+(alpha23). Dual-SIM send is parked for hardware. Next: **M6.c Indic strings**.
 
 ## Context packs
 
@@ -326,9 +326,25 @@ Read only what the chunk lists. These cover almost everything:
   written against `MainActivity`; extracting it first avoids a second copy of
   the security-sensitive dialogs.
 
-**M6.b Accessibility and font scaling** — S
-- Build: content descriptions, 48dp targets, 1.3x font pass, TalkBack order.
-- Verify: font scale 1.3 has no clipping, TalkBack reads bubbles sensibly.
+**M6.b Accessibility and font scaling** — done (alpha23)
+- Files: new `Accessibility` helper, `InboxActivity`, `ThreadActivity`,
+  `ComposeActivity`, `CodesActivity`, `RelaySetup`, `MainActivity`,
+  `scripts/ux-check.py`, docs.
+- Built: every interactive control is at least 48dp (glyphs, buttons, chips,
+  reply/send, notification action, relay link, QR enlarge). Text containers use
+  `minHeight` + `WRAP_CONTENT` instead of fixed dp heights, so SP text grows
+  with the system font scale. New `Accessibility.hideChildren` collapses each
+  inbox/code/message row into one TalkBack announcement; hidden picture views
+  and duplicate children are marked `IMPORTANT_FOR_ACCESSIBILITY_NO`. Added
+  labels for "Turn on notifications", "Open relay settings", "Enlarge my QR",
+  "Scan a contact QR" and "Download picture message"; Codes has one Copy
+  target per row instead of a duplicate clickable row.
+- Verified: unit suite, 22 UX cases (four new a11y cases), docs/mobile checks,
+  APK; emulator pass at font scale 1.0 and 1.3 across inbox, thread, compose,
+  Codes and relay.
+- Learned: programmatic views need `setMinimumHeight` rather than exact
+  `LayoutParams` heights — `setTextSize` is already SP, so clipping came from
+  containers, not text units.
 
 **M6.c Indic strings** — M
 - Context: Hindi first, then Marathi; no machine-translated policy copy.
@@ -348,7 +364,7 @@ Read only what the chunk lists. These cover almost everything:
 3. M5.c upgrade and default-lost warning.
 4. M5.d live log and QR in the new shell.
 5. M6.a dark theme.
-6. M6.b accessibility and font scaling.
+6. M6.c Indic strings.
 
 Device-only work stays parked together: dual-SIM send, real carrier MMS
 receive, MMSC probe and picture-send pass.

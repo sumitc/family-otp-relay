@@ -187,8 +187,9 @@ extends Activity {
         button.setTextSize(15.0f);
         button.setTextColor(primary ? ON_PRIMARY : ACCENT);
         button.setBackground((Drawable)this.background(primary ? ACCENT : ACCENT_SOFT, 16));
-        button.setPadding(this.dp(14), this.dp(10), this.dp(14), this.dp(10));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, this.dp(46));
+        button.setPadding(this.dp(14), this.dp(12), this.dp(14), this.dp(12));
+        button.setMinimumHeight(this.dp(48));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = this.dp(8);
         button.setLayoutParams((ViewGroup.LayoutParams)params);
         button.setOnClickListener(v -> {
@@ -202,14 +203,16 @@ extends Activity {
         return button;
     }
 
-    /** Compact icon action: single glyph, theme colours, 38dp target. */
+    /** Compact icon action: single glyph, theme colours, 48dp target. */
     private TextView actionButton(String glyph, String description, boolean primary, int topMargin, Runnable action) {
         TextView view = this.text(glyph, 20, primary ? ON_PRIMARY : ACCENT, true);
         view.setGravity(17);
         view.setPadding(this.dp(4), this.dp(4), this.dp(4), this.dp(4));
         view.setBackground((Drawable)this.background(primary ? ACCENT : ACCENT_SOFT, 12));
+        view.setMinimumWidth(this.dp(48));
+        view.setMinimumHeight(this.dp(48));
         view.setContentDescription((CharSequence)description);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(this.dp(38), this.dp(38));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(this.dp(48), this.dp(48));
         params.setMargins(0, topMargin, 0, 0);
         view.setLayoutParams((ViewGroup.LayoutParams)params);
         view.setOnClickListener(v -> {
@@ -427,7 +430,9 @@ extends Activity {
             qr.setOnClickListener(v -> this.showQr());
             show.addView((View)qr, (ViewGroup.LayoutParams)new LinearLayout.LayoutParams(-1, this.dp(120)));
             TextView enlarge = this.text("Enlarge", 11, ACCENT, true);
-            enlarge.setPadding(0, this.dp(2), 0, 0);
+            enlarge.setPadding(0, this.dp(12), 0, this.dp(12));
+            enlarge.setMinimumHeight(this.dp(48));
+            enlarge.setContentDescription((CharSequence)"Enlarge my QR");
             enlarge.setOnClickListener(v -> this.showQr());
             show.addView((View)enlarge);
         }
@@ -443,7 +448,9 @@ extends Activity {
         scan.addView((View)scanSub);
         TextView camera = this.text("\uD83D\uDCF7", 26, INK, false);
         camera.setGravity(17);
-        camera.setPadding(0, this.dp(10), 0, 0);
+        camera.setPadding(0, this.dp(12), 0, this.dp(12));
+        camera.setMinimumHeight(this.dp(48));
+        camera.setContentDescription((CharSequence)"Scan a contact QR");
         scan.addView((View)camera);
         scan.setOnClickListener(v -> {
             if (me == null) {
@@ -511,7 +518,7 @@ extends Activity {
                     }
                 }));
             }
-            LinearLayout.LayoutParams removeParams = new LinearLayout.LayoutParams(this.dp(38), this.dp(38));
+            LinearLayout.LayoutParams removeParams = new LinearLayout.LayoutParams(this.dp(48), this.dp(48));
             removeParams.setMargins(this.dp(6), 0, 0, 0);
             actions.addView((View)this.actionButton("\uD83D\uDDD1", "Remove " + contact.name, false, 0, () -> UiProtection.show(new AlertDialog.Builder((Context)this).setTitle((CharSequence)("Remove " + contact.name + "?")).setMessage((CharSequence)(selected ? "Pauses forwarding too." : "Removes local access.")).setNegativeButton((CharSequence)"Cancel", null).setPositiveButton((CharSequence)"Remove", (dialog, which) -> {
                 this.store.removeContact(contact.phone);

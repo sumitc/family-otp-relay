@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 MAIN = (ROOT / 'source/com/familyrelay/local/MainActivity.java').read_text()
 CODES = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/CodesActivity.java').read_text()
 SETUP = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelaySetup.java').read_text()
+INBOX = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/InboxActivity.java').read_text()
+THREAD = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ThreadActivity.java').read_text()
+COMPOSE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ComposeActivity.java').read_text()
 PROTECT = (ROOT / 'source/com/familyrelay/local/UiProtection.java').read_text()
 
 CASES = []
@@ -125,7 +128,7 @@ def people_compact_rows():
     body = method(MAIN, 'registeredPeople')
     errors = []
     for token in ('person.setOrientation(0)', 'actions.setOrientation(0)',
-                  'this.actionButton(', 'this.dp(38)'):
+                  'this.actionButton(', 'this.dp(48)'):
         if token not in body:
             errors.append(f'compact row lost {token}')
     helper = method(MAIN, 'actionButton')
@@ -395,6 +398,66 @@ def codes_read_only():
     return errors
 
 
+# --- Accessibility and font scaling ----------------------------------------
+
+@case('a11y.touch_targets')
+def a11y_touch_targets():
+    errors = []
+    helper = method(MAIN, 'actionButton')
+    for token in ('setMinimumWidth(this.dp(48))', 'setMinimumHeight(this.dp(48))',
+                  'this.dp(48), this.dp(48)'):
+        if token not in helper:
+            errors.append(f'icon action lost {token}')
+    if 'this.dp(46)' in MAIN or 'this.dp(38)' in MAIN:
+        errors.append('relay shell still has a sub-48dp interactive target')
+    if 'Tokens.dp(this, 38)' in CODES:
+        errors.append('Codes glyphs are still 38dp')
+    for src, name in ((COMPOSE, 'compose'), (THREAD, 'thread')):
+        if re.search(r'LayoutParams\([^)]*Tokens\.dp\(this, 40\)', src):
+            errors.append(f'{name} still fixes a control at 40dp')
+    return errors
+
+
+@case('a11y.descriptions')
+def a11y_descriptions():
+    errors = []
+    for token in ('setContentDescription("Turn on notifications")',
+                  'setContentDescription("Open relay settings")'):
+        if token not in INBOX:
+            errors.append(f'inbox is missing {token}')
+    if 'setContentDescription((CharSequence)"Enlarge my QR")' not in MAIN:
+        errors.append('QR enlarge has no accessible label')
+    if 'setContentDescription((CharSequence)"Scan a contact QR")' not in MAIN:
+        errors.append('scan card has no accessible label')
+    if 'setContentDescription("Download picture message")' not in THREAD:
+        errors.append('pending picture has no download label')
+    return errors
+
+
+@case('a11y.talkback_rows')
+def a11y_talkback_rows():
+    errors = []
+    for src, name in ((INBOX, 'inbox row'), (CODES, 'codes row'),
+                      (THREAD, 'message row')):
+        if 'Accessibility.hideChildren(' not in src:
+            errors.append(f'{name} does not collapse child labels')
+    if 'IMPORTANT_FOR_ACCESSIBILITY_NO' not in THREAD:
+        errors.append('picture view is still announced when hidden')
+    return errors
+
+
+@case('a11y.font_scale')
+def a11y_font_scale():
+    errors = []
+    for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
+                      (COMPOSE, 'compose'), (CODES, 'codes')):
+        if not re.search(r'setMinimumHeight\(Tokens\.dp\(this, 48\)\)', src):
+            errors.append(f'{name} has no 48dp minimum on a text control')
+        if 'COMPLEX_UNIT_PX' in src:
+            errors.append(f'{name} sets text in px, breaking font scale')
+    return errors
+
+
 def main():
     failures = 0
     for name, fn in CASES:
@@ -410,7 +473,7 @@ def main():
     if failures:
         print(f'UX CHECK FAILED — {failures}/{total} cases')
         sys.exit(1)
-    print(f'UX CHECK PASS — {total} cases (Live, People, Codes, dialogs, navigation)')
+    print(f'UX CHECK PASS — {total} cases (Live, People, Codes, a11y, dialogs)')
 
 
 if __name__ == '__main__':

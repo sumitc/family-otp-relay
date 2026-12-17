@@ -248,8 +248,9 @@ public final class RelaySetup {
         edit.setText("Edit details");
         edit.setTextSize(14);
         edit.setTextColor(Tokens.PRIMARY);
-        edit.setPadding(Tokens.dp(activity, 8), Tokens.dp(activity, 8),
-                Tokens.dp(activity, 8), Tokens.dp(activity, 8));
+        edit.setPadding(Tokens.dp(activity, 8), Tokens.dp(activity, 12),
+                Tokens.dp(activity, 8), Tokens.dp(activity, 12));
+        edit.setMinimumHeight(Tokens.dp(activity, 48));
         edit.setContentDescription("Edit QR details");
         edit.setOnClickListener(v -> editProfile());
         layout.addView(edit);

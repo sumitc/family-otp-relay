@@ -83,8 +83,10 @@ public final class CodesActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(Tokens.dp(this, 4), 0, Tokens.dp(this, 16), 0);
+        bar.setMinimumHeight(Tokens.dp(this, 56));
         bar.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 56)));
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView back = new TextView(this);
         back.setText("\u2039");
         back.setTextSize(30);
@@ -165,8 +167,9 @@ public final class CodesActivity extends Activity {
         view.setGravity(Gravity.CENTER);
         view.setBackground(Tokens.rounded(this,
                 primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 16));
-        view.setPadding(Tokens.dp(this, 14), Tokens.dp(this, 10),
-                Tokens.dp(this, 14), Tokens.dp(this, 10));
+        view.setPadding(Tokens.dp(this, 14), Tokens.dp(this, 12),
+                Tokens.dp(this, 14), Tokens.dp(this, 12));
+        view.setMinimumHeight(Tokens.dp(this, 48));
         view.setContentDescription(label);
         view.setOnClickListener(v -> run.run());
         return view;
@@ -177,6 +180,8 @@ public final class CodesActivity extends Activity {
         view.setGravity(Gravity.CENTER);
         view.setBackground(Tokens.rounded(this,
                 primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 12));
+        view.setMinimumWidth(Tokens.dp(this, 48));
+        view.setMinimumHeight(Tokens.dp(this, 48));
         view.setContentDescription(description);
         view.setOnClickListener(v -> run.run());
         return view;
@@ -205,10 +210,10 @@ public final class CodesActivity extends Activity {
                     store.setEnabled(false);
                     RelayNotifications.refresh((Context) this);
                     renderRelay();
-                }), new LinearLayout.LayoutParams(Tokens.dp(this, 38), Tokens.dp(this, 38)));
+                }), new LinearLayout.LayoutParams(Tokens.dp(this, 48), Tokens.dp(this, 48)));
             } else {
                 row.addView(glyph("\u25B6", "Turn on forwarding", true, setup::requestEnable),
-                        new LinearLayout.LayoutParams(Tokens.dp(this, 38), Tokens.dp(this, 38)));
+                        new LinearLayout.LayoutParams(Tokens.dp(this, 48), Tokens.dp(this, 48)));
             }
             relayCard.addView(row);
         } else if (store.profile() == null) {
@@ -330,7 +335,6 @@ public final class CodesActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 10),
                 Tokens.dp(this, 16), Tokens.dp(this, 10));
-        row.setOnClickListener(v -> copy(code.code));
 
         LinearLayout middle = new LinearLayout(this);
         middle.setOrientation(LinearLayout.VERTICAL);
@@ -357,8 +361,9 @@ public final class CodesActivity extends Activity {
         copy.setTypeface(Typeface.create("sans-serif-medium", 0));
         copy.setGravity(Gravity.CENTER);
         copy.setBackground(Tokens.rounded(this, Tokens.PRIMARY_CONTAINER, 16));
-        copy.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 8),
-                Tokens.dp(this, 16), Tokens.dp(this, 8));
+        copy.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 12),
+                Tokens.dp(this, 16), Tokens.dp(this, 12));
+        copy.setMinimumHeight(Tokens.dp(this, 48));
         copy.setContentDescription("Copy code " + code.code);
         copy.setOnClickListener(v -> copy(code.code));
         row.addView(copy);
@@ -366,6 +371,7 @@ public final class CodesActivity extends Activity {
         row.setContentDescription(code.code + " from "
                 + SmsRepository.title(code.address) + ", "
                 + SmsRepository.fullTime(code.date));
+        Accessibility.hideChildren(row);
         return row;
     }
 

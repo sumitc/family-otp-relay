@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha22 (`versionCode=43`)** — source of truth is the
+- Version: **2.0.0-alpha23 (`versionCode=44`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -745,6 +745,16 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   UX suite grew to 18 cases with `codes.otp_hub` and `codes.read_only`.
   Verified: unit suite + npm test + apk; light/night emulator pass.
   Next chunk: M6.b accessibility and font scaling.
+- 2026-12-16: M6.b accessibility and font scaling (`2.0.0-alpha23`, code 44).
+  New `Accessibility.hideChildren` makes each inbox, Codes and message row one
+  TalkBack announcement. All interactive controls are >=48dp; text containers
+  use `minHeight` + `WRAP_CONTENT` so 1.3x system font scale does not clip.
+  Added missing action labels (notification, relay link, QR enlarge, scan
+  card, pending download) and removed the duplicate clickable Codes row.
+  UX suite is 22 cases with `a11y.touch_targets`, `a11y.descriptions`,
+  `a11y.talkback_rows` and `a11y.font_scale`. Verified: unit suite + npm test +
+  apk; emulator pass at font scale 1.0 and 1.3.
+  Next chunk: M6.c Indic strings.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap

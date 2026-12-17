@@ -57,8 +57,10 @@ public final class ComposeActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(Tokens.dp(this, 4), 0, Tokens.dp(this, 16), 0);
+        bar.setMinimumHeight(Tokens.dp(this, 56));
         bar.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 56)));
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView back = new TextView(this);
         back.setText("\u2039");
         back.setTextSize(30);
@@ -82,10 +84,11 @@ public final class ComposeActivity extends Activity {
         send.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         send.setGravity(Gravity.CENTER);
         send.setBackground(Tokens.rounded(this, Tokens.PRIMARY, 20));
+        send.setMinimumHeight(Tokens.dp(this, 48));
         send.setContentDescription("Send message");
         send.setOnClickListener(v -> submit());
         bar.addView(send, new LinearLayout.LayoutParams(
-                Tokens.dp(this, 72), Tokens.dp(this, 40)));
+                Tokens.dp(this, 72), Tokens.dp(this, 48)));
         root.addView(bar);
 
         View divider = new View(this);
@@ -100,9 +103,12 @@ public final class ComposeActivity extends Activity {
         to.setHintTextColor(Tokens.TEXT_SECONDARY);
         to.setTextColor(Tokens.TEXT);
         to.setInputType(InputType.TYPE_CLASS_PHONE);
-        to.setPadding(Tokens.dp(this, 16), 0, Tokens.dp(this, 16), 0);
+        to.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 12),
+                Tokens.dp(this, 16), Tokens.dp(this, 12));
+        to.setMinHeight(Tokens.dp(this, 48));
         root.addView(to, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Tokens.dp(this, 52)));
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         body = new EditText(this);
         body.setHint("Message");

@@ -34,10 +34,6 @@
             android:exported="false" />
 
         <activity
-            android:name="com.familyrelay.local.MainActivity"
-            android:exported="false" />
-
-        <activity
             android:name="com.familyrelay.local.sms.InboxActivity"
             android:exported="true">
             <intent-filter>

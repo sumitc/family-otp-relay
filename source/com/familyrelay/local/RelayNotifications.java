@@ -12,7 +12,7 @@ import android.content.Intent;
 import android.os.Build;
 import com.familyrelay.local.ContactCard;
 import com.familyrelay.local.ControlReceiver;
-import com.familyrelay.local.MainActivity;
+import com.familyrelay.local.sms.CodesActivity;
 import com.familyrelay.local.R;
 import com.familyrelay.local.RelayStore;
 import com.familyrelay.local.SmsReceiver;
@@ -41,7 +41,7 @@ public final class RelayNotifications {
     private static Notification.Builder builder(Context context) {
         NotificationManager manager = (NotificationManager)context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(CHANNEL, (CharSequence)"SMS forwarding status", 2));
-        PendingIntent open = PendingIntent.getActivity((Context)context, (int)0, (Intent)new Intent(context, MainActivity.class), (int)0xC000000);
+        PendingIntent open = PendingIntent.getActivity((Context)context, (int)0, (Intent)CodesActivity.intent(context, true), (int)0xC000000);
         return new Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_relay).setContentIntent(open).setVisibility(0).setShowWhen(false);
     }
 
@@ -59,7 +59,7 @@ public final class RelayNotifications {
             return;
         }
         PendingIntent pause = PendingIntent.getBroadcast((Context)context, (int)0, (Intent)new Intent(context, ControlReceiver.class).setAction("com.familyrelay.local.PAUSE"), (int)0xC000000);
-        manager.notify(1, RelayNotifications.builder(context).setContentTitle((CharSequence)"OTP forwarding is on").setContentText((CharSequence)("To " + recipient.name + " \u2022 Tap to manage")).setOngoing(true).addAction(new Notification.Action.Builder(null, (CharSequence)"Pause forwarding", pause).build()).build());
+        manager.notify(1, RelayNotifications.builder(context).setContentTitle((CharSequence)"OTP forwarding is on").setContentText((CharSequence)("To " + recipient.name + " \u2022 Tap to see codes")).setOngoing(true).addAction(new Notification.Action.Builder(null, (CharSequence)"Pause forwarding", pause).build()).build());
     }
 
     public static void error(Context context, String message) {

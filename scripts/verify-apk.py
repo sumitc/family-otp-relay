@@ -79,7 +79,8 @@ def main():
             errors.append('unexpected manifest entry')
 
     for cls in (
-        'Lcom/familyrelay/local/MainActivity;',
+        'Lcom/familyrelay/local/sms/CodesActivity;',
+        'Lcom/familyrelay/local/sms/OtpWorkspace;',
         'Lcom/familyrelay/local/SmsReceiver;',
         'Lcom/familyrelay/local/RelayStore;',
         'Lcom/familyrelay/local/PhoneProfile;',

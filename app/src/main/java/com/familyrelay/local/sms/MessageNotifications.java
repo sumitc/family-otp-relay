@@ -75,7 +75,9 @@ public final class MessageNotifications {
 
         String channel = classification.otp ? CODES
                 : classification.category == Category.PROMOTIONAL ? PROMOTIONS : MESSAGES;
-        Intent open = ThreadActivity.intent(context, threadId, address);
+        Intent open = classification.otp
+                ? CodesActivity.intent(context, true)
+                : ThreadActivity.intent(context, threadId, address);
         PendingIntent content = PendingIntent.getActivity(context,
                 (int) (threadId & 0x7fffffff), open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

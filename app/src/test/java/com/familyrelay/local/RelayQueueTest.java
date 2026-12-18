@@ -39,7 +39,7 @@ public class RelayQueueTest {
     }
 
     private RelayQueue.Job job(String id, String body) {
-        return new RelayQueue.Job(id, ME, body, RECIPIENT, 1,
+        return new RelayQueue.Job(id, ME, body, "482915", RECIPIENT, 1,
                 store.consentVersion(), 0, RelayQueue.PENDING, null,
                 System.currentTimeMillis(), 0L, 1, new java.util.ArrayList<>());
     }
@@ -87,10 +87,35 @@ public class RelayQueueTest {
         assertEquals("one", stored.id);
         assertEquals(ME, stored.sender);
         assertEquals("Your OTP is 1234", stored.body);
+        assertEquals("482915", stored.code);
         assertEquals(RECIPIENT, stored.recipient);
         assertEquals(1, stored.subscription);
         assertEquals(store.consentVersion(), stored.consent);
         assertEquals(RelayQueue.PENDING, stored.state);
+    }
+
+    @Test
+    public void eventsRememberTheDetectedCodeAndOldOnesDoNot() {
+        String id = store.newOtpEvent(ME, RECIPIENT,
+                "Sending: awaiting carrier result", 1, "482915");
+        store.newOtpEvent(ME, RECIPIENT, "Forwarded", 1);
+
+        JSONArray events = store.otpEvents();
+        assertEquals(2, events.length());
+        JSONObject withCode = null;
+        JSONObject withoutCode = null;
+        for (int i = 0; i < events.length(); i++) {
+            JSONObject event = events.optJSONObject(i);
+            assertNotNull(event);
+            if (event.isNull("code")) {
+                withoutCode = event;
+            } else if ("482915".equals(event.optString("code"))) {
+                withCode = event;
+            }
+        }
+        assertNotNull(withCode);
+        assertNotNull(withoutCode);
+        assertEquals(id, withCode.optString("id"));
     }
 
     @Test

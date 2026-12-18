@@ -32,7 +32,6 @@ import android.widget.Toast;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.familyrelay.local.MainActivity;
 import com.familyrelay.local.R;
 import com.familyrelay.local.sms.SmsRepository.Conversation;
 
@@ -359,16 +358,16 @@ public final class InboxActivity extends Activity {
         }
 
         TextView relay = new TextView(this);
-        relay.setText(R.string.open_relay_settings);
+        relay.setText(R.string.codes_and_forwarding);
         relay.setTextSize(15);
         relay.setTextColor(Tokens.PRIMARY);
         relay.setTypeface(Typeface.create("sans-serif-medium", 0));
         relay.setGravity(Gravity.CENTER);
         relay.setPadding(0, Tokens.dp(this, 14), 0, Tokens.dp(this, 14));
         relay.setMinimumHeight(Tokens.dp(this, 48));
-        relay.setContentDescription(getString(R.string.open_relay_settings));
+        relay.setContentDescription(getString(R.string.codes_and_forwarding));
         relay.setOnClickListener(v ->
-                startActivity(new Intent(this, MainActivity.class)));
+                startActivity(new Intent(this, CodesActivity.class)));
         gate.addView(relay, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -609,8 +608,6 @@ public final class InboxActivity extends Activity {
         menu.getMenu().add(getString(R.string.auto_clean_promos,
                 getString(Cleanup.enabled(this) ? R.string.on : R.string.off)));
         menu.getMenu().add(getString(R.string.clean_up_old_promos));
-        menu.getMenu().add(getString(R.string.improm_relay));
-        menu.getMenu().add(getString(R.string.show_my_qr));
         menu.getMenu().add(getString(R.string.language, AppLocale.label(this)));
         menu.getMenu().add(getString(R.string.refresh));
         menu.getMenu().add(getString(R.string.about_improm));
@@ -638,18 +635,6 @@ public final class InboxActivity extends Activity {
                 Toast.makeText(this, MmsPending.auto(this)
                         ? R.string.pictures_download_automatically
                         : R.string.pictures_wait_for_tap, Toast.LENGTH_SHORT).show();
-                return true;
-            }
-            if (getString(R.string.improm_relay).contentEquals(title)) {
-                Intent i = new Intent(this, MainActivity.class);
-                i.putExtra("tab", "Live");
-                startActivity(i);
-                return true;
-            }
-            if (getString(R.string.show_my_qr).contentEquals(title)) {
-                Intent i = new Intent(this, MainActivity.class);
-                i.putExtra("tab", "People");
-                startActivity(i);
                 return true;
             }
             if (getString(R.string.refresh).contentEquals(title)) {

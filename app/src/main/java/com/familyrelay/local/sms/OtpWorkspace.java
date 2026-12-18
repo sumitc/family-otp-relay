@@ -1,0 +1,177 @@
+package com.familyrelay.local.sms;
+
+import android.content.Context;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.familyrelay.local.R;
+import com.familyrelay.local.RelayStore;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.DateFormat;
+import java.util.Date;
+
+/**
+ * Small helpers for the single OTP workspace. Keeps CodesActivity under the
+ * 400-line stop rule and puts relay-event lookup in one testable place.
+ */
+final class OtpWorkspace {
+    private OtpWorkspace() {
+    }
+
+    static final class CodeState {
+        final boolean relayed;
+        final boolean failed;
+        final String label;
+
+        CodeState(boolean relayed, boolean failed, String label) {
+            this.relayed = relayed;
+            this.failed = failed;
+            this.label = label;
+        }
+    }
+
+    /** Best effort: exact for new events, sender + one-hour window for old ones. */
+    static CodeState state(Context context, RelayStore store,
+                           String code, String sender, long date) {
+        JSONArray events = store.otpEvents();
+        JSONObject exact = null;
+        JSONObject recent = null;
+        try {
+            for (int i = 0; i < events.length(); i++) {
+                JSONObject event = events.getJSONObject(i);
+                String eventCode = event.optString("code", "");
+                boolean codeMatch = code.equals(eventCode);
+                boolean senderMatch = sender.equals(event.optString("sender", ""));
+                long gap = Math.abs(date - event.optLong("time", date));
+                if (codeMatch && senderMatch && gap <= 60 * 60 * 1000L) {
+                    exact = event;
+                    break;
+                }
+                if (recent == null && senderMatch && gap <= 60 * 60 * 1000L
+                        && (eventCode.isEmpty() || codeMatch)) {
+                    recent = event;
+                }
+            }
+        } catch (JSONException ignored) {
+            return null;
+        }
+        JSONObject event = exact != null ? exact : recent;
+        if (event == null) {
+            return new CodeState(false, false,
+                    context.getString(R.string.stayed_on_phone));
+        }
+        boolean failed = event.optBoolean("failed", false)
+                || event.optString("status", "").startsWith("Failed")
+                || event.optString("status", "").startsWith("Skipped");
+        if (failed) {
+            return new CodeState(false, true,
+                    context.getString(R.string.forward_not_sent));
+        }
+        String recipient = event.optString("recipient", "");
+        if (recipient.isEmpty()) {
+            return new CodeState(false, false,
+                    context.getString(R.string.stayed_on_phone));
+        }
+        String name = store.showNames() ? recipientName(store, recipient) : recipient;
+        return new CodeState(true, false,
+                context.getString(R.string.forwarded_state, name));
+    }
+
+    private static String recipientName(RelayStore store, String phone) {
+        for (com.familyrelay.local.ContactCard contact : store.contacts()) {
+            if (phone.equals(contact.phone)) {
+                return contact.name;
+            }
+        }
+        return phone;
+    }
+
+    /** One compact status row and one primary/secondary action. */
+    static LinearLayout status(Context context, String state, String detail,
+                               String action, boolean primary, View.OnClickListener click) {
+        LinearLayout strip = new LinearLayout(context);
+        strip.setOrientation(LinearLayout.VERTICAL);
+        strip.setBackground(Tokens.rounded(context, Tokens.PRIMARY_CONTAINER, 20));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                -1, -2);
+        params.setMargins(Tokens.dp(context, 16), Tokens.dp(context, 12),
+                Tokens.dp(context, 16), Tokens.dp(context, 8));
+        strip.setLayoutParams(params);
+        strip.setPadding(Tokens.dp(context, 16), Tokens.dp(context, 12),
+                Tokens.dp(context, 16), Tokens.dp(context, 12));
+        strip.addView(text(context, state, 13, Tokens.PRIMARY, true));
+        if (detail != null) {
+            strip.addView(text(context, detail, 16, Tokens.TEXT, true));
+        }
+        TextView button = text(context, action, 14,
+                primary ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
+        button.setGravity(Gravity.CENTER);
+        button.setMinimumHeight(Tokens.dp(context, 48));
+        button.setBackground(Tokens.rounded(context,
+                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 16));
+        button.setContentDescription(action);
+        button.setOnClickListener(click);
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                -1, -2);
+        buttonParams.topMargin = Tokens.dp(context, 8);
+        strip.addView(button, buttonParams);
+        return strip;
+    }
+
+    /** Copy stays the only code-row action; it turns primary on a notification tap. */
+    static TextView copyButton(Context context, String code, boolean primary,
+                               View.OnClickListener click) {
+        TextView copy = text(context, context.getString(R.string.copy), 13,
+                primary ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
+        copy.setGravity(Gravity.CENTER);
+        copy.setBackground(Tokens.rounded(context,
+                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 16));
+        copy.setPadding(Tokens.dp(context, 16), Tokens.dp(context, 12),
+                Tokens.dp(context, 16), Tokens.dp(context, 12));
+        copy.setMinimumHeight(Tokens.dp(context, 48));
+        copy.setContentDescription(context.getString(R.string.copy_code_action, code));
+        copy.setOnClickListener(click);
+        return copy;
+    }
+
+    static LinearLayout dialogLayout(Context context) {
+        LinearLayout layout = new LinearLayout(context);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(Tokens.dp(context, 24), Tokens.dp(context, 8),
+                Tokens.dp(context, 24), Tokens.dp(context, 8));
+        return layout;
+    }
+
+    static android.widget.EditText input(Context context, String hint, int inputType) {
+        android.widget.EditText field = new android.widget.EditText(context);
+        field.setHint(hint);
+        field.setTextSize(16);
+        field.setInputType(inputType);
+        field.setPadding(Tokens.dp(context, 4), Tokens.dp(context, 12),
+                Tokens.dp(context, 4), Tokens.dp(context, 12));
+        return field;
+    }
+
+    static TextView text(Context context, String value, int size, int color,
+                         boolean medium) {
+        TextView view = new TextView(context);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (medium) {
+            view.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+        }
+        return view;
+    }
+
+    static String time(Context context, long when) {
+        return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                .format(new Date(when));
+    }
+}

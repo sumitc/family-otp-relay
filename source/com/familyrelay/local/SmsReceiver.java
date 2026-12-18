@@ -80,7 +80,8 @@ extends BroadcastReceiver {
         String body = text.toString();
         boolean relayed = body.trim().startsWith("[Family Relay]");
         String string2 = original = relayed ? body.trim().substring("[Family Relay]".length()) : body;
-        if (!OtpDetector.isOtp(original)) {
+        String code = OtpDetector.findCode(original);
+        if (code == null) {
             return;
         }
         String fingerprint = SmsReceiver.fingerprint(sender, messages[0].getTimestampMillis(), body);
@@ -90,16 +91,16 @@ extends BroadcastReceiver {
         ContactCard profile = store.profile();
         String string3 = ownPhone = profile == null ? "" : profile.phone;
         if (relayed) {
-            store.newOtpEvent(sender, ownPhone, store.isRegistered(sender) ? "Received forwarded OTP from registered user; skipped forwarding to prevent a loop" : "Skipped: forward from an unregistered sender", 0);
+            store.newOtpEvent(sender, ownPhone, store.isRegistered(sender) ? "Received forwarded OTP from registered user; skipped forwarding to prevent a loop" : "Skipped: forward from an unregistered sender", 0, code);
             return;
         }
         if (!store.allowsSender(sender)) {
-            store.newOtpEvent(sender, "", "Skipped: OTP sender is not allowed", 0);
+            store.newOtpEvent(sender, "", "Skipped: OTP sender is not allowed", 0, code);
             return;
         }
         long consent = store.consentVersion();
         if (!store.enabled()) {
-            store.newOtpEvent(sender, "", "Skipped: forwarding is paused", 0);
+            store.newOtpEvent(sender, "", "Skipped: forwarding is paused", 0, code);
             return;
         }
         RelayNotifications.refresh(context);
@@ -107,16 +108,16 @@ extends BroadcastReceiver {
         if (recipient == null || profile == null) {
             store.setEnabled(false);
             RelayNotifications.refresh(context);
-            store.newOtpEvent(sender, "", "Skipped: your profile or recipient is unavailable", 0);
+            store.newOtpEvent(sender, "", "Skipped: your profile or recipient is unavailable", 0, code);
             return;
         }
         String skip = SmsReceiver.participantSkipReason(sender, profile.phone, recipient.phone);
         if (skip != null) {
-            store.newOtpEvent(sender, recipient.phone, skip, 0);
+            store.newOtpEvent(sender, recipient.phone, skip, 0, code);
             return;
         }
         int subscription = intent.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", intent.getIntExtra("subscription", -1));
-        RelayQueue.forward(context, store, sender, body, recipient, subscription, consent);
+        RelayQueue.forward(context, store, sender, body, code, recipient, subscription, consent);
     }
 
     static String participantSkipReason(String sender, String ownPhone, String recipientPhone) {

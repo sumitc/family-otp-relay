@@ -183,4 +183,18 @@
     <string name="qr_content_description">Your contact registration QR code</string>
     <string name="qr_generation_failed">Could not generate the QR code.</string>
     <string name="sms_permission_missing">SMS permission not granted. Allow it in App info.</string>
+    <string name="stayed_on_phone">Stayed on this phone</string>
+    <string name="forward_not_sent">Forward was not sent</string>
+    <string name="forwarded_state">Forwarded to %1$s</string>
+    <string name="forwarding_to">Forwarding to </string>
+    <string name="remove_contact_question">Remove </string>
+    <string name="remove_active_contact">Pauses forwarding too.</string>
+    <string name="remove_contact_body">Removes local access.</string>
+    <string name="forward_to_person">Use for forwarding</string>
+    <string name="registered_people">Registered people</string>
+    <string name="set_up_forwarding">Set up forwarding</string>
+    <string name="add_a_contact">Add a contact</string>
+    <string name="forwarding_settings">Forwarding settings</string>
+    <string name="turn_on_forwarding_action">Turn on</string>
+    <string name="forwarding_off">Forwarding off</string>
 </resources>

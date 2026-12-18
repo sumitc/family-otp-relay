@@ -345,7 +345,31 @@ public final class RelayStore {
     }
 
     public String newOtpEvent(String sender, String recipient, String status, int partCount) {
-        return this.addEvent(sender, recipient, status, partCount, "otp");
+        return this.newOtpEvent(sender, recipient, status, partCount, null);
+    }
+
+    /** Adds an OTP event with the detected code so Codes can show per-code state. */
+    public String newOtpEvent(String sender, String recipient, String status,
+                              int partCount, String code) {
+        String id = this.addEvent(sender, recipient, status, partCount, "otp");
+        if (code != null && !code.trim().isEmpty()) {
+            synchronized (LOCK) {
+                JSONArray events = this.readArray("events");
+                try {
+                    for (int i = 0; i < events.length(); i++) {
+                        JSONObject event = events.getJSONObject(i);
+                        if (id.equals(event.getString("id"))) {
+                            event.put("code", code.trim());
+                            break;
+                        }
+                    }
+                    this.persist(this.prefs.edit().putString("events", events.toString()));
+                } catch (JSONException e) {
+                    throw new IllegalStateException("Could not save relay activity.", e);
+                }
+            }
+        }
+        return id;
     }
 
     /*

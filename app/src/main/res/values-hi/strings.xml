@@ -183,4 +183,18 @@
     <string name="qr_content_description">आपका संपर्क पंजीकरण QR कोड</string>
     <string name="qr_generation_failed">QR कोड नहीं बन सका।</string>
     <string name="sms_permission_missing">SMS अनुमति नहीं मिली। ऐप जानकारी में अनुमतित करें।</string>
+    <string name="stayed_on_phone">इस फ़ोन पर रहा</string>
+    <string name="forward_not_sent">फ़ॉरवर्ड नहीं भेजा गया</string>
+    <string name="forwarded_state">%1$s को फ़ॉरवर्ड किया</string>
+    <string name="forwarding_to">फ़ॉरवर्डिंग: </string>
+    <string name="remove_contact_question">हटाएँ </string>
+    <string name="remove_active_contact">इससे फ़ॉरवर्डिंग भी रुकेगी।</string>
+    <string name="remove_contact_body">स्थानीय पहुँच हट जाएगी।</string>
+    <string name="forward_to_person">फ़ॉरवर्डिंग के लिए इस्तेमाल करें</string>
+    <string name="registered_people">पंजीकृत लोग</string>
+    <string name="set_up_forwarding">फ़ॉरवर्डिंग सेट करें</string>
+    <string name="add_a_contact">संपर्क जोड़ें</string>
+    <string name="forwarding_settings">फ़ॉरवर्डिंग सेटिंग</string>
+    <string name="turn_on_forwarding_action">चालू करें</string>
+    <string name="forwarding_off">फ़ॉरवर्डिंग बंद</string>
 </resources>

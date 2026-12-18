@@ -54,6 +54,7 @@ public final class RelayQueue {
         final String id;
         final String sender;
         final String body;
+        final String code;
         final String recipient;
         final int subscription;
         final long consent;
@@ -65,13 +66,14 @@ public final class RelayQueue {
         int parts;
         final List<Integer> done;
 
-        Job(String id, String sender, String body, String recipient,
+        Job(String id, String sender, String body, String code, String recipient,
             int subscription, long consent, int attempts, String state,
             String event, long created, long nextAttempt, int parts,
             List<Integer> done) {
             this.id = id;
             this.sender = sender;
             this.body = body;
+            this.code = code;
             this.recipient = recipient;
             this.subscription = subscription;
             this.consent = consent;
@@ -93,6 +95,7 @@ public final class RelayQueue {
                     .put("id", id)
                     .put("sender", sender)
                     .put("body", body)
+                    .put("code", code == null ? JSONObject.NULL : code)
                     .put("recipient", recipient)
                     .put("sub", subscription)
                     .put("consent", consent)
@@ -117,6 +120,7 @@ public final class RelayQueue {
                     object.optString("id", ""),
                     object.optString("sender", ""),
                     object.optString("body", ""),
+                    object.isNull("code") ? null : object.optString("code", null),
                     object.optString("recipient", ""),
                     object.optInt("sub", -1),
                     object.optLong("consent", 0L),
@@ -135,20 +139,20 @@ public final class RelayQueue {
 
     /** Writes the forward to disk, then tries to send it right away. */
     static void forward(Context context, RelayStore store, String sender, String body,
-                        ContactCard recipient, int subscription, long consent) {
+                        String code, ContactCard recipient, int subscription, long consent) {
         if (body.length() > 1600) {
             store.newOtpEvent(sender, recipient.phone,
-                    "Skipped: message exceeds the 1,600-character limit", 0);
+                    "Skipped: message exceeds the 1,600-character limit", 0, code);
             RelayNotifications.error(context,
                     "A long OTP message was not forwarded. See Live activity.");
             return;
         }
-        Job job = new Job(UUID.randomUUID().toString(), sender, body,
+        Job job = new Job(UUID.randomUUID().toString(), sender, body, code,
                 recipient.phone, subscription, consent, 0, PENDING, null,
                 System.currentTimeMillis(), 0L, 1, new ArrayList<>());
         if (!enqueue(context, job)) {
             store.newOtpEvent(sender, recipient.phone,
-                    "Skipped: forwarding queue is full", 0);
+                    "Skipped: forwarding queue is full", 0, code);
             RelayNotifications.error(context,
                     "The forwarding queue is full. See Live activity.");
             return;
@@ -174,7 +178,7 @@ public final class RelayQueue {
                 jobs.remove(i--);
                 changed = true;
                 store.newOtpEvent(job.sender, job.recipient,
-                        "Skipped: the carrier never confirmed this forward", 0);
+                        "Skipped: the carrier never confirmed this forward", 0, job.code);
             }
         }
         if (changed) {
@@ -208,7 +212,7 @@ public final class RelayQueue {
         if (recipient == null || !ContactCard.samePhone(recipient.phone, job.recipient)) {
             remove(context, job.id);
             store.newOtpEvent(job.sender, job.recipient,
-                    "Skipped: recipient changed before forwarding", 0);
+                    "Skipped: recipient changed before forwarding", 0, job.code);
             return;
         }
         int subscription = store.incomingSim() && job.subscription >= 0
@@ -225,7 +229,7 @@ public final class RelayQueue {
         String forwarded = "[Family Relay]\nFrom: " + job.sender + "\n" + job.body;
         ArrayList<String> parts = manager.divideMessage(forwarded);
         String eventId = store.newOtpEvent(job.sender, job.recipient,
-                "Sending: awaiting carrier result", parts.size());
+                "Sending: awaiting carrier result", parts.size(), job.code);
         ArrayList<PendingIntent> sent = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             Intent callback = new Intent(context, SendResultReceiver.class)

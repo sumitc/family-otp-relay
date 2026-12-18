@@ -31,8 +31,16 @@ picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 upgrade/default-lost warning (alpha19), live log and QR in shell (alpha20),
 dark theme (alpha21), Codes OTP hub (alpha22), accessibility and font scaling
 (alpha23), Hindi strings and language switch (alpha24), Play pack (alpha25).
-Dual-SIM send and carrier MMS are parked for hardware. All planned chunks are
-complete; the remaining work is Play submission and real-device verification.
+
+Open: **M3 has no shipped chunk** — M3.b photo picker/downscale, M3.c MMS
+send and M3.d share-to-message are still to build. M1.d dual-SIM send,
+M2.d carrier MMS receive, M3.a0 MMSC probe and M3.e picture-send pass are
+DEVICE chunks parked for real SIM hardware. Play submission (hosted policy,
+declaration, pre-launch report) remains external work. Do not treat the
+done list above as a complete 2.0: MMS compose is a Play blocker.
+
+M0/M0.5 (alpha1 foundation, alpha2 MMS receive spike) predate this ledger
+and are tracked in git history, not in the chunk list below.
 
 ## Context packs
 
@@ -382,14 +390,45 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: contacts come from Android's picker, so no `READ_CONTACTS`
   permission is needed; camera is declared for QR scanning only.
 
+**M7.a Single OTP workspace** — done (alpha26)
+- Files: new `OtpWorkspace` and `RelayContacts` helpers, `CodesActivity`,
+  `InboxActivity`, `MessageNotifications`, `RelaySetup`, `RelayStore`,
+  `RelayNotifications`, `SmsReceiver`, `RelayQueue`, `values`/`values-hi`
+  strings, UX suite, unit tests, `README`, plan and ledger. `MainActivity.java`
+  and its manifest entry were deleted.
+- Built: Codes is the only OTP and forwarding home. The tall card is a compact
+  status strip (off / on / paused) with a single 48dp setup or pause/turn-on
+  action; setup stays a one-step flow in `RelaySetup`. Each code row shows
+  "Forwarded to Anita", "Stayed on this phone" or "Forward was not sent" via
+  a backward-compatible `code` field on relay events; older events fall back
+  to sender + one-hour match. Recent activity is three lines at the bottom of
+  Codes. Registered contacts, "Use for forwarding", remove confirmation and
+  "Show contact names" moved into a `Forwarding settings` sheet. OTP and relay
+  notifications open Codes with `focus_newest`, which scrolls to the newest
+  code and makes Copy primary. Inbox overflow keeps only Codes and Language.
+- Verified: unit suite (new code-field and per-code lookup cases), 22 UX cases
+  (workspace surface replaces the old Live/People contracts), docs/mobile
+  checks and APK; emulator pass at alpha26 with SMS role retained at font
+  scale 1.0 and 1.3, in English and Hindi. Covered first run, setup sheet,
+  on, paused, notification tap, failure label and Hindi settings sheet. No
+  out-of-bounds nodes; locale and font scale were reset afterwards.
+  Screenshots: `63`–`71` in `dist/screenshots/`.
+- Learned: the 400-line rule paid for two helper extractions; the UX suite had
+  to be rewritten with the shell, not patched, or stale cases would guard a
+  deleted screen.
+
 ## Suggested next six sessions
 
-1. M5.a relay on the `SMS_DELIVER` path.
-2. M5.b relay setup flow.
-3. M5.c upgrade and default-lost warning.
-4. M5.d live log and QR in the new shell.
-5. M6.a dark theme.
-6. M6.c Indic strings.
+1. M3.b photo picker and downscale (next unblockable chunk).
+2. M3.c MMS send (fixture-level; real delivery waits on M3.a0).
+3. M3.d share-to-message.
+4. M1.d dual-SIM send — DEVICE.
+5. M2.d real carrier MMS receive — DEVICE.
+6. M3.e picture-send pass — DEVICE.
+
+Before closed testing, ship M3 and complete the Play submission steps in
+`play-release.md`. The Live/People shell is gone; Codes is the only relay
+surface, so new M3 work must not reintroduce a second OTP home.
 
 Device-only work stays parked together: dual-SIM send, real carrier MMS
 receive, MMSC probe and picture-send pass.

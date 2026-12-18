@@ -2,7 +2,7 @@
 
 Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** Version 2.0.0-alpha25 (code 46) is in progress and not published.
+**Status:** Version 2.0.0-alpha26 (code 47) is in progress and not published.
 Install 1.3.6 (code 21) for the relay-only build.
 
 ## Where this is going
@@ -80,7 +80,7 @@ Build caches and the signed APK remain local and untracked.
 <summary><strong>App facts from the artifacts</strong></summary>
 
 - Package `com.familyrelay.local`, archive was 1.2.1, min SDK 26, target 35.
-- Components: `MainActivity`, `ScanActivity`, `SmsReceiver`,
+- Components: `CodesActivity`, `ScanActivity`, `SmsReceiver`,
   `SendResultReceiver`, `ControlReceiver`.
 - Detection: offline regex, 4–8 digit codes, money messages excluded.
 - Gradle 8.11.1, AGP 8.7.2, Java 17, no Compose.
@@ -96,4 +96,4 @@ See the project brain skill for the full architecture and flows.
 - Docs and UI checks: `npm test`.
 - Unit tests: `./gradlew :app:testReleaseUnitTest`.
 - Last stable APK: `dist/Improm-1.3.6.apk`.
-- Version 2.0.0-alpha25 (code 46) is built locally, not shipped.
+- Version 2.0.0-alpha26 (code 47) is built locally, not shipped.

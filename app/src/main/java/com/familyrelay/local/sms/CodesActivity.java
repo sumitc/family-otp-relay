@@ -18,7 +18,6 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,9 +31,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.text.DateFormat;
+
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 
 /**
@@ -47,11 +45,27 @@ public final class CodesActivity extends Activity {
     private RelaySetup setup;
     private LinearLayout relayCard;
     private LinearLayout list;
+    private LinearLayout activityLog;
     private TextView status;
+    private ScrollView scroll;
+    private boolean focusNewest;
 
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(AppLocale.wrap(newBase));
+    }
+
+    /** Used by OTP notifications and the status notification. */
+    static Intent intent(Context context) {
+        return intent(context, false);
+    }
+
+    public static Intent intent(Context context, boolean newest) {
+        Intent open = new Intent(context, CodesActivity.class);
+        if (newest) {
+            open.putExtra("focus_newest", true);
+        }
+        return open;
     }
 
     @Override
@@ -62,8 +76,10 @@ public final class CodesActivity extends Activity {
         Diagnostics.markProcessStart();
         store = new RelayStore((Context) this);
         setup = new RelaySetup(this, store, this::renderRelay);
+        focusNewest = getIntent().getBooleanExtra("focus_newest", false);
         setContentView(build());
         renderRelay();
+        renderActivity();
         load();
         Diagnostics.record("codes ready in " + (SystemClock.uptimeMillis() - started) + "ms");
     }
@@ -125,7 +141,7 @@ public final class CodesActivity extends Activity {
         relayCard = card();
         root.addView(relayCard);
 
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         status = new TextView(this);
@@ -139,6 +155,9 @@ public final class CodesActivity extends Activity {
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         content.addView(list);
+        activityLog = new LinearLayout(this);
+        activityLog.setOrientation(LinearLayout.VERTICAL);
+        content.addView(activityLog);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -158,118 +177,81 @@ public final class CodesActivity extends Activity {
         return card;
     }
 
-    private TextView line(String text, int size, int color, boolean medium) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextSize(size);
-        view.setTextColor(color);
-        if (medium) {
-            view.setTypeface(Typeface.create("sans-serif-medium", 0));
-        }
-        return view;
-    }
 
-    private TextView action(String label, boolean primary, Runnable run) {
-        TextView view = line(label, 14, primary ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
-        view.setGravity(Gravity.CENTER);
-        view.setBackground(Tokens.rounded(this,
-                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 16));
-        view.setPadding(Tokens.dp(this, 14), Tokens.dp(this, 12),
-                Tokens.dp(this, 14), Tokens.dp(this, 12));
-        view.setMinimumHeight(Tokens.dp(this, 48));
-        view.setContentDescription(label);
-        view.setOnClickListener(v -> run.run());
-        return view;
-    }
-
-    private TextView glyph(String icon, String description, boolean primary, Runnable run) {
-        TextView view = line(icon, 20, primary ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
-        view.setGravity(Gravity.CENTER);
-        view.setBackground(Tokens.rounded(this,
-                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 12));
-        view.setMinimumWidth(Tokens.dp(this, 48));
-        view.setMinimumHeight(Tokens.dp(this, 48));
-        view.setContentDescription(description);
-        view.setOnClickListener(v -> run.run());
-        return view;
-    }
-
-    /** Rebuild the relay card from the current store state. */
+    /** Rebuild the compact status strip from the current store state. */
     private void renderRelay() {
         relayCard.removeAllViews();
         ContactCard recipient = store.recipient();
-        boolean ready = store.profile() != null && recipient != null;
-        relayCard.addView(line(getString(store.enabled()
-                ? R.string.forwarding_on : R.string.forwarding_paused),
-                13, Tokens.PRIMARY, true));
-        if (ready) {
-            boolean showName = store.showNames();
-            relayCard.addView(line(getString(R.string.to_recipient,
-                    showName ? recipient.name : recipient.phone), 17, Tokens.TEXT, true));
-            relayCard.addView(line(showName ? recipient.phone : getString(R.string.contact_name_hidden),
-                    12, Tokens.TEXT_SECONDARY, false));
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(action(getString(R.string.show_my_qr), false, setup::showQr),
-                    new LinearLayout.LayoutParams(0, -2, 1f));
-            if (store.enabled()) {
-                row.addView(glyph("\u23F8", getString(R.string.pause_forwarding), false, () -> {
-                    store.setEnabled(false);
-                    RelayNotifications.refresh((Context) this);
-                    renderRelay();
-                }), new LinearLayout.LayoutParams(Tokens.dp(this, 48), Tokens.dp(this, 48)));
-            } else {
-                row.addView(glyph("\u25B6", getString(R.string.turn_on_forwarding), true, setup::requestEnable),
-                        new LinearLayout.LayoutParams(Tokens.dp(this, 48), Tokens.dp(this, 48)));
-            }
-            relayCard.addView(row);
-        } else if (store.profile() == null) {
-            relayCard.addView(line(getString(R.string.next_create_your_qr), 16, Tokens.TEXT, true));
-            relayCard.addView(action(getString(R.string.create_my_qr), true, setup::createProfile));
-            relayCard.addView(action(getString(R.string.enter_number_instead), false, setup::editProfile));
-        } else {
-            relayCard.addView(line(getString(R.string.next_add_a_contact), 16, Tokens.TEXT, true));
-            relayCard.addView(action(getString(R.string.scan_contact_qr), true, setup::scanQr));
-            relayCard.addView(action(getString(R.string.pick_from_contacts), false, setup::pickContact));
-            relayCard.addView(action(getString(R.string.paste_qr_text), false, setup::pasteQr));
-        }
-        if (!store.contacts().isEmpty()) {
-            Switch names = new Switch(this);
-            names.setText(R.string.show_contact_names);
-            names.setTextColor(Tokens.TEXT);
-            names.setChecked(store.showNames());
-            names.setOnCheckedChangeListener((button, checked) -> {
-                store.setShowNames(checked);
+        String state;
+        String detail = null;
+        String action;
+        boolean primary;
+        View.OnClickListener click;
+        if (store.profile() == null || recipient == null) {
+            state = getString(R.string.forwarding_off);
+            boolean profile = store.profile() != null;
+            action = getString(profile ? R.string.add_a_contact : R.string.set_up_forwarding);
+            primary = true;
+            click = v -> {
+                if (profile) {
+                    setup.addContact();
+                } else {
+                    setup.createProfile();
+                    setup.editProfile();
+                }
+            };
+        } else if (store.enabled()) {
+            state = getString(R.string.forwarding_on);
+            detail = getString(R.string.to_recipient, store.showNames()
+                    ? recipient.name : recipient.phone);
+            action = "\u23F8  " + getString(R.string.pause_forwarding);
+            primary = false;
+            click = v -> {
+                store.setEnabled(false);
+                RelayNotifications.refresh((Context) this);
                 renderRelay();
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-            params.topMargin = Tokens.dp(this, 8);
-            relayCard.addView(names, params);
+            };
+        } else {
+            state = getString(R.string.forwarding_paused);
+            detail = getString(R.string.to_recipient, store.showNames()
+                    ? recipient.name : recipient.phone);
+            action = "\u25B6  " + getString(R.string.turn_on_forwarding_action);
+            primary = true;
+            click = v -> setup.requestEnable();
         }
+        relayCard.addView(OtpWorkspace.status(this, state, detail, action, primary, click));
+        renderActivity();
+        if (recipient != null && !store.contacts().isEmpty()) {
+            TextView manage = OtpWorkspace.text(this,
+                    getString(R.string.forwarding_settings), 13, Tokens.PRIMARY, true);
+            manage.setMinimumHeight(Tokens.dp(this, 48));
+            manage.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 8),
+                    Tokens.dp(this, 16), Tokens.dp(this, 8));
+            manage.setOnClickListener(v -> setup.manageContacts());
+            relayCard.addView(manage);
+        }
+    }
 
-        relayCard.addView(line(getString(R.string.otp_activity), 12, Tokens.TEXT_SECONDARY, true));
+    /** Short OTP activity section; codes stay read-only above it. */
+    private void renderActivity() {
+        activityLog.removeAllViews();
         JSONArray events = store.otpEvents();
         if (events.length() == 0) {
-            relayCard.addView(line(getString(R.string.all_quiet_for_now), 13, Tokens.TEXT_SECONDARY, false));
-        } else {
-            try {
-                int shown = Math.min(3, events.length());
-                for (int i = events.length() - 1, n = 0; i >= 0 && n < shown; i--, n++) {
-                    JSONObject event = events.getJSONObject(i);
-                    String status = event.getString("status");
-                    relayCard.addView(line(event.getString("source") + "  /  "
-                            + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                                    .format(new Date(event.getLong("time"))),
-                            11, Tokens.TEXT_SECONDARY, false));
-                    relayCard.addView(line(status, 13,
-                            status.startsWith("Failed")
-                                    ? (Tokens.dark ? 0xFFFF8A80 : 0xFFB3261E)
-                                    : Tokens.PRIMARY, true));
-                }
-            } catch (JSONException ignored) {
-                // Skip a malformed event; never show raw JSON in the UI.
+            return;
+        }
+        activityLog.addView(OtpWorkspace.text(this,
+                getString(R.string.otp_activity), 12, Tokens.TEXT_SECONDARY, true));
+        try {
+            int shown = Math.min(3, events.length());
+            for (int i = events.length() - 1, n = 0; i >= 0 && n < shown; i--, n++) {
+                JSONObject event = events.getJSONObject(i);
+                String line = event.optString("sender", "") + " \u00b7 "
+                        + OtpWorkspace.time(this, event.optLong("time", 0));
+                activityLog.addView(OtpWorkspace.text(this, line, 11,
+                        Tokens.TEXT_SECONDARY, false));
             }
+        } catch (JSONException ignored) {
+            // Skip a malformed event; never show raw JSON in the UI.
         }
     }
 
@@ -311,6 +293,11 @@ public final class CodesActivity extends Activity {
             return;
         }
         status.setVisibility(View.GONE);
+        boolean highlight = focusNewest;
+        focusNewest = false;
+        if (highlight) {
+            scroll.post(() -> scroll.scrollTo(0, 0));
+        }
         Calendar now = Calendar.getInstance();
         long today = startOfDay(now);
         now.add(Calendar.DAY_OF_YEAR, -1);
@@ -322,7 +309,7 @@ public final class CodesActivity extends Activity {
                 section = label;
                 list.addView(header(label));
             }
-            list.addView(row(code));
+            list.addView(row(code, highlight && list.getChildCount() == 0));
         }
     }
 
@@ -337,7 +324,7 @@ public final class CodesActivity extends Activity {
         return header;
     }
 
-    private View row(SmsRepository.Code code) {
+    private View row(SmsRepository.Code code, boolean primaryCopy) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -359,26 +346,25 @@ public final class CodesActivity extends Activity {
         from.setTextColor(Tokens.TEXT_SECONDARY);
         from.setPadding(0, Tokens.dp(this, 2), 0, 0);
         middle.addView(from);
+        OtpWorkspace.CodeState relay = OtpWorkspace.state(this, store,
+                code.code, code.address, code.date);
+        if (relay != null) {
+            TextView flag = OtpWorkspace.text(this, relay.label, 11,
+                    relay.failed ? (Tokens.dark ? 0xFFFF8A80 : 0xFFB3261E)
+                            : Tokens.SUCCESS, false);
+            flag.setPadding(0, Tokens.dp(this, 2), 0, 0);
+            middle.addView(flag);
+        }
         row.addView(middle, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView copy = new TextView(this);
-        copy.setText(R.string.copy);
-        copy.setTextSize(13);
-        copy.setTextColor(Tokens.PRIMARY);
-        copy.setTypeface(Typeface.create("sans-serif-medium", 0));
-        copy.setGravity(Gravity.CENTER);
-        copy.setBackground(Tokens.rounded(this, Tokens.PRIMARY_CONTAINER, 16));
-        copy.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 12),
-                Tokens.dp(this, 16), Tokens.dp(this, 12));
-        copy.setMinimumHeight(Tokens.dp(this, 48));
-        copy.setContentDescription(getString(R.string.copy_code_action, code.code));
-        copy.setOnClickListener(v -> copy(code.code));
-        row.addView(copy);
+        row.addView(OtpWorkspace.copyButton(this, code.code, primaryCopy,
+                v -> copy(code.code)));
 
         row.setContentDescription(getString(R.string.copy_row_description,
                 code.code, SmsRepository.title(code.address),
-                SmsRepository.fullTime(code.date)));
+                SmsRepository.fullTime(code.date))
+                + (relay == null ? "" : ", " + relay.label));
         Accessibility.hideChildren(row);
         return row;
     }

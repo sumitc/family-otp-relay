@@ -7,10 +7,10 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
+import android.widget.EditText;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.ContactsContract;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -43,6 +43,7 @@ public final class RelaySetup {
     private final Activity activity;
     private final RelayStore store;
     private final Runnable refresh;
+    private final RelayContacts contacts;
     private boolean pendingAutoEnable;
     private String cachedQrText;
     private Bitmap cachedQr;
@@ -51,6 +52,9 @@ public final class RelaySetup {
         this.activity = activity;
         this.store = store;
         this.refresh = refresh;
+        this.contacts = new RelayContacts(activity, store, refresh,
+                this::requestEnable, this::addContact, this::scanQr,
+                this::pickContact, this::pasteQr);
     }
 
     private String s(int id) {
@@ -86,6 +90,11 @@ public final class RelaySetup {
         } catch (IllegalArgumentException | IllegalStateException e) {
             showError(e.getMessage());
         }
+    }
+
+    /** One entry point for registering a contact via scan, picker or pasted QR. */
+    public void addContact() {
+        contacts.add();
     }
 
     public void scanQr() {
@@ -137,8 +146,8 @@ public final class RelaySetup {
     }
 
     public void pasteQr() {
-        LinearLayout layout = dialogLayout();
-        EditText value = input(s(R.string.paste_improm_qr), 131073);
+        LinearLayout layout = OtpWorkspace.dialogLayout(activity);
+        EditText value = OtpWorkspace.input(activity, s(R.string.paste_improm_qr), 131073);
         layout.addView(value);
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(R.string.register_from_qr).setView(layout)
@@ -242,7 +251,7 @@ public final class RelaySetup {
             showError(s(R.string.create_qr_first));
             return;
         }
-        LinearLayout layout = dialogLayout();
+        LinearLayout layout = OtpWorkspace.dialogLayout(activity);
         TextView label = new TextView(activity);
         label.setText(me.name + "\n" + me.phone);
         label.setTextSize(16);
@@ -270,9 +279,9 @@ public final class RelaySetup {
             showError(s(R.string.pause_forwarding_first));
             return;
         }
-        LinearLayout layout = dialogLayout();
-        EditText name = input(s(R.string.name_on_qr), 8193);
-        EditText phone = input(s(R.string.mobile_number), 3);
+        LinearLayout layout = OtpWorkspace.dialogLayout(activity);
+        EditText name = OtpWorkspace.input(activity, s(R.string.name_on_qr), 8193);
+        EditText phone = OtpWorkspace.input(activity, s(R.string.mobile_number), 3);
         ContactCard existing = store.profile();
         name.setText(existing != null ? existing.name : PhoneProfile.deviceName(activity));
         if (existing != null) {
@@ -328,26 +337,21 @@ public final class RelaySetup {
         }
     }
 
-    private LinearLayout dialogLayout() {
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(Tokens.dp(activity, 24), Tokens.dp(activity, 8),
-                Tokens.dp(activity, 24), Tokens.dp(activity, 8));
-        return layout;
-    }
-
-    private EditText input(String hint, int inputType) {
-        EditText field = new EditText(activity);
-        field.setHint(hint);
-        field.setTextSize(16);
-        field.setInputType(inputType);
-        field.setPadding(Tokens.dp(activity, 4), Tokens.dp(activity, 12),
-                Tokens.dp(activity, 4), Tokens.dp(activity, 12));
-        return field;
-    }
-
     private void showError(String message) {
         Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+    }
+
+    /** Registered contacts, selection and removal, moved out of the old shell. */
+    public void selectContact(ContactCard contact) {
+        contacts.select(contact);
+    }
+
+    public void removeContact(ContactCard contact) {
+        contacts.remove(contact);
+    }
+
+    public void manageContacts() {
+        contacts.manage();
     }
 
     /** @return true when the result was handled by the relay setup flow. */

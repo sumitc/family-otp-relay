@@ -420,12 +420,37 @@ public final class InboxActivity extends Activity {
         chips.addView(chip, params);
     }
 
+    private static final long INBOX_CACHE_TTL_MS = 120000L;
+    private static final List<Conversation> CACHE = new ArrayList<Conversation>();
+    private static long cacheAt;
+    private static boolean cacheArchived;
+
     private void load() {
+        load(false);
+    }
+
+    private void load(boolean force) {
         final String query = search == null ? "" : search.getText().toString().trim();
+        boolean queryMode = !query.isEmpty();
+        long now = System.currentTimeMillis();
+        if (!force && !queryMode && !CACHE.isEmpty() && cacheArchived == archivedMode
+                && now - cacheAt < INBOX_CACHE_TTL_MS) {
+            all.clear();
+            all.addAll(CACHE);
+            status.setVisibility(View.GONE);
+            applyFilter();
+            refreshSilently();
+            return;
+        }
         final int generation = ++loadGeneration;
         loading = true;
-        status.setVisibility(View.VISIBLE);
-        status.setText(R.string.loading_messages);
+        if (all.isEmpty()) {
+            status.setVisibility(View.VISIBLE);
+            status.setText(R.string.loading_messages);
+        } else {
+            // Keep cached rows visible; refresh in place.
+            status.setVisibility(View.GONE);
+        }
         new Thread(() -> {
             try {
                 List<Conversation> loaded;
@@ -445,6 +470,12 @@ public final class InboxActivity extends Activity {
                     loading = false;
                     all.clear();
                     all.addAll(loaded);
+                    if (!queryMode) {
+                        CACHE.clear();
+                        CACHE.addAll(loaded);
+                        cacheAt = System.currentTimeMillis();
+                        cacheArchived = archivedMode;
+                    }
                     applyFilter();
                 });
             } catch (RuntimeException e) {
@@ -569,7 +600,7 @@ public final class InboxActivity extends Activity {
                 return;
             }
             main.post(() -> {
-                load();
+                load(true);
                 int count = removed.size();
                 Toast.makeText(this, count == 0
                         ? getString(R.string.no_messages_removed)
@@ -591,7 +622,7 @@ public final class InboxActivity extends Activity {
         new Thread(() -> {
             Cleanup.restore(this, rows);
             main.post(() -> {
-                load();
+                load(true);
                 Toast.makeText(this, R.string.messages_restored, Toast.LENGTH_SHORT).show();
             });
         }, "cleanup-undo").start();
@@ -638,7 +669,7 @@ public final class InboxActivity extends Activity {
                 return true;
             }
             if (getString(R.string.refresh).contentEquals(title)) {
-                load();
+                load(true);
                 return true;
             }
             if (getString(R.string.clean_up_old_promos).contentEquals(title)) {
@@ -736,7 +767,7 @@ public final class InboxActivity extends Activity {
     private void setArchivedMode(boolean archived) {
         archivedMode = archived;
         heading.setText(archived ? R.string.archived : R.string.messages);
-        load();
+        load(true);
     }
 
     private void showActions(Conversation conversation) {
@@ -778,7 +809,7 @@ public final class InboxActivity extends Activity {
         Toast.makeText(this, muted
                 ? R.string.conversation_muted_short : R.string.conversation_unmuted_short,
                 Toast.LENGTH_SHORT).show();
-        load();
+        load(true);
     }
 
     private void toggleArchive(Conversation conversation) {
@@ -796,7 +827,7 @@ public final class InboxActivity extends Activity {
                             ? R.string.conversation_archived : R.string.moved_to_inbox,
                             Toast.LENGTH_SHORT).show();
                 }
-                load();
+                load(true);
             });
         }, "thread-archive").start();
     }
@@ -813,11 +844,57 @@ public final class InboxActivity extends Activity {
                             Toast.makeText(this, R.string.conversation_not_deleted,
                                     Toast.LENGTH_LONG).show();
                         }
-                        load();
+                        load(true);
                     });
                 }, "thread-delete").start())
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    private void refreshSilently() {
+        final boolean mode = archivedMode;
+        final int generation = loadGeneration;
+        new Thread(() -> {
+            try {
+                List<Conversation> loaded = SmsRepository.conversations(this, 500, mode);
+                main.post(() -> {
+                    if (generation != loadGeneration || archivedMode != mode) {
+                        return;
+                    }
+                    if (search != null && !search.getText().toString().trim().isEmpty()) {
+                        return;
+                    }
+                    CACHE.clear();
+                    CACHE.addAll(loaded);
+                    cacheAt = System.currentTimeMillis();
+                    cacheArchived = mode;
+                    if (!sameConversationList(all, loaded)) {
+                        all.clear();
+                        all.addAll(loaded);
+                        applyFilter();
+                    }
+                });
+            } catch (RuntimeException ignored) {
+                // Cached rows stay on screen.
+            }
+        }, "inbox-refresh").start();
+    }
+
+    private static boolean sameConversationList(List<Conversation> a, List<Conversation> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            Conversation x = a.get(i);
+            Conversation y = b.get(i);
+            if (x.threadId != y.threadId || x.date != y.date || x.unread != y.unread
+                    || !String.valueOf(x.snippet).equals(String.valueOf(y.snippet))
+                    || !String.valueOf(x.address).equals(String.valueOf(y.address))
+                    || !String.valueOf(x.title).equals(String.valueOf(y.title))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private final class ConversationAdapter
@@ -915,6 +992,12 @@ public final class InboxActivity extends Activity {
                 unread.setTextSize(11);
                 unread.setTextColor(Tokens.ON_PRIMARY);
                 unread.setGravity(Gravity.CENTER);
+                unread.setSingleLine(true);
+                unread.setMaxLines(1);
+                unread.setIncludeFontPadding(false);
+                unread.setMinWidth(Tokens.dp(InboxActivity.this, 20));
+                unread.setPadding(Tokens.dp(InboxActivity.this, 6), 0,
+                        Tokens.dp(InboxActivity.this, 6), 0);
                 unread.setBackground(Tokens.rounded(InboxActivity.this,
                         Tokens.PRIMARY, 10));
                 LinearLayout.LayoutParams badge = new LinearLayout.LayoutParams(

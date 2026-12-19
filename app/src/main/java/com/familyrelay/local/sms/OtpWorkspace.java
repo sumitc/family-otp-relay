@@ -103,18 +103,22 @@ final class OtpWorkspace {
         params.setMargins(Tokens.dp(context, 16), Tokens.dp(context, 12),
                 Tokens.dp(context, 16), Tokens.dp(context, 8));
         strip.setLayoutParams(params);
-        strip.setPadding(Tokens.dp(context, 16), Tokens.dp(context, 12),
-                Tokens.dp(context, 16), Tokens.dp(context, 12));
-        strip.addView(text(context, state, 13, Tokens.PRIMARY, true));
+        strip.setPadding(Tokens.dp(context, 14), Tokens.dp(context, 10),
+                Tokens.dp(context, 14), Tokens.dp(context, 10));
+        TextView stateView = text(context, state, 12, Tokens.PRIMARY, true);
+        stateView.setMaxLines(1);
+        strip.addView(stateView);
         if (detail != null) {
-            strip.addView(text(context, detail, 16, Tokens.TEXT, true));
+            TextView detailView = text(context, detail, 14, Tokens.TEXT, true);
+            detailView.setMaxLines(2);
+            strip.addView(detailView);
         }
         TextView button = text(context, action, 14,
                 primary ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
         button.setGravity(Gravity.CENTER);
         button.setMinimumHeight(Tokens.dp(context, 48));
         button.setBackground(Tokens.rounded(context,
-                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 16));
+                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 14));
         button.setContentDescription(action);
         button.setOnClickListener(click);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(

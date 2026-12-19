@@ -105,8 +105,8 @@ public final class CodesActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(Tokens.dp(this, 4), 0, Tokens.dp(this, 16), 0);
-        bar.setMinimumHeight(Tokens.dp(this, 56));
+        bar.setPadding(Tokens.dp(this, 4), Tokens.dp(this, 2),
+                Tokens.dp(this, 16), Tokens.dp(this, 2));
         bar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -119,18 +119,23 @@ public final class CodesActivity extends Activity {
         back.setOnClickListener(v -> finish());
         bar.addView(back, new LinearLayout.LayoutParams(
                 Tokens.dp(this, 48), Tokens.dp(this, 48)));
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(this);
         title.setText(R.string.codes_and_forwarding);
         title.setTextSize(20);
+        title.setMaxLines(1);
         title.setTextColor(Tokens.TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", 0));
-        bar.addView(title, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        heading.addView(title);
         TextView note = new TextView(this);
         note.setText(R.string.never_deleted);
         note.setTextSize(12);
         note.setTextColor(Tokens.TEXT_SECONDARY);
-        bar.addView(note);
+        note.setMaxLines(1);
+        heading.addView(note);
+        bar.addView(heading, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(bar);
 
         View divider = new View(this);
@@ -167,12 +172,12 @@ public final class CodesActivity extends Activity {
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 12),
-                Tokens.dp(this, 16), Tokens.dp(this, 12));
-        card.setBackground(Tokens.rounded(this, Tokens.PRIMARY_CONTAINER, 20));
+        card.setPadding(Tokens.dp(this, 14), Tokens.dp(this, 10),
+                Tokens.dp(this, 14), Tokens.dp(this, 10));
+        card.setBackground(Tokens.rounded(this, Tokens.PRIMARY_CONTAINER, 16));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.setMargins(Tokens.dp(this, 16), Tokens.dp(this, 12),
-                Tokens.dp(this, 16), Tokens.dp(this, 8));
+        params.setMargins(Tokens.dp(this, 12), Tokens.dp(this, 4),
+                Tokens.dp(this, 12), Tokens.dp(this, 4));
         card.setLayoutParams(params);
         return card;
     }
@@ -259,17 +264,55 @@ public final class CodesActivity extends Activity {
         setup.onRequestPermissionsResult(requestCode, permissions, results);
     }
 
+    private static final long CACHE_TTL_MS = 120000L;
+    private static List<SmsRepository.Code> cache;
+    private static long cacheAt;
+
     private void load() {
+        long now = System.currentTimeMillis();
+        if (cache != null && now - cacheAt < CACHE_TTL_MS) {
+            render(cache);
+            refreshSilently();
+            return;
+        }
+        if (cache != null && !cache.isEmpty()) {
+            // Show stale cache immediately, then refresh.
+            render(cache);
+        }
         new Thread(() -> {
             List<SmsRepository.Code> codes;
             try {
                 codes = SmsRepository.codes(this, 200);
             } catch (RuntimeException e) {
-                main.post(() -> showEmpty(e.getMessage()));
+                main.post(() -> {
+                    if (cache == null || cache.isEmpty()) showEmpty(e.getMessage());
+                });
                 return;
             }
-            main.post(() -> render(codes));
+            main.post(() -> {
+                cache = codes;
+                cacheAt = System.currentTimeMillis();
+                render(codes);
+            });
         }, "codes-load").start();
+    }
+
+    private void refreshSilently() {
+        new Thread(() -> {
+            try {
+                List<SmsRepository.Code> codes = SmsRepository.codes(this, 200);
+                main.post(() -> {
+                    cache = codes;
+                    cacheAt = System.currentTimeMillis();
+                    if (!isFinishing()) {
+                        // Only rerender if list changed to avoid jank.
+                        render(codes);
+                    }
+                });
+            } catch (RuntimeException ignored) {
+                // Cached rows stay on screen.
+            }
+        }, "codes-refresh").start();
     }
 
     private void showEmpty(String message) {

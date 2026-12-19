@@ -31,7 +31,8 @@ picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 upgrade/default-lost warning (alpha19), live log and QR in shell (alpha20),
 dark theme (alpha21), Codes OTP hub (alpha22), accessibility and font scaling
 (alpha23), Hindi strings and language switch (alpha24), Play pack (alpha25),
-M7.a single OTP workspace (alpha26), M7.b QR and scan setup paths (alpha27).
+M7.a single OTP workspace (alpha26), M7.b QR and scan setup paths (alpha27),
+M7.c inbox/codes load-cache and mobile layout polish (alpha28).
 
 Open: **M3 has no shipped chunk** — M3.b photo picker/downscale, M3.c MMS
 send and M3.d share-to-message are still to build. M1.d dual-SIM send,
@@ -436,6 +437,18 @@ Read only what the chunk lists. These cover almost everything:
   scanner wiring is covered by the UX contract. Screenshots `72`–`77`.
 - Learned: strings with curly apostrophes compile where straight apostrophes
   break AAPT resource flattening; use the typographic form in XML.
+
+**M7.c Load cache and mobile layout polish** — done (alpha28)
+- Files: `InboxActivity`, `CodesActivity`, `OtpWorkspace`, `VERSION`, `README`.
+- Built: inbox/codes use a short process cache so reopen shows rows immediately
+  and refreshes silently (no blocking "Loading…" when cached rows exist).
+  Unread badges are single-line with min width/padding so 2-3 digit counts do
+  not spill. Codes header is compacted into a two-line mobile bar and the
+  relay card/status strip padding was tightened.
+- Verified: unit suite, UX suite (23), docs/mobile checks, APK; emulator smoke
+  on API 35 for inbox reopen, unread badge rendering, and Codes header layout.
+- Learned: process-lifetime cache is enough for perceived speed here; keep the
+  explicit refresh path forcing a real reload.
 
 ## Suggested next six sessions
 

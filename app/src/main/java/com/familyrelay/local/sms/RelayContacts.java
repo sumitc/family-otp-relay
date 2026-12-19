@@ -22,10 +22,11 @@ final class RelayContacts {
     private final Runnable scan;
     private final Runnable pick;
     private final Runnable paste;
+    private final Runnable showQr;
 
     RelayContacts(Activity activity, RelayStore store, Runnable refresh,
                   Runnable enable, Runnable add, Runnable scan,
-                  Runnable pick, Runnable paste) {
+                  Runnable pick, Runnable paste, Runnable showQr) {
         this.activity = activity;
         this.store = store;
         this.refresh = refresh;
@@ -34,6 +35,7 @@ final class RelayContacts {
         this.scan = scan;
         this.pick = pick;
         this.paste = paste;
+        this.showQr = showQr;
     }
 
     private String s(int id) {
@@ -100,6 +102,7 @@ final class RelayContacts {
             refresh.run();
         });
         layout.addView(names);
+        layout.addView(action(R.string.show_my_qr, v -> showQr.run()));
         layout.addView(action(R.string.add_a_contact, v -> add.run()));
         for (ContactCard contact : store.contacts()) {
             boolean selected = contact.phone.equals(store.selectedPhone());

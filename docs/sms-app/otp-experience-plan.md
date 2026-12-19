@@ -1,6 +1,7 @@
 # Seamless OTP experience — proposal
 
-**Status: shipped in 2.0.0-alpha26 (code 47).**
+**Status: shipped in 2.0.0-alpha26 (code 47); QR/scan setup paths added in
+2.0.0-alpha27 (code 48).**
 
 Files: this plan plus `dist/mocks/otp-experience.html` (open in a browser).
 Once agreed, fold both into the implementation chunk or drop the mocks.
@@ -94,3 +95,18 @@ strings, `scripts/ux-check.py`, docs and ledger.
 
 M3 MMS compose, dual-SIM send, carrier MMS passes, Play submission,
 Marathi, and any change to the no-INTERNET or no-auto-delete rules.
+
+## Alpha27 follow-up: QR setup paths restored
+
+M7.a collapsed setup into one primary action; user testing showed both sides
+of the exchange must be visible in Codes. The first-run strip now offers:
+
+- **Scan contact QR** — camera scanner (`ScanActivity`) for the other phone's
+  QR, so this phone can forward codes to them.
+- **Show my QR** — generates/displays this phone's QR for the person who
+  wants to receive codes, creating the local profile if needed (with a
+  manual-details fallback when no SIM number/permission is available).
+- **More ways to add a contact** — picker/paste/scan sheet.
+
+`RelayQr` holds QR rendering and profile editing; `RelaySetup` owns the scan,
+permission and profile flow. UX suite grew to 23 cases for these contracts.

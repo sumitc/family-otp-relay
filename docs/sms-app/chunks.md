@@ -30,7 +30,8 @@ picture notification (alpha12), Codes screen (alpha13), opt-in cleanup
 (alpha16), durable relay queue (alpha17), relay setup flow (alpha18),
 upgrade/default-lost warning (alpha19), live log and QR in shell (alpha20),
 dark theme (alpha21), Codes OTP hub (alpha22), accessibility and font scaling
-(alpha23), Hindi strings and language switch (alpha24), Play pack (alpha25).
+(alpha23), Hindi strings and language switch (alpha24), Play pack (alpha25),
+M7.a single OTP workspace (alpha26), M7.b QR and scan setup paths (alpha27).
 
 Open: **M3 has no shipped chunk** — M3.b photo picker/downscale, M3.c MMS
 send and M3.d share-to-message are still to build. M1.d dual-SIM send,
@@ -416,6 +417,25 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: the 400-line rule paid for two helper extractions; the UX suite had
   to be rewritten with the shell, not patched, or stale cases would guard a
   deleted screen.
+
+**M7.b Explicit QR and scan setup paths** — done (alpha27)
+- Files: `CodesActivity`, `RelaySetup`, `RelayContacts`, new `RelayQr`,
+  `values`/`values-hi` strings, UX suite, `VERSION`, `README`, plan, ledger.
+- Built: Codes first run now puts **Scan contact QR** (camera) in the status
+  strip with **Show my QR** (receive-side QR) and **More ways to add a
+  contact** as secondary actions. "Show my QR" creates the local profile when
+  absent; if phone-number permission is denied or no SIM number is available,
+  the QR details dialog collects it manually. The QR dialog and edit flow were
+  extracted to `RelayQr` to keep `RelaySetup` under 400 lines. Forwarding
+  settings also offers "Show my QR".
+- Verified: unit suite, 23 UX cases (new QR/scan contracts), docs/mobile
+  checks and APK; emulator pass on API 35 with SMS role retained. Covered
+  first-run setup strip, show-my-QR profile creation, permission-denied
+  fallback to manual QR details, forwarding setup and both locales at font
+  scale 1.0 and 1.3. Real camera decode needs a device with a scannable QR;
+  scanner wiring is covered by the UX contract. Screenshots `72`–`77`.
+- Learned: strings with curly apostrophes compile where straight apostrophes
+  break AAPT resource flattening; use the typographic form in XML.
 
 ## Suggested next six sessions
 

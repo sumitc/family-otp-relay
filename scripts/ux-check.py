@@ -74,12 +74,32 @@ def builders(src):
 
 def input_dialogs():
     out = []
-    for name in ('editProfile', 'pasteQr'):
-        body = method(SETUP, name)
+    qr = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelayQr.java').read_text()
+    sources = [
+        ('editProfile', qr, 'edit'),
+        ('pasteQr', SETUP, 'pasteQr'),
+    ]
+    for label, src, name in sources:
+        # pick the overload that actually contains the dialog
+        bodies = []
+        for match in re.finditer(
+            r'\b(?:(?:private|protected|public|static)\s+)*(?:void|[A-Z]\w*)\s+' +
+            re.escape(name) + r'\s*\([^)]*\)\s*\{', src):
+            start = match.end() - 1
+            depth = 0
+            for i in range(start, len(src)):
+                if src[i] == '{': depth += 1
+                elif src[i] == '}':
+                    depth -= 1
+                    if depth == 0:
+                        bodies.append(src[start:i + 1]); break
+        body = next((b for b in bodies if 'new AlertDialog.Builder' in b), None)
+        if body is None:
+            raise AssertionError(f'{name}: no AlertDialog with a custom view')
         chains = [chain for chain in builders(body) if '.setView(' in chain]
         if not chains:
             raise AssertionError(f'{name}: no AlertDialog with a custom view')
-        out.append((name, body, chains[0]))
+        out.append((label, body, chains[0]))
     return out
 
 
@@ -107,18 +127,36 @@ def workspace_status_strip():
     errors = []
     body = method(CODES, 'renderRelay')
     for key in ('forwarding_off', 'forwarding_on', 'forwarding_paused',
-                'set_up_forwarding', 'add_a_contact',
+                'scan_contact_qr', 'show_my_qr',
                 'turn_on_forwarding_action', 'pause_forwarding'):
         if f'R.string.{key}' not in body:
             errors.append(f'status strip lost state/action {key}')
     if 'OtpWorkspace.status(' not in body:
         errors.append('relay card was not replaced by the compact status strip')
-    for stale in ('scan_contact_qr', 'pick_from_contacts', 'paste_qr_text'):
-        if f'R.string.{stale}' in body:
-            errors.append(f'full setup stack returned to Codes: {stale}')
     helper = method(WORKSPACE, 'status')
     if 'setMinimumHeight(Tokens.dp(context, 48))' not in helper:
         errors.append('status action is smaller than 48dp')
+    return errors
+
+
+@case('workspace.qr_and_scan')
+def workspace_qr_and_scan():
+    errors = []
+    body = method(CODES, 'renderRelay')
+    for token in ('setup.scanQr()', 'setup.showOrCreateQr()',
+                  'R.string.scan_contact_qr', 'R.string.show_my_qr',
+                  'R.string.more_add_options'):
+        if token not in body:
+            errors.append(f'Codes lost QR/scan path: {token}')
+    if 'ScanActivity.class' not in SETUP:
+        errors.append('scanQr no longer opens the scanner')
+    qr = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelayQr.java').read_text()
+    if 'image(activity, me)' not in qr:
+        errors.append('QR dialog no longer renders the QR image')
+    if 'R.string.qr_content_description' not in qr:
+        errors.append('QR image lost its content description')
+    if 'requestPermissions' not in SETUP:
+        errors.append('profile creation lost phone-number permission request')
     return errors
 
 
@@ -129,8 +167,12 @@ def workspace_setup_and_contacts():
                  'removeContact'):
         method(SETUP, name)
     body = method(CODES, 'renderRelay')
-    if 'setup.addContact()' not in body:
-        errors.append('Codes has no path to register the first contact')
+    if 'setup.scanQr()' not in body:
+        errors.append('Codes has no direct scan-QR path')
+    if 'setup.showOrCreateQr()' not in body:
+        errors.append('Codes has no direct show-my-QR path')
+    if 'setup.editProfile()' not in SETUP and 'RelayQr.edit(' not in SETUP:
+        errors.append('QR setup lost edit-profile path')
     if 'setup.manageContacts()' not in body:
         errors.append('Codes has no path to registered contacts')
     if 'setup.requestEnable()' not in body:
@@ -143,7 +185,7 @@ def workspace_setup_and_contacts():
     if 'setChecked(store.showNames())' not in contacts:
         errors.append('name toggle does not reflect the saved setting')
     for name in ('createProfile', 'editProfile', 'scanQr', 'pickContact',
-                 'pasteQr', 'requestEnable', 'showQr'):
+                 'pasteQr', 'requestEnable', 'showQr', 'showOrCreateQr'):
         method(SETUP, name)
     consent = method(SETUP, 'confirmContact')
     for token in ('authorize_and_forward', 'addContact(contact)',
@@ -311,7 +353,7 @@ def a11y_descriptions():
     errors = []
     for token in ('R.string.turn_on_notifications',
                   'R.string.qr_content_description'):
-        if token not in INBOX + SETUP:
+        if token not in INBOX + SETUP + (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelayQr.java').read_text():
             errors.append(f'missing accessible label {token}')
     if 'setContentDescription(action)' not in WORKSPACE:
         errors.append('status action has no accessible label')

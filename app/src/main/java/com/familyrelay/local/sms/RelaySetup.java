@@ -45,6 +45,7 @@ public final class RelaySetup {
     private final Runnable refresh;
     private final RelayContacts contacts;
     private boolean pendingAutoEnable;
+    private boolean pendingShowQr;
     private String cachedQrText;
     private Bitmap cachedQr;
 
@@ -54,7 +55,7 @@ public final class RelaySetup {
         this.refresh = refresh;
         this.contacts = new RelayContacts(activity, store, refresh,
                 this::requestEnable, this::addContact, this::scanQr,
-                this::pickContact, this::pasteQr);
+                this::pickContact, this::pasteQr, this::showOrCreateQr);
     }
 
     private String s(int id) {
@@ -78,6 +79,41 @@ public final class RelaySetup {
         } else {
             detectProfile();
             refresh.run();
+            if (store.profile() == null) {
+                editProfile();
+            }
+        }
+    }
+
+    /** Create the local profile if needed, then show its QR for receiving. */
+    public void showOrCreateQr() {
+        if (store.profile() != null) {
+            showQr();
+            return;
+        }
+        pendingShowQr = true;
+        if (activity.checkSelfPermission("android.permission.READ_PHONE_NUMBERS") != 0) {
+            UiProtection.show(new AlertDialog.Builder(activity)
+                    .setTitle(R.string.create_my_qr_question)
+                    .setMessage(R.string.uses_sms_sim)
+                    .setNegativeButton(R.string.cancel, (d, w) -> {
+                        pendingShowQr = false;
+                        editProfile();
+                    })
+                    .setPositiveButton(R.string.continue_action, (dialog, which) ->
+                            activity.requestPermissions(
+                                    new String[]{"android.permission.READ_PHONE_NUMBERS"}, 40))
+                    .create());
+            return;
+        }
+        detectProfile();
+        refresh.run();
+        if (store.profile() != null) {
+            pendingShowQr = false;
+            showQr();
+        } else {
+            // No SIM number available; let the user enter details manually.
+            editProfile();
         }
     }
 
@@ -94,13 +130,22 @@ public final class RelaySetup {
 
     /** One entry point for registering a contact via scan, picker or pasted QR. */
     public void addContact() {
+        if (store.profile() == null) {
+            createProfile();
+            if (store.profile() == null) {
+                return;
+            }
+        }
         contacts.add();
     }
 
     public void scanQr() {
         if (store.profile() == null) {
-            showError(s(R.string.create_qr_first));
-            return;
+            pendingShowQr = false;
+            createProfile();
+            if (store.profile() == null) {
+                return;
+            }
         }
         activity.startActivityForResult(new Intent(activity, ScanActivity.class), 20);
     }
@@ -245,96 +290,17 @@ public final class RelaySetup {
         refresh.run();
     }
 
-    public void showQr() {
-        ContactCard me = store.profile();
-        if (me == null) {
-            showError(s(R.string.create_qr_first));
-            return;
-        }
-        LinearLayout layout = OtpWorkspace.dialogLayout(activity);
-        TextView label = new TextView(activity);
-        label.setText(me.name + "\n" + me.phone);
-        label.setTextSize(16);
-        label.setTextColor(Tokens.TEXT);
-        label.setTypeface(Typeface.create("sans-serif-medium", 0));
-        layout.addView(label);
-        layout.addView(qrImage(me), new LinearLayout.LayoutParams(-1, Tokens.dp(activity, 260)));
-        TextView edit = new TextView(activity);
-        edit.setText(R.string.edit_details);
-        edit.setTextSize(14);
-        edit.setTextColor(Tokens.PRIMARY);
-        edit.setPadding(Tokens.dp(activity, 8), Tokens.dp(activity, 12),
-                Tokens.dp(activity, 8), Tokens.dp(activity, 12));
-        edit.setMinimumHeight(Tokens.dp(activity, 48));
-        edit.setContentDescription(s(R.string.edit_qr_details));
-        edit.setOnClickListener(v -> editProfile());
-        layout.addView(edit);
-        UiProtection.show(new AlertDialog.Builder(activity)
-                .setTitle(R.string.my_contact_qr).setView(layout)
-                .setPositiveButton(R.string.done, null).create());
-    }
+    public void showQr() { RelayQr.show(activity, store, this::editProfile); }
 
     public void editProfile() {
-        if (store.enabled()) {
-            showError(s(R.string.pause_forwarding_first));
-            return;
-        }
-        LinearLayout layout = OtpWorkspace.dialogLayout(activity);
-        EditText name = OtpWorkspace.input(activity, s(R.string.name_on_qr), 8193);
-        EditText phone = OtpWorkspace.input(activity, s(R.string.mobile_number), 3);
-        ContactCard existing = store.profile();
-        name.setText(existing != null ? existing.name : PhoneProfile.deviceName(activity));
-        if (existing != null) {
-            phone.setText(existing.phone);
-        }
-        layout.addView(name);
-        layout.addView(phone);
-        AlertDialog edit = new AlertDialog.Builder(activity)
-                .setTitle(R.string.qr_details).setView(layout)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.save_qr, null).create();
-        edit.setOnShowListener(ignored -> edit.getButton(-1).setOnClickListener(v -> {
-            try {
-                String label = name.getText().toString().trim();
-                store.saveProfile(new ContactCard(
-                        label.isEmpty() ? PhoneProfile.deviceName(activity) : label,
-                        phone.getText().toString()));
-                edit.dismiss();
-                refresh.run();
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                phone.setError(e.getMessage());
+        if (store.enabled()) { showError(s(R.string.pause_forwarding_first)); return; }
+        RelayQr.edit(activity, store, () -> {
+            refresh.run();
+            if (pendingShowQr && store.profile() != null) {
+                pendingShowQr = false;
+                showQr();
             }
-        }));
-        UiProtection.show(edit);
-    }
-
-    private ImageView qrImage(ContactCard me) {
-        try {
-            String encoded = me.toQr();
-            if (!encoded.equals(cachedQrText)) {
-                HashMap<EncodeHintType, Object> hints = new HashMap<>();
-                hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-                hints.put(EncodeHintType.MARGIN, 2);
-                BitMatrix matrix = new QRCodeWriter().encode(
-                        encoded, BarcodeFormat.QR_CODE, 600, 600, hints);
-                int[] pixels = new int[360000];
-                for (int y = 0; y < 600; y++) {
-                    for (int x = 0; x < 600; x++) {
-                        pixels[y * 600 + x] = matrix.get(x, y) ? 0xFF000000 : 0xFFFFFFFF;
-                    }
-                }
-                cachedQr = Bitmap.createBitmap(pixels, 600, 600, Bitmap.Config.ARGB_8888);
-                cachedQrText = encoded;
-            }
-            ImageView image = new ImageView(activity);
-            image.setImageBitmap(cachedQr);
-            image.setContentDescription(s(R.string.qr_content_description));
-            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            image.setAdjustViewBounds(true);
-            return image;
-        } catch (WriterException e) {
-            throw new IllegalStateException(s(R.string.qr_generation_failed), e);
-        }
+        }, () -> { pendingShowQr = false; });
     }
 
     private void showError(String message) {
@@ -342,17 +308,10 @@ public final class RelaySetup {
     }
 
     /** Registered contacts, selection and removal, moved out of the old shell. */
-    public void selectContact(ContactCard contact) {
-        contacts.select(contact);
-    }
+    public void selectContact(ContactCard contact) { contacts.select(contact); }
+    public void removeContact(ContactCard contact) { contacts.remove(contact); }
 
-    public void removeContact(ContactCard contact) {
-        contacts.remove(contact);
-    }
-
-    public void manageContacts() {
-        contacts.manage();
-    }
+    public void manageContacts() { contacts.manage(); }
 
     /** @return true when the result was handled by the relay setup flow. */
     public boolean onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -377,6 +336,14 @@ public final class RelaySetup {
         if (requestCode == 40) {
             detectProfile();
             refresh.run();
+            if (pendingShowQr) {
+                pendingShowQr = false;
+                if (store.profile() != null) {
+                    showQr();
+                } else {
+                    editProfile();
+                }
+            }
             return true;
         }
         if (requestCode == 10) {

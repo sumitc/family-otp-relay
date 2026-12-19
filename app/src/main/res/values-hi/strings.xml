@@ -43,6 +43,7 @@
     <string name="language">भाषा: %1$s</string>
     <string name="improm_relay">Improm रिले</string>
     <string name="show_my_qr">मेरा QR दिखाएँ</string>
+    <string name="show_my_qr_receive">कोड पाने के लिए मेरा QR दिखाएँ</string>
     <string name="could_not_open_sms_picker">SMS चयनकर्ता नहीं खुल सका</string>
     <string name="open_sms_picker_message">Android सेटिंग खोलें, फिर डिफ़ॉल्ट ऐप, फिर SMS ऐप चुनें।</string>
     <string name="open_settings">सेटिंग खोलें</string>
@@ -197,4 +198,7 @@
     <string name="forwarding_settings">फ़ॉरवर्डिंग सेटिंग</string>
     <string name="turn_on_forwarding_action">चालू करें</string>
     <string name="forwarding_off">फ़ॉरवर्डिंग बंद</string>
+    <string name="setup_receive_hint">अपना QR दिखाएँ ताकि दूसरा फ़ोन आपको कोड भेज सके।</string>
+    <string name="setup_scan_hint">उस व्यक्ति का QR स्कैन करें ताकि यह फ़ोन उन्हें कोड भेज सके।</string>
+    <string name="more_add_options">संपर्क जोड़ने के और तरीके</string>
 </resources>

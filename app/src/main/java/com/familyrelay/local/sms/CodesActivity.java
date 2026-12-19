@@ -182,54 +182,46 @@ public final class CodesActivity extends Activity {
     private void renderRelay() {
         relayCard.removeAllViews();
         ContactCard recipient = store.recipient();
-        String state;
-        String detail = null;
-        String action;
-        boolean primary;
-        View.OnClickListener click;
         if (store.profile() == null || recipient == null) {
-            state = getString(R.string.forwarding_off);
-            boolean profile = store.profile() != null;
-            action = getString(profile ? R.string.add_a_contact : R.string.set_up_forwarding);
-            primary = true;
-            click = v -> {
-                if (profile) {
-                    setup.addContact();
-                } else {
-                    setup.createProfile();
-                    setup.editProfile();
-                }
-            };
+            relayCard.addView(OtpWorkspace.status(this,
+                    getString(R.string.forwarding_off),
+                    getString(R.string.setup_scan_hint),
+                    getString(R.string.scan_contact_qr), true,
+                    v -> setup.scanQr()));
+            addSecondaryAction(R.string.show_my_qr, v -> setup.showOrCreateQr());
+            addSecondaryAction(R.string.more_add_options, v -> setup.addContact());
         } else if (store.enabled()) {
-            state = getString(R.string.forwarding_on);
-            detail = getString(R.string.to_recipient, store.showNames()
-                    ? recipient.name : recipient.phone);
-            action = "\u23F8  " + getString(R.string.pause_forwarding);
-            primary = false;
-            click = v -> {
-                store.setEnabled(false);
-                RelayNotifications.refresh((Context) this);
-                renderRelay();
-            };
+            relayCard.addView(OtpWorkspace.status(this,
+                    getString(R.string.forwarding_on),
+                    getString(R.string.to_recipient, store.showNames()
+                            ? recipient.name : recipient.phone),
+                    "\u23F8  " + getString(R.string.pause_forwarding), false,
+                    v -> {
+                        store.setEnabled(false);
+                        RelayNotifications.refresh((Context) this);
+                        renderRelay();
+                    }));
+            addSecondaryAction(R.string.forwarding_settings, v -> setup.manageContacts());
         } else {
-            state = getString(R.string.forwarding_paused);
-            detail = getString(R.string.to_recipient, store.showNames()
-                    ? recipient.name : recipient.phone);
-            action = "\u25B6  " + getString(R.string.turn_on_forwarding_action);
-            primary = true;
-            click = v -> setup.requestEnable();
+            relayCard.addView(OtpWorkspace.status(this,
+                    getString(R.string.forwarding_paused),
+                    getString(R.string.to_recipient, store.showNames()
+                            ? recipient.name : recipient.phone),
+                    "\u25B6  " + getString(R.string.turn_on_forwarding_action), true,
+                    v -> setup.requestEnable()));
+            addSecondaryAction(R.string.forwarding_settings, v -> setup.manageContacts());
         }
-        relayCard.addView(OtpWorkspace.status(this, state, detail, action, primary, click));
         renderActivity();
-        if (recipient != null && !store.contacts().isEmpty()) {
-            TextView manage = OtpWorkspace.text(this,
-                    getString(R.string.forwarding_settings), 13, Tokens.PRIMARY, true);
-            manage.setMinimumHeight(Tokens.dp(this, 48));
-            manage.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 8),
-                    Tokens.dp(this, 16), Tokens.dp(this, 8));
-            manage.setOnClickListener(v -> setup.manageContacts());
-            relayCard.addView(manage);
-        }
+    }
+
+    private void addSecondaryAction(int label, View.OnClickListener click) {
+        TextView action = OtpWorkspace.text(this, getString(label), 13, Tokens.PRIMARY, true);
+        action.setMinimumHeight(Tokens.dp(this, 48));
+        action.setGravity(Gravity.CENTER_VERTICAL);
+        action.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 8),
+                Tokens.dp(this, 16), Tokens.dp(this, 8));
+        action.setOnClickListener(click);
+        relayCard.addView(action);
     }
 
     /** Short OTP activity section; codes stay read-only above it. */

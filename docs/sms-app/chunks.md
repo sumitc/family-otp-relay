@@ -450,6 +450,22 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: process-lifetime cache is enough for perceived speed here; keep the
   explicit refresh path forcing a real reload.
 
+**M7.d MMS sender label and launcher identity** — done (alpha29)
+- Files: `PduParser`, `AddressText`, `MmsStore`, `MmsDownloader`,
+  `SmsRepository`, `ic_launcher`, `AndroidManifest`, tests, `VERSION`, `README`.
+- Built: an unknown MIB charset in an MMS address/subject now falls back to
+  UTF-8 text instead of being decoded as a bogus charset. Addresses that are
+  still not phone/contact-shaped are rejected before they reach conversation
+  titles, so a broken MMS header shows "Unknown" instead of a long strip of
+  gibberish. The launcher icon is now an SMS bubble with a small relay badge
+  at the top right, matching Improm as a messaging app with relay inside.
+- Verified: unit suite, UX suite (23), docs/mobile checks, APK; emulator pass
+  on API 35 installed the release and opened the inbox with the new launcher
+  icon. Bad-sender decoding is covered by unit tests; a carrier MMS still
+  needs a real SIM.
+- Learned: keep address sanitation in one helper; both the parsed address and
+  provider rows need it because platform MMS rows can predate our parser.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

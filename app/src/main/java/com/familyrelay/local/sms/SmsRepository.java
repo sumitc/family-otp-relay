@@ -763,16 +763,26 @@ public final class SmsRepository {
     }
 
     static String participantLabel(List<String> people) {
-        if (people == null || people.isEmpty()) {
+        if (people == null) {
             return null;
         }
-        if (people.size() == 1) {
-            return people.get(0);
+        List<String> clean = new ArrayList<>();
+        for (String person : people) {
+            String value = AddressText.clean(person);
+            if (value != null && !clean.contains(value)) {
+                clean.add(value);
+            }
         }
-        if (people.size() == 2) {
-            return people.get(0) + ", " + people.get(1);
+        if (clean.isEmpty()) {
+            return null;
         }
-        return people.get(0) + " + " + (people.size() - 1) + " others";
+        if (clean.size() == 1) {
+            return clean.get(0);
+        }
+        if (clean.size() == 2) {
+            return clean.get(0) + ", " + clean.get(1);
+        }
+        return clean.get(0) + " + " + (clean.size() - 1) + " others";
     }
 
     /** Marks a whole thread read; allowed only while Improm is the SMS app. */
@@ -882,10 +892,8 @@ public final class SmsRepository {
     }
 
     public static String title(String address) {
-        if (address == null || address.trim().isEmpty()) {
-            return "Unknown";
-        }
-        return address.trim();
+        String clean = AddressText.clean(address);
+        return clean == null ? "Unknown" : clean;
     }
 
     public static String initials(String address) {

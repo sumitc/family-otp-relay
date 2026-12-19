@@ -358,7 +358,7 @@ public final class MmsStore {
                     Telephony.Mms.Addr.TYPE + "=?",
                     new String[]{Integer.toString(PduHeaders.FROM)}, null);
             if (cursor != null && cursor.moveToFirst()) {
-                return cursor.getString(0);
+                return AddressText.clean(cursor.getString(0));
             }
         } catch (RuntimeException e) {
             return null;
@@ -424,8 +424,7 @@ public final class MmsStore {
         if (value == null) {
             return null;
         }
-        String text = value.getString();
-        return text == null || text.trim().isEmpty() ? null : text.trim();
+        return AddressText.clean(value.getString());
     }
 
     private static String first(EncodedStringValue[] values) {

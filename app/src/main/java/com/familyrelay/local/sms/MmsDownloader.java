@@ -245,7 +245,8 @@ final class MmsDownloader {
         long threadId = MmsStore.threadId(context, id);
         String address = MmsStore.fromAddress(context, id);
         if (address == null) {
-            address = pdu.getFrom() == null ? null : pdu.getFrom().getString();
+            address = AddressText.clean(pdu.getFrom() == null
+                    ? null : pdu.getFrom().getString());
         }
         if (threadId <= 0 || address == null) {
             return;

@@ -54,6 +54,17 @@ public class SmsRepositoryTest {
     }
 
     @Test
+    public void brokenMmsAddressDoesNotBecomeTheSenderLabel() {
+        assertEquals("Unknown", SmsRepository.title(
+                "䰀awan䘀砀礀䘀稀欀䘀䌀 debit card"));
+        assertEquals("+91 98765 43210", SmsRepository.title(
+                "\u0000+91 98765 43210\uFFFD"));
+        assertNull(SmsRepository.label(new java.util.LinkedHashMap<Long, String>() {{
+            put(1L, "䰀awan䘀砀礀䘀稀欀䘀䌀");
+        }}, "1"));
+    }
+
+    @Test
     public void unknownOrEmptyIdsFallBack() {
         assertNull(SmsRepository.label(people(), null));
         assertNull(SmsRepository.label(people(), ""));

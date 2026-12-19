@@ -1047,8 +1047,15 @@ public class PduParser {
         byte[] textString = parseWapString(pduDataStream, TYPE_TEXT_STRING);
 
         try {
-            if (0 != charset) {
-                returnValue = new EncodedStringValue(charset, textString);
+            // An encoded-string-value can be bare Text-string (no charset) or
+            // Value-length Char-set Text-string. A quoted Text-string whose
+            // first byte is >= 128 looks like a short length, but it is data,
+            // not a MIB enum. Some carriers/servers emit it; decoding those
+            // bytes as a charset turns an address into gibberish.
+            if (knownCharset(charset)) {
+                returnValue = charset == 0
+                        ? new EncodedStringValue(textString)
+                        : new EncodedStringValue(charset, textString);
             } else {
                 returnValue = new EncodedStringValue(textString);
             }
@@ -1057,6 +1064,17 @@ public class PduParser {
         }
 
         return returnValue;
+    }
+
+    private static boolean knownCharset(int charset) {
+        if (charset == 0) {
+            return true;
+        }
+        try {
+            return CharacterSets.getMimeName(charset) != null;
+        } catch (UnsupportedEncodingException e) {
+            return false;
+        }
     }
 
     /**

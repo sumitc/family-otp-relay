@@ -70,8 +70,11 @@ final class OtpWorkspace {
                 || event.optString("status", "").startsWith("Failed")
                 || event.optString("status", "").startsWith("Skipped");
         if (failed) {
-            return new CodeState(false, true,
-                    context.getString(R.string.forward_not_sent));
+            String status = event.optString("status", "");
+            if (status.isEmpty()) {
+                status = context.getString(R.string.forward_not_sent);
+            }
+            return new CodeState(false, true, status);
         }
         String recipient = event.optString("recipient", "");
         if (recipient.isEmpty()) {

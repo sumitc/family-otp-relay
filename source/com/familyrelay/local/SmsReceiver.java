@@ -58,9 +58,15 @@ extends BroadcastReceiver {
         if (context.checkSelfPermission("android.permission.RECEIVE_SMS") != 0) {
             return;
         }
-        if (!(!store.enabled() || SmsReceiver.hasSmsPermissions(context) && RelayNotifications.allowed(context))) {
+        String autoPauseReason = null;
+        if (store.enabled() && !SmsReceiver.hasSmsPermissions(context)) {
             store.setEnabled(false);
             RelayNotifications.refresh(context);
+            autoPauseReason = "Skipped: SMS send permission is missing";
+        } else if (store.enabled() && !RelayNotifications.allowed(context)) {
+            store.setEnabled(false);
+            RelayNotifications.refresh(context);
+            autoPauseReason = "Skipped: notifications are blocked";
         }
         if ((messages = Telephony.Sms.Intents.getMessagesFromIntent((Intent)intent)) == null || messages.length == 0) {
             return;
@@ -100,7 +106,8 @@ extends BroadcastReceiver {
         }
         long consent = store.consentVersion();
         if (!store.enabled()) {
-            store.newOtpEvent(sender, "", "Skipped: forwarding is paused", 0, code);
+            store.newOtpEvent(sender, "", autoPauseReason == null
+                    ? "Skipped: forwarding is paused" : autoPauseReason, 0, code);
             return;
         }
         RelayNotifications.refresh(context);

@@ -61,14 +61,14 @@ public class OtpWorkspaceTest {
     }
 
     @Test
-    public void skippedEventIsShownAsNotSent() {
+    public void skippedEventShowsTheActualReason() {
         store.newOtpEvent(SENDER, "", "Skipped: forwarding is paused", 0, "482915");
 
         OtpWorkspace.CodeState state = OtpWorkspace.state(app, store,
                 "482915", SENDER, now);
         assertFalse(state.relayed);
         assertTrue(state.failed);
-        assertEquals(app.getString(R.string.forward_not_sent), state.label);
+        assertEquals("Skipped: forwarding is paused", state.label);
     }
 
     @Test

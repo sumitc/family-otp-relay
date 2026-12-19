@@ -478,6 +478,14 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: a permissive "letters and digits" filter is not enough; opaque
   MMS IDs are alphanumeric too.
 
+**M7.f Relay reason visibility** — done (alpha31)
+- Files: `SmsReceiver`, `OtpWorkspace`, `OtpWorkspaceTest`, `VERSION`, `README`.
+- Built: when forwarding was auto-paused (notifications blocked or SMS send
+  permission missing), the next OTP now records the real reason instead of the
+  generic "forwarding is paused". Codes now shows the stored relay status text
+  for a failed/skipped code, so "Forward not sent" becomes actionable.
+- Verified: targeted OtpWorkspace unit test and full app checks before APK.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

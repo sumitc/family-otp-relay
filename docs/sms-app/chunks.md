@@ -466,6 +466,18 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: keep address sanitation in one helper; both the parsed address and
   provider rows need it because platform MMS rows can predate our parser.
 
+**M7.e Reject opaque MMS sender IDs** — done (alpha30)
+- Files: `AddressText`, `SmsRepositoryTest`, `VERSION`, `README`.
+- Built: the address filter now rejects long single tokens that mix letters
+  and digits (for example `mfyg63dmn5ptenc7g5pws3tt`) and long lowercase
+  identifier-like strings. Phone numbers, names and email addresses still
+  pass, so the sender label falls back to "Unknown" instead of showing a
+  carrier/group token as a person.
+- Verified: unit suite (including the reported token), UX suite (23),
+  docs/mobile checks, APK and an emulator install/inbox pass.
+- Learned: a permissive "letters and digits" filter is not enough; opaque
+  MMS IDs are alphanumeric too.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

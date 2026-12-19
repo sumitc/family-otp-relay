@@ -59,6 +59,10 @@ public class SmsRepositoryTest {
                 "䰀awan䘀砀礀䘀稀欀䘀䌀 debit card"));
         assertEquals("+91 98765 43210", SmsRepository.title(
                 "\u0000+91 98765 43210\uFFFD"));
+        assertEquals("Unknown", SmsRepository.title(
+                "mfyg63dmn5ptenc7g5pws3tt"));
+        assertEquals("Ravi Kumar", SmsRepository.title("Ravi Kumar"));
+        assertEquals("ravi@example.com", SmsRepository.title("ravi@example.com"));
         assertNull(SmsRepository.label(new java.util.LinkedHashMap<Long, String>() {{
             put(1L, "䰀awan䘀砀礀䘀稀欀䘀䌀");
         }}, "1"));

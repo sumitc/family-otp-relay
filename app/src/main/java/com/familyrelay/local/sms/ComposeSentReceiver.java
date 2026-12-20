@@ -6,7 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.provider.Telephony;
 
-/** Marks the optimistic sent row as failed when the radio rejects a part. */
+/** Marks the optimistic sent row as failed, with the carrier reason. */
 public final class ComposeSentReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -21,6 +21,7 @@ public final class ComposeSentReceiver extends BroadcastReceiver {
         if (rowId > 0) {
             SmsSender.mark(context, rowId, Telephony.Sms.MESSAGE_TYPE_FAILED);
             SmsSender.markStatus(context, rowId, Telephony.Sms.STATUS_FAILED);
+            SendFailures.record(context, rowId, getResultCode());
         }
         Diagnostics.record("carrier rejected a message part: " + getResultCode());
     }

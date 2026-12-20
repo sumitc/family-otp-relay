@@ -23,6 +23,9 @@ RELAY_NOTIFY = (ROOT / 'source/com/familyrelay/local/RelayNotifications.java').r
 STORE = (ROOT / 'source/com/familyrelay/local/RelayStore.java').read_text()
 RECEIVER = (ROOT / 'source/com/familyrelay/local/SmsReceiver.java').read_text()
 QUEUE = (ROOT / 'app/src/main/java/com/familyrelay/local/RelayQueue.java').read_text()
+DELIVERY = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/DeliveryTicks.java').read_text()
+SENT_RECEIVER = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ComposeSentReceiver.java').read_text()
+SEND_FAILURES = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/SendFailures.java').read_text()
 MANIFEST = (ROOT / 'app/src/main/AndroidManifest.xml').read_text()
 APPLOCALE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/AppLocale.java').read_text()
 STRINGS_EN = (ROOT / 'app/src/main/res/values/strings.xml').read_text()
@@ -136,6 +139,45 @@ def workspace_status_strip():
     helper = method(WORKSPACE, 'status')
     if 'setMinimumHeight(Tokens.dp(context, 48))' not in helper:
         errors.append('status action is smaller than 48dp')
+    return errors
+
+
+@case('workspace.compact_header')
+def workspace_compact_header():
+    errors = []
+    helper = method(WORKSPACE, 'status')
+    if 'row.setOrientation(LinearLayout.HORIZONTAL)' not in helper:
+        errors.append('relay state/detail stack is not one compact mobile row')
+    if 'detailView.setSingleLine(true)' not in helper:
+        errors.append('relay detail wraps and makes the Codes header sparse')
+    if 'secondaryRow = new LinearLayout(this)' not in method(CODES, 'renderRelay'):
+        errors.append('secondary actions are no longer grouped in a compact row')
+    if 'secondaryRow.addView(action' not in method(CODES, 'addSecondaryAction'):
+        errors.append('a secondary action escaped the compact row')
+    return errors
+
+
+@case('thread.delivery_ticks')
+def thread_delivery_ticks():
+    errors = []
+    if 'DeliveryTicks.stamp(ThreadActivity.this, message)' not in THREAD:
+        errors.append('thread no longer renders sent/delivered ticks')
+    if '\\u2713\\u2713' not in DELIVERY:
+        errors.append('delivered state lost its second tick')
+    if 'Tokens.SUCCESS' not in DELIVERY:
+        errors.append('delivered tick is not green')
+    if 'SendFailures.load' not in DELIVERY:
+        errors.append('failed send no longer shows the stored reason')
+    return errors
+
+
+@case('send.failure_reason')
+def send_failure_reason():
+    errors = []
+    if 'SendFailures.record(context, rowId, getResultCode())' not in SENT_RECEIVER:
+        errors.append('sent callback does not persist the carrier reason')
+    if 'RESULT_NO_DEFAULT_SMS_APP' not in SEND_FAILURES:
+        errors.append('missing-SIM send failure is not explained')
     return errors
 
 

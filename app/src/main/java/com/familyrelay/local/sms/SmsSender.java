@@ -61,6 +61,10 @@ public final class SmsSender {
         } catch (RuntimeException e) {
             if (rowId > 0) {
                 mark(context, rowId, Telephony.Sms.MESSAGE_TYPE_FAILED);
+                SendFailures.recordText(app, rowId,
+                        SendFailures.reason(app, noSmsSubscription()
+                                ? android.telephony.SmsManager.RESULT_NO_DEFAULT_SMS_APP
+                                : android.telephony.SmsManager.RESULT_ERROR_GENERIC_FAILURE));
             }
             Diagnostics.record("send failed: " + e.getClass().getSimpleName());
             throw new IllegalStateException(
@@ -104,6 +108,10 @@ public final class SmsSender {
         if (failed == addresses.size()) {
             if (rowId > 0) {
                 mark(context, rowId, Telephony.Sms.MESSAGE_TYPE_FAILED);
+                SendFailures.recordText(app, rowId,
+                        SendFailures.reason(app, noSmsSubscription()
+                                ? android.telephony.SmsManager.RESULT_NO_DEFAULT_SMS_APP
+                                : android.telephony.SmsManager.RESULT_ERROR_GENERIC_FAILURE));
             }
             throw new IllegalStateException(
                     "The message reached no recipient. Check your SIM and signal.");
@@ -111,6 +119,10 @@ public final class SmsSender {
         Diagnostics.record("group sent to " + (addresses.size() - failed)
                 + "/" + addresses.size());
         return failed;
+    }
+
+    private static boolean noSmsSubscription() {
+        return SubscriptionManager.getDefaultSmsSubscriptionId() < 0;
     }
 
     private static SmsManager manager(Context app) {

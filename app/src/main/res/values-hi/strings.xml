@@ -96,6 +96,15 @@
     <string name="not_sent_suffix"> \u00b7 नहीं भेजा गया</string>
     <string name="delivered_suffix"> \u00b7 पहुँच गया</string>
     <string name="sent_suffix"> \u00b7 भेजा गया</string>
+    <string name="send_error_no_sim">डिफ़ॉल्ट SMS सिम चुनी नहीं है</string>
+    <string name="send_error_radio_off">मोबाइल रेडियो बंद है</string>
+    <string name="send_error_no_service">मोबाइल सेवा नहीं है</string>
+    <string name="send_error_limit">संदेश सीमा पूरी हुई</string>
+    <string name="send_error_not_permitted">गंतव्य अनुमत नहीं है</string>
+    <string name="send_error_format">अमान्य संदेश प्रारूप</string>
+    <string name="send_error_rejected">ऑपरेटर ने संदेश अस्वीकार किया</string>
+    <string name="send_error_generic">भेजना विफल</string>
+    <string name="send_error_unknown">भेजना विफल (कोड %1$d)</string>
     <string name="sent_prefix">भेजा: %1$s</string>
     <string name="received_prefix">मिला: %1$s</string>
     <string name="copy_code">%1$s कॉपी करें</string>

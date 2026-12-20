@@ -486,6 +486,21 @@ Read only what the chunk lists. These cover almost everything:
   for a failed/skipped code, so "Forward not sent" becomes actionable.
 - Verified: targeted OtpWorkspace unit test and full app checks before APK.
 
+**M7.g Readable senders, compact Codes header and send status** — done (alpha32)
+- Files: `AddressText`, `SmsRepository`, `DeliveryTicks`, `SendFailures`,
+  `SmsSender`, send callbacks, `ThreadActivity`, `OtpWorkspace`, `CodesActivity`,
+  strings, UX and unit suites, `VERSION`, `README`.
+- Built: RBM agent IDs such as `licious_lcb9r7m6_agent@rbm.google.com` now
+  display as `Licious`; the stored provider address stays untouched. Codes
+  relay header is one compact state/detail row with inline secondary actions,
+  keeping every state and click path. Outgoing messages show one tick when sent
+  and two green ticks when delivered. Failed sends keep the carrier reason
+  (missing SMS SIM, radio off, no service, rejected) next to "Not sent".
+- Verified: unit suite, UX suite (new compact-header, tick and failure-reason
+  contracts), docs/mobile checks, APK and emulator pass.
+- Learned: prettify only at display time; `fromAddress` still needs the raw
+  provider address for replies and row lookups.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

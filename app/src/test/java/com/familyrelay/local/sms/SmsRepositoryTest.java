@@ -63,9 +63,24 @@ public class SmsRepositoryTest {
                 "mfyg63dmn5ptenc7g5pws3tt"));
         assertEquals("Ravi Kumar", SmsRepository.title("Ravi Kumar"));
         assertEquals("ravi@example.com", SmsRepository.title("ravi@example.com"));
+        assertEquals("Licious", SmsRepository.title(
+                "licious_lcb9r7m6_agent@rbm.google.com"));
+        assertEquals("Licious", SmsRepository.title(
+                "licious_lcb9r7m6_agent@rbm.goog"));
+        assertEquals("Food Express", SmsRepository.title(
+                "food_express_a1b2c3_agent@rbm.google.com"));
+        assertEquals("Unknown", SmsRepository.title(
+                "agent_a1b2c3@rbm.google.com"));
         assertNull(SmsRepository.label(new java.util.LinkedHashMap<Long, String>() {{
             put(1L, "䰀awan䘀砀礀䘀稀欀䘀䌀");
         }}, "1"));
+    }
+
+    @Test
+    public void rbmAddressIsPrettifiedOnlyForDisplay() {
+        String raw = "licious_lcb9r7m6_agent@rbm.google.com";
+        assertEquals(raw, AddressText.clean(raw));
+        assertEquals("Licious", AddressText.display(raw));
     }
 
     @Test

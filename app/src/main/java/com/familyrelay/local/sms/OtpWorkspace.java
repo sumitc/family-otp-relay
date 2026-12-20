@@ -95,38 +95,52 @@ final class OtpWorkspace {
         return phone;
     }
 
-    /** One compact status row and one primary/secondary action. */
+    /** Compact mobile status card: one state/detail row and one 48dp action. */
     static LinearLayout status(Context context, String state, String detail,
                                String action, boolean primary, View.OnClickListener click) {
         LinearLayout strip = new LinearLayout(context);
         strip.setOrientation(LinearLayout.VERTICAL);
-        strip.setBackground(Tokens.rounded(context, Tokens.PRIMARY_CONTAINER, 20));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                -1, -2);
-        params.setMargins(Tokens.dp(context, 16), Tokens.dp(context, 12),
-                Tokens.dp(context, 16), Tokens.dp(context, 8));
+        strip.setBackground(Tokens.rounded(context, Tokens.PRIMARY_CONTAINER, 16));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(Tokens.dp(context, 12), Tokens.dp(context, 6),
+                Tokens.dp(context, 12), Tokens.dp(context, 2));
         strip.setLayoutParams(params);
-        strip.setPadding(Tokens.dp(context, 14), Tokens.dp(context, 10),
-                Tokens.dp(context, 14), Tokens.dp(context, 10));
-        TextView stateView = text(context, state, 12, Tokens.PRIMARY, true);
+        strip.setPadding(Tokens.dp(context, 12), Tokens.dp(context, 8),
+                Tokens.dp(context, 12), Tokens.dp(context, 8));
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView stateView = text(context, state, 11, Tokens.PRIMARY, true);
         stateView.setMaxLines(1);
-        strip.addView(stateView);
+        stateView.setSingleLine(true);
+        stateView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        stateView.setBackground(Tokens.rounded(context, Tokens.SURFACE, 10));
+        stateView.setPadding(Tokens.dp(context, 8), Tokens.dp(context, 4),
+                Tokens.dp(context, 8), Tokens.dp(context, 4));
+        row.addView(stateView, new LinearLayout.LayoutParams(-2, -2));
         if (detail != null) {
-            TextView detailView = text(context, detail, 14, Tokens.TEXT, true);
-            detailView.setMaxLines(2);
-            strip.addView(detailView);
+            TextView detailView = text(context, detail, 13, Tokens.TEXT, true);
+            detailView.setMaxLines(1);
+            detailView.setSingleLine(true);
+            detailView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
+                    0, -2, 1f);
+            detailParams.leftMargin = Tokens.dp(context, 8);
+            row.addView(detailView, detailParams);
         }
-        TextView button = text(context, action, 14,
+        strip.addView(row);
+
+        TextView button = text(context, action, 13,
                 primary ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
         button.setGravity(Gravity.CENTER);
         button.setMinimumHeight(Tokens.dp(context, 48));
         button.setBackground(Tokens.rounded(context,
-                primary ? Tokens.PRIMARY : Tokens.PRIMARY_CONTAINER, 14));
+                primary ? Tokens.PRIMARY : Tokens.SURFACE, 12));
         button.setContentDescription(action);
         button.setOnClickListener(click);
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                -1, -2);
-        buttonParams.topMargin = Tokens.dp(context, 8);
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, -2);
+        buttonParams.topMargin = Tokens.dp(context, 6);
         strip.addView(button, buttonParams);
         return strip;
     }

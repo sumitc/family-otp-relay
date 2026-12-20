@@ -768,7 +768,7 @@ public final class SmsRepository {
         }
         List<String> clean = new ArrayList<>();
         for (String person : people) {
-            String value = AddressText.clean(person);
+            String value = AddressText.display(person);
             if (value != null && !clean.contains(value)) {
                 clean.add(value);
             }
@@ -892,7 +892,7 @@ public final class SmsRepository {
     }
 
     public static String title(String address) {
-        String clean = AddressText.clean(address);
+        String clean = AddressText.display(address);
         return clean == null ? "Unknown" : clean;
     }
 

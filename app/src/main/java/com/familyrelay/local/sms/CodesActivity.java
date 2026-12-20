@@ -44,6 +44,7 @@ public final class CodesActivity extends Activity {
     private RelayStore store;
     private RelaySetup setup;
     private LinearLayout relayCard;
+    private LinearLayout secondaryRow;
     private LinearLayout list;
     private LinearLayout activityLog;
     private TextView status;
@@ -186,6 +187,9 @@ public final class CodesActivity extends Activity {
     /** Rebuild the compact status strip from the current store state. */
     private void renderRelay() {
         relayCard.removeAllViews();
+        secondaryRow = new LinearLayout(this);
+        secondaryRow.setOrientation(LinearLayout.HORIZONTAL);
+        secondaryRow.setPadding(Tokens.dp(this, 4), 0, Tokens.dp(this, 4), 0);
         ContactCard recipient = store.recipient();
         if (store.profile() == null || recipient == null) {
             relayCard.addView(OtpWorkspace.status(this,
@@ -216,17 +220,31 @@ public final class CodesActivity extends Activity {
                     v -> setup.requestEnable()));
             addSecondaryAction(R.string.forwarding_settings, v -> setup.manageContacts());
         }
+        if (secondaryRow.getChildCount() > 0) {
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+            rowParams.topMargin = Tokens.dp(this, 2);
+            relayCard.addView(secondaryRow, rowParams);
+        }
         renderActivity();
     }
 
     private void addSecondaryAction(int label, View.OnClickListener click) {
         TextView action = OtpWorkspace.text(this, getString(label), 13, Tokens.PRIMARY, true);
         action.setMinimumHeight(Tokens.dp(this, 48));
-        action.setGravity(Gravity.CENTER_VERTICAL);
-        action.setPadding(Tokens.dp(this, 16), Tokens.dp(this, 8),
-                Tokens.dp(this, 16), Tokens.dp(this, 8));
+        action.setGravity(Gravity.CENTER);
+        action.setPadding(Tokens.dp(this, 8), Tokens.dp(this, 4),
+                Tokens.dp(this, 8), Tokens.dp(this, 4));
+        action.setBackground(Tokens.rounded(this, Tokens.SURFACE, 12));
         action.setOnClickListener(click);
-        relayCard.addView(action);
+        if (secondaryRow.getChildCount() > 0) {
+            View separator = new View(this);
+            separator.setBackgroundColor(Tokens.OUTLINE);
+            LinearLayout.LayoutParams separatorParams = new LinearLayout.LayoutParams(
+                    Tokens.dp(this, 1), Tokens.dp(this, 28));
+            separatorParams.gravity = android.view.Gravity.CENTER_VERTICAL;
+            secondaryRow.addView(separator, separatorParams);
+        }
+        secondaryRow.addView(action, new LinearLayout.LayoutParams(0, -2, 1f));
     }
 
     /** Short OTP activity section; codes stay read-only above it. */

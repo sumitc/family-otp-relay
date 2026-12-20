@@ -11,7 +11,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Telephony;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -461,16 +460,9 @@ public final class ThreadActivity extends Activity {
                 }
                 body.setVisibility(pictureOnly ? View.GONE : View.VISIBLE);
                 body.setText(message.body);
-                String stamp = SmsRepository.fullTime(message.date);
-                if (outgoing) {
-                    if (message.type == Telephony.Sms.MESSAGE_TYPE_FAILED) {
-                        stamp += getString(R.string.not_sent_suffix);
-                    } else if (message.status == Telephony.Sms.STATUS_COMPLETE) {
-                        stamp += getString(R.string.delivered_suffix);
-                    } else {
-                        stamp += getString(R.string.sent_suffix);
-                    }
-                }
+                CharSequence stamp = outgoing
+                        ? DeliveryTicks.stamp(ThreadActivity.this, message)
+                        : SmsRepository.fullTime(message.date);
                 time.setText(stamp);
                 time.setGravity(outgoing ? Gravity.END : Gravity.START);
                 line.setContentDescription((outgoing ? getString(R.string.sent_label)

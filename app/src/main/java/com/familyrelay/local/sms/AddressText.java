@@ -14,7 +14,10 @@ final class AddressText {
     private AddressText() {
     }
 
-    /** Returns a displayable address, or null when the value is not an address. */
+    /**
+     * Validated address for storage/addressing. Never prettify here: this value
+     * is also used to look up provider rows and to address a reply.
+     */
     static String clean(String raw) {
         if (raw == null) {
             return null;
@@ -36,6 +39,65 @@ final class AddressText {
             }
         }
         return text;
+    }
+
+    /**
+     * Display form only. RBM business MMS use an agent address such as
+     * {@code licious_lcb9r7m6_agent@rbm.google.com}; render the brand instead of
+     * the opaque token. Normal phone numbers and emails are left untouched.
+     */
+    static String display(String raw) {
+        String text = clean(raw);
+        if (text == null) {
+            return null;
+        }
+        int at = text.indexOf('@');
+        if (at <= 0) {
+            return text;
+        }
+        String domain = text.substring(at + 1).toLowerCase(Locale.US);
+        if (!domain.startsWith("rbm.") && !domain.contains(".rbm.")) {
+            return text;
+        }
+        StringBuilder brand = new StringBuilder();
+        for (String part : text.substring(0, at).split("[._\\-]+")) {
+            if (!brandWord(part)) {
+                continue;
+            }
+            if (brand.length() > 0) {
+                brand.append(' ');
+            }
+            brand.append(Character.toUpperCase(part.charAt(0)))
+                    .append(part.substring(1).toLowerCase(Locale.US));
+        }
+        return brand.length() == 0 ? null : brand.toString();
+    }
+
+    private static boolean brandWord(String part) {
+        if (part.isEmpty() || generic(part.toLowerCase(Locale.US))) {
+            return false;
+        }
+        for (int i = 0; i < part.length(); i++) {
+            if (!Character.isLetter(part.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean generic(String word) {
+        switch (word) {
+            case "agent":
+            case "bot":
+            case "rbm":
+            case "service":
+            case "notify":
+            case "noreply":
+            case "reply":
+                return true;
+            default:
+                return false;
+        }
     }
 
     /**

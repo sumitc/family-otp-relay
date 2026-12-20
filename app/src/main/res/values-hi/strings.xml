@@ -133,6 +133,10 @@
     <string name="pick_from_contacts">संपर्कों से चुनें</string>
     <string name="paste_qr_text">QR टेक्स्ट चिपकाएँ</string>
     <string name="show_contact_names">संपर्कों के नाम दिखाएँ</string>
+    <string name="show_contact_names_state">संपर्कों के नाम: %1$s</string>
+    <string name="contact_names_prompt">ज्ञात नंबरों के नाम दिखाने के लिए Improm को संपर्क सूची पढ़ने दें। कुछ भी फ़ोन से बाहर नहीं जाता।</string>
+    <string name="contact_names_on">संपर्कों के नाम चालू हैं</string>
+    <string name="contact_names_denied">संपर्कों के नाम बंद रहेंगे</string>
     <string name="otp_activity">OTP गतिविधि</string>
     <string name="all_quiet_for_now">अभी सब शांत है।</string>
     <string name="no_codes_yet">अभी कोई कोड नहीं। सत्यापन संदेश यहाँ दिखेंगे।</string>

@@ -671,7 +671,7 @@ public final class SmsRepository {
                 return titles;
             }
             while (cursor.moveToNext()) {
-                String label = label(addresses, cursor.getString(1));
+                String label = label(context, addresses, cursor.getString(1));
                 if (label != null) {
                     titles.put(cursor.getLong(0), label);
                 }
@@ -713,7 +713,7 @@ public final class SmsRepository {
 
     /** One thread's participant label, used by the conversation header. */
     public static String threadTitle(Context context, long threadId, String fallback) {
-        String label = participantLabel(participants(context, threadId));
+        String label = participantLabel(context, participants(context, threadId));
         return label == null ? fallback : label;
     }
 
@@ -744,6 +744,10 @@ public final class SmsRepository {
         return participantLabel(people(addresses, ids));
     }
 
+    static String label(Context context, Map<Long, String> addresses, String ids) {
+        return participantLabel(context, people(addresses, ids));
+    }
+
     private static List<String> people(Map<Long, String> addresses, String ids) {
         List<String> people = new ArrayList<>();
         if (ids == null || ids.trim().isEmpty()) {
@@ -760,6 +764,10 @@ public final class SmsRepository {
             }
         }
         return people;
+    }
+
+    static String participantLabel(Context context, List<String> people) {
+        return participantLabel(ContactNames.apply(context, people));
     }
 
     static String participantLabel(List<String> people) {
@@ -896,8 +904,21 @@ public final class SmsRepository {
         return clean == null ? "Unknown" : clean;
     }
 
+    /** Display title with an opt-in phonebook name when one is available. */
+    public static String title(Context context, String address) {
+        String name = ContactNames.name(context, address);
+        return name == null ? title(address) : name;
+    }
+
     public static String initials(String address) {
-        String title = title(address);
+        return initialsFromTitle(title(address));
+    }
+
+    public static String initials(Context context, String address) {
+        return initialsFromTitle(title(context, address));
+    }
+
+    private static String initialsFromTitle(String title) {
         StringBuilder digits = new StringBuilder();
         StringBuilder letters = new StringBuilder();
         for (int i = 0; i < title.length(); i++) {

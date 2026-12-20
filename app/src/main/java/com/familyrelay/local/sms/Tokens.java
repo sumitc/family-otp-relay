@@ -2,7 +2,11 @@ package com.familyrelay.local.sms;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Insets;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
 
 /**
  * Light + blue tokens for the messenger surfaces, with a system dark variant.
@@ -57,6 +61,24 @@ public final class Tokens {
 
     public static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * System bars plus the IME. Activities use {@code adjustResize}; this keeps
+     * the reply/compose bar above the keyboard instead of hiding it behind it.
+     */
+    public static void applyInsets(View view, WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom + ime.bottom);
+        } else {
+            view.setPadding(insets.getSystemWindowInsetLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),
+                    insets.getSystemWindowInsetBottom());
+        }
     }
 
     public static GradientDrawable rounded(Context context, int color, int radiusDp) {

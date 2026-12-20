@@ -6,7 +6,6 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.database.ContentObserver;
-import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,7 +20,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -33,6 +31,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.familyrelay.local.R;
+import com.familyrelay.local.UiProtection;
 import com.familyrelay.local.sms.SmsRepository.Conversation;
 
 import java.util.ArrayList;
@@ -42,6 +41,7 @@ import java.util.List;
 public final class InboxActivity extends Activity {
     private static final int ROLE_REQUEST = 100;
     private static final int NOTIFICATION_REQUEST = 200;
+    private static final int CONTACTS_REQUEST = 300;
 
     private enum Filter {
         ALL, PERSONAL, TRANSACTIONS, CODES
@@ -116,16 +116,7 @@ public final class InboxActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Tokens.BACKGROUND);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            } else {
-                view.setPadding(insets.getSystemWindowInsetLeft(),
-                        insets.getSystemWindowInsetTop(),
-                        insets.getSystemWindowInsetRight(),
-                        insets.getSystemWindowInsetBottom());
-            }
+            Tokens.applyInsets(view, insets);
             return insets;
         });
 
@@ -634,6 +625,7 @@ public final class InboxActivity extends Activity {
                 ? R.string.inbox : R.string.archived));
         menu.getMenu().add(getString(R.string.new_message));
         menu.getMenu().add(getString(R.string.filter_codes));
+        menu.getMenu().add(contactNamesLabel());
         menu.getMenu().add(getString(R.string.auto_download_pictures,
                 getString(MmsPending.auto(this) ? R.string.on : R.string.off)));
         menu.getMenu().add(getString(R.string.auto_clean_promos,
@@ -658,6 +650,10 @@ public final class InboxActivity extends Activity {
             }
             if (getString(R.string.filter_codes).contentEquals(title)) {
                 startActivity(new Intent(this, CodesActivity.class));
+                return true;
+            }
+            if (contactNamesLabel().contentEquals(title)) {
+                toggleContactNames();
                 return true;
             }
             if (title != null && title.toString().startsWith(
@@ -689,6 +685,29 @@ public final class InboxActivity extends Activity {
             return true;
         });
         menu.show();
+    }
+
+    private String contactNamesLabel() {
+        return getString(R.string.show_contact_names_state,
+                getString(ContactNames.enabled(this) ? R.string.on : R.string.off));
+    }
+
+    /** Contacts are opt-in: the first tap explains why, then asks permission. */
+    private void toggleContactNames() {
+        if (!ContactNames.granted(this)) {
+            UiProtection.show(new AlertDialog.Builder(this)
+                    .setTitle(R.string.show_contact_names)
+                    .setMessage(R.string.contact_names_prompt)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.continue_action, (dialog, which) ->
+                            requestPermissions(
+                                    new String[]{Manifest.permission.READ_CONTACTS},
+                                    CONTACTS_REQUEST))
+                    .create());
+            return;
+        }
+        ContactNames.setEnabled(this, !ContactNames.enabled(this));
+        load(true);
     }
 
     private void showAbout() {
@@ -744,6 +763,15 @@ public final class InboxActivity extends Activity {
         if (requestCode == NOTIFICATION_REQUEST) {
             notificationsCard.setVisibility(notificationsMissing() ? View.VISIBLE : View.GONE);
         }
+        if (requestCode == CONTACTS_REQUEST) {
+            if (ContactNames.granted(this)) {
+                ContactNames.setEnabled(this, true);
+                load(true);
+                Toast.makeText(this, R.string.contact_names_on, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, R.string.contact_names_denied, Toast.LENGTH_SHORT).show();
+            }
+        }
     }
 
     @Override
@@ -777,7 +805,7 @@ public final class InboxActivity extends Activity {
         boolean muted = ThreadPrefs.isMuted(this, conversation.threadId);
         String mute = getString(muted ? R.string.unmute : R.string.mute);
         new AlertDialog.Builder(this)
-                .setTitle(SmsRepository.title(conversation.title))
+                .setTitle(SmsRepository.title(this, conversation.title))
                 .setItems(new CharSequence[]{archive, read, mute,
                         getString(R.string.delete_conversation)},
                         (dialog, which) -> {
@@ -1022,8 +1050,8 @@ public final class InboxActivity extends Activity {
                 String title = conversation.title;
                 boolean muted = ThreadPrefs.isMuted(
                         InboxActivity.this, conversation.threadId);
-                avatar.setText(SmsRepository.initials(title));
-                name.setText(SmsRepository.title(title));
+                avatar.setText(SmsRepository.initials(InboxActivity.this, title));
+                name.setText(SmsRepository.title(InboxActivity.this, title));
                 String shortSnippet = conversation.snippet.replace('\n', ' ');
                 snippet.setText(muted ? getString(R.string.muted_prefix, shortSnippet) : shortSnippet);
                 time.setText(SmsRepository.time(conversation.date));
@@ -1039,7 +1067,7 @@ public final class InboxActivity extends Activity {
                     showActions(conversation);
                     return true;
                 });
-                row.setContentDescription(SmsRepository.title(title)
+                row.setContentDescription(SmsRepository.title(InboxActivity.this, title)
                         + (muted ? getString(R.string.row_muted_suffix) : "")
                         + ", " + conversation.snippet
                         + (conversation.unread > 0

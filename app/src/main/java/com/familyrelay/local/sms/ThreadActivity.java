@@ -3,18 +3,18 @@ package com.familyrelay.local.sms;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Insets;
+import android.database.ContentObserver;
 import android.graphics.Typeface;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Telephony;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -36,6 +36,18 @@ public final class ThreadActivity extends Activity {
     private static final String EXTRA_ADDRESS = "address";
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    private String address;
+    private String replyAddress;
+    private List<String> people = new ArrayList<>();
+    private long threadId = -1L;
+    private final Runnable refresh = () -> load(threadId);
+    private final ContentObserver observer = new ContentObserver(main) {
+        @Override
+        public void onChange(boolean selfChange) {
+            main.removeCallbacks(refresh);
+            main.postDelayed(refresh, 250L);
+        }
+    };
     private MessageAdapter adapter;
     private RecyclerView list;
     private TextView status;
@@ -45,10 +57,6 @@ public final class ThreadActivity extends Activity {
     private LinearLayout replyBar;
     private EditText reply;
     private TextView sendReply;
-    private String address;
-    private String replyAddress;
-    private List<String> people = new ArrayList<>();
-    private long threadId = -1L;
 
     public static Intent intent(Context context, long threadId, String address) {
         return new Intent(context, ThreadActivity.class)
@@ -77,21 +85,28 @@ public final class ThreadActivity extends Activity {
                 + (android.os.SystemClock.uptimeMillis() - started) + "ms");
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        ContentResolver resolver = getContentResolver();
+        resolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer);
+        resolver.registerContentObserver(Telephony.Mms.CONTENT_URI, true, observer);
+    }
+
+    @Override
+    protected void onStop() {
+        ContentResolver resolver = getContentResolver();
+        resolver.unregisterContentObserver(observer);
+        main.removeCallbacks(refresh);
+        super.onStop();
+    }
+
     private View build(long threadId) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Tokens.BACKGROUND);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            } else {
-                view.setPadding(insets.getSystemWindowInsetLeft(),
-                        insets.getSystemWindowInsetTop(),
-                        insets.getSystemWindowInsetRight(),
-                        insets.getSystemWindowInsetBottom());
-            }
+            Tokens.applyInsets(view, insets);
             return insets;
         });
 
@@ -118,7 +133,7 @@ public final class ThreadActivity extends Activity {
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         name = new TextView(this);
-        name.setText(SmsRepository.title(address));
+        name.setText(SmsRepository.title(this, address));
         name.setTextSize(16);
         name.setTextColor(Tokens.TEXT);
         name.setTypeface(Typeface.create("sans-serif-medium", 0));
@@ -297,7 +312,7 @@ public final class ThreadActivity extends Activity {
                 MessageNotifications.clearThread(this, threadId);
                 main.post(() -> {
                     people = roster;
-                    String label = SmsRepository.participantLabel(roster);
+                    String label = SmsRepository.participantLabel(ThreadActivity.this, roster);
                     if (label != null) {
                         name.setText(SmsRepository.title(label));
                     }

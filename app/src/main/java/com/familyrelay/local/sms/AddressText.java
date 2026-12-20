@@ -33,7 +33,7 @@ final class AddressText {
             boolean allowed = script || Character.isDigit(c)
                     || c == '+' || c == '@' || c == '.' || c == '_' || c == '-'
                     || c == '(' || c == ')' || c == '/' || c == ' '
-                    || c == ',' || c == '\'';
+                    || c == ',' || c == '\'' || c == '&';
             if (!allowed) {
                 return null;
             }

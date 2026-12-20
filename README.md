@@ -2,7 +2,7 @@
 
 Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** Version 2.0.0-alpha32 (code 53) is in progress and not published.
+**Status:** Version 2.0.0-alpha33 (code 54) is published as a prerelease.
 Install 1.3.6 (code 21) for the relay-only build.
 
 ## Where this is going
@@ -25,7 +25,7 @@ A registered default SMS handler may use them; a relay alone may not.
 
 - Detects new OTP SMS on your phone, using offline English/Hindi rules.
 - Forwards the full message to one trusted, registered person.
-- Shows every send or skip in the Live tab.
+- Shows every send or skip in the Codes tab.
 
 ## Privacy
 
@@ -96,4 +96,4 @@ See the project brain skill for the full architecture and flows.
 - Docs and UI checks: `npm test`.
 - Unit tests: `./gradlew :app:testReleaseUnitTest`.
 - Last stable APK: `dist/Improm-1.3.6.apk`.
-- Version 2.0.0-alpha32 (code 53) is built locally, not shipped.
+- Version 2.0.0-alpha33 (code 54) is published as a prerelease.

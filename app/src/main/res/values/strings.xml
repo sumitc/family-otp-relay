@@ -133,6 +133,10 @@
     <string name="pick_from_contacts">Pick from contacts</string>
     <string name="paste_qr_text">Paste QR text</string>
     <string name="show_contact_names">Show contact names</string>
+    <string name="show_contact_names_state">Show contact names: %1$s</string>
+    <string name="contact_names_prompt">Let Improm read your phonebook to show names for known numbers. Nothing leaves the phone.</string>
+    <string name="contact_names_on">Contact names are on</string>
+    <string name="contact_names_denied">Contact names stay off</string>
     <string name="otp_activity">OTP activity</string>
     <string name="all_quiet_for_now">All quiet for now.</string>
     <string name="no_codes_yet">No codes yet. Verification messages will appear here.</string>

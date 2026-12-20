@@ -26,6 +26,9 @@ QUEUE = (ROOT / 'app/src/main/java/com/familyrelay/local/RelayQueue.java').read_
 DELIVERY = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/DeliveryTicks.java').read_text()
 SENT_RECEIVER = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ComposeSentReceiver.java').read_text()
 SEND_FAILURES = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/SendFailures.java').read_text()
+CONTACT_NAMES = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ContactNames.java').read_text()
+SMS_REPO = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/SmsRepository.java').read_text()
+TOKENS = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/Tokens.java').read_text()
 MANIFEST = (ROOT / 'app/src/main/AndroidManifest.xml').read_text()
 APPLOCALE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/AppLocale.java').read_text()
 STRINGS_EN = (ROOT / 'app/src/main/res/values/strings.xml').read_text()
@@ -168,6 +171,62 @@ def thread_delivery_ticks():
         errors.append('delivered tick is not green')
     if 'SendFailures.load' not in DELIVERY:
         errors.append('failed send no longer shows the stored reason')
+    return errors
+
+
+@case('thread.live_delivery_refresh')
+def thread_live_delivery_refresh():
+    errors = []
+    if 'new ContentObserver(main)' not in THREAD:
+        errors.append('thread has no provider observer for delivery reports')
+    if 'registerContentObserver(Telephony.Sms.CONTENT_URI' not in THREAD:
+        errors.append('thread does not watch SMS status changes')
+    if 'registerContentObserver(Telephony.Mms.CONTENT_URI' not in THREAD:
+        errors.append('thread does not watch MMS changes')
+    if 'unregisterContentObserver(observer)' not in THREAD:
+        errors.append('thread observer is never unregistered')
+    if 'main.postDelayed(refresh, 250L)' not in THREAD:
+        errors.append('provider changes are not debounced before reload')
+    return errors
+
+
+@case('ui.keyboard_resize')
+def ui_keyboard_resize():
+    errors = []
+    for activity in ('InboxActivity', 'ThreadActivity', 'ComposeActivity'):
+        block = re.search(
+            r'<activity\s+android:name="com\.familyrelay\.local\.sms\.'
+            + activity + r'"[^>]*>', MANIFEST)
+        if not block or 'android:windowSoftInputMode="adjustResize"' not in block.group(0):
+            errors.append(activity + ' does not resize for the keyboard')
+    if 'WindowInsets.Type.ime()' not in TOKENS:
+        errors.append('root padding ignores the IME inset')
+    for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
+                      (COMPOSE, 'compose'), (CODES, 'codes')):
+        if 'Tokens.applyInsets(view, insets)' not in src:
+            errors.append(name + ' does not use the shared inset handler')
+    return errors
+
+
+@case('inbox.contact_names')
+def inbox_contact_names():
+    errors = []
+    if 'android.permission.READ_CONTACTS' not in MANIFEST:
+        errors.append('contacts permission is missing from the manifest')
+    menu = method(INBOX, 'showMenu')
+    if 'contactNamesLabel()' not in menu:
+        errors.append('inbox overflow has no contact-name affordance')
+    toggle = method(INBOX, 'toggleContactNames')
+    for token in ('R.string.contact_names_prompt', 'CONTACTS_REQUEST',
+                  'ContactNames.setEnabled'):
+        if token not in toggle:
+            errors.append('contact-name opt-in lost ' + token)
+    if 'if (requestCode == CONTACTS_REQUEST)' not in INBOX:
+        errors.append('contact permission result is not handled')
+    if 'ContactNames.name(context, address)' not in SMS_REPO:
+        errors.append('inbox titles do not resolve saved contacts')
+    if 'getBoolean(KEY, false)' not in CONTACT_NAMES:
+        errors.append('contact names must stay off until the user opts in')
     return errors
 
 
@@ -533,7 +592,7 @@ def main():
         print(f'UX CHECK FAILED — {failures}/{total} cases')
         sys.exit(1)
     print(f'UX CHECK PASS — {total} cases '
-          '(OTP workspace, Codes, a11y, i18n, dialogs)')
+          '(keyboard, live ticks, contact names, Codes, a11y, i18n, dialogs)')
 
 
 if __name__ == '__main__':

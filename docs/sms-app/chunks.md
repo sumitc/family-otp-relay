@@ -501,6 +501,20 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: prettify only at display time; `fromAddress` still needs the raw
   provider address for replies and row lookups.
 
+**M7.h Keyboard, live ticks and contact names** — done (alpha33)
+- Files: `AndroidManifest`, `Tokens`, `ContactNames`, `SmsRepository`,
+  `ThreadActivity`, `InboxActivity`, strings, UX/unit suites, `VERSION`, `README`.
+- Built: inbox, thread and compose use `adjustResize`; a shared inset helper
+  adds the IME so the reply/compose bar stays above the keyboard. The thread
+  observes SMS and MMS provider changes, so a delivery receipt updates the
+  ticks while the conversation is open. Inbox overflow has an opt-in "Show
+  contact names" item that requests `READ_CONTACTS` only on tap and then
+  resolves saved contacts in list and thread titles.
+- Verified: unit suite, UX suite (29 contracts), docs/mobile checks, APK and
+  emulator pass (keyboard, live double ticks, saved-contact label).
+- Learned: delivery ticks are only live if the open thread watches the provider;
+  a screen reload alone never sees a background status update.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

@@ -549,7 +549,7 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: a static status label beside actions reads as a broken button; keep
   list rows informational and move destructive actions to long-press.
 
-**M7.l One codes list, no separate activity feed** — in progress (alpha37)
+**M7.l One codes list, no separate activity feed** — done (alpha37)
 - Files: `CodesActivity`, strings, UX suite, `VERSION`, `README`.
 - Built: removed the trailing "OTP activity" block from Codes. Every code row
   already carries its sender, time and relay state, so a second metadata list

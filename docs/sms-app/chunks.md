@@ -540,7 +540,7 @@ Read only what the chunk lists. These cover almost everything:
 - Regression: new UX cases `inbox.unread_time_column` and
   `workspace.qr_only_registration`, plus `SmsRepositoryTest` minute tests.
 
-**M7.k Plain forwarding settings people list** — in progress (alpha36)
+**M7.k Plain forwarding settings people list** — done (alpha36)
 - Files: `RelaySettingsActivity`, strings, UX suite, `VERSION`, `README`.
 - Built: registered people are a simple name + phone list. The dead "Selected"
   badge and the right-side "Use for forwarding" / "Remove" text actions are

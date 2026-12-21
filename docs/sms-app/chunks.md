@@ -528,6 +528,18 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: a permission-gated feature needs a sane default when permission is
   already present; sender formatting breaks exact-string event lookup.
 
+**M7.j Unread row time, QR-only cleanup** — in progress (alpha35)
+- Files: `InboxActivity`, `RelaySetup`, `RelayContacts`, strings, unit/UX
+  tests, `VERSION`, `README`.
+- Fix: the inbox time column now has a fixed 72dp width and the time view is
+  single-line, so a visible unread badge cannot squeeze `HH:mm` down to the
+  hour. The last phonebook picker path (`pickContact`, request code 60,
+  `ContactsContract`) is removed, so contact registration is QR-only.
+- Learned: a weighted middle column can starve a `WRAP_CONTENT` sibling when a
+  badge becomes visible; verify time text width, not just its string.
+- Regression: new UX cases `inbox.unread_time_column` and
+  `workspace.qr_only_registration`, plus `SmsRepositoryTest` minute tests.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

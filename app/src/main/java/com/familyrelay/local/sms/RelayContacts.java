@@ -20,20 +20,18 @@ final class RelayContacts {
     private final Runnable enable;
     private final Runnable add;
     private final Runnable scan;
-    private final Runnable pick;
     private final Runnable paste;
     private final Runnable showQr;
 
     RelayContacts(Activity activity, RelayStore store, Runnable refresh,
                   Runnable enable, Runnable add, Runnable scan,
-                  Runnable pick, Runnable paste, Runnable showQr) {
+                  Runnable paste, Runnable showQr) {
         this.activity = activity;
         this.store = store;
         this.refresh = refresh;
         this.enable = enable;
         this.add = add;
         this.scan = scan;
-        this.pick = pick;
         this.paste = paste;
         this.showQr = showQr;
     }

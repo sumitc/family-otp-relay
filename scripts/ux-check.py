@@ -164,6 +164,36 @@ def workspace_compact_header():
     return errors
 
 
+@case('inbox.unread_time_column')
+def inbox_unread_time_column():
+    errors = []
+    for token in ('time.setSingleLine(true)', 'time.setMaxLines(1)',
+                  'Tokens.dp(InboxActivity.this, 72)'):
+        if token not in INBOX:
+            errors.append('unread badge can clip HH:mm to just the hour: '
+                          'missing ' + token)
+    bind = method(INBOX, 'bind')
+    if 'time.setText(SmsRepository.time(conversation.date))' not in bind:
+        errors.append('inbox rows lost the HH:mm time source')
+    if '"HH:mm"' not in SMS_REPO:
+        errors.append('same-day inbox rows lost the minute field')
+    return errors
+
+
+@case('workspace.qr_only_registration')
+def workspace_qr_only_registration():
+    errors = []
+    add = method(RELAY_CONTACTS, 'add')
+    for key in ('scan_contact_qr', 'paste_qr_text'):
+        if f'R.string.{key}' not in add:
+            errors.append('QR-only add menu lost ' + key)
+    for stale in ('pick_from_contacts', 'ContactsContract', 'ACTION_PICK',
+                  'pickContact', 'requestCode == 60'):
+        if stale in SETUP or stale in RELAY_CONTACTS:
+            errors.append('phonebook registration path survived: ' + stale)
+    return errors
+
+
 @case('thread.delivery_ticks')
 def thread_delivery_ticks():
     errors = []
@@ -289,7 +319,7 @@ def workspace_setup_and_contacts():
         errors.append('contact-name toggle did not move into the settings sheet')
     if 'setChecked(store.showNames())' not in contacts:
         errors.append('name toggle does not reflect the saved setting')
-    for name in ('createProfile', 'editProfile', 'scanQr', 'pickContact',
+    for name in ('createProfile', 'editProfile', 'scanQr',
                  'pasteQr', 'requestEnable', 'showQr', 'showOrCreateQr'):
         method(SETUP, name)
     consent = method(SETUP, 'confirmContact')
@@ -596,7 +626,8 @@ def main():
         print(f'UX CHECK FAILED — {failures}/{total} cases')
         sys.exit(1)
     print(f'UX CHECK PASS — {total} cases '
-          '(keyboard, live ticks, contact names, Codes, a11y, i18n, dialogs)')
+          '(keyboard, live ticks, contact names, row time, Codes, QR-only, '
+          'a11y, i18n, dialogs)')
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@ package com.familyrelay.local.sms;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -81,6 +82,25 @@ public class SmsRepositoryTest {
         String raw = "licious_lcb9r7m6_agent@rbm.google.com";
         assertEquals(raw, AddressText.clean(raw));
         assertEquals("Licious", AddressText.display(raw));
+    }
+
+    @Test
+    public void sameDayRowTimeAlwaysKeepsTheMinutes() {
+        String stamp = SmsRepository.time(System.currentTimeMillis());
+        assertTrue("same-day row time lost its minutes: " + stamp,
+                stamp.matches("\\d{1,2}:\\d{2}"));
+    }
+
+    @Test
+    public void singleDigitMinutesKeepTheirLeadingZero() {
+        java.util.Calendar when = java.util.Calendar.getInstance();
+        when.set(java.util.Calendar.HOUR_OF_DAY, 9);
+        when.set(java.util.Calendar.MINUTE, 5);
+        String stamp = SmsRepository.time(when.getTimeInMillis());
+        assertTrue("leading zero lost: " + stamp, stamp.endsWith(":05"));
+        assertTrue("full timestamp lost minutes: "
+                        + SmsRepository.fullTime(when.getTimeInMillis()),
+                SmsRepository.fullTime(when.getTimeInMillis()).contains(":05"));
     }
 
     @Test

@@ -131,7 +131,6 @@
     <string name="enter_number_instead">Enter number instead</string>
     <string name="next_add_a_contact">Next: add a contact</string>
     <string name="scan_contact_qr">Scan contact QR</string>
-    <string name="pick_from_contacts">Pick from contacts</string>
     <string name="paste_qr_text">Paste QR text</string>
     <string name="show_contact_names">Show contact names</string>
     <string name="show_contact_names_state">Show contact names: %1$s</string>
@@ -168,10 +167,6 @@
     <string name="uses_sms_sim">Uses SMS SIM. Nothing uploaded.</string>
     <string name="continue_action">Continue</string>
     <string name="create_qr_first">Create your QR first.</string>
-    <string name="no_contacts_app">No contacts app found.</string>
-    <string name="no_contact_selected">No contact was selected.</string>
-    <string name="could_not_read_contact">Could not read that contact.</string>
-    <string name="contact_no_number">That contact has no phone number.</string>
     <string name="contact">Contact</string>
     <string name="paste_improm_qr">Paste Improm contact QR text</string>
     <string name="register_from_qr">Register from QR text</string>

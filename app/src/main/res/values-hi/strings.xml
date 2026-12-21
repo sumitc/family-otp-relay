@@ -131,7 +131,6 @@
     <string name="enter_number_instead">इसके बजाय नंबर लिखें</string>
     <string name="next_add_a_contact">अगला: संपर्क जोड़ें</string>
     <string name="scan_contact_qr">संपर्क का QR स्कैन करें</string>
-    <string name="pick_from_contacts">संपर्कों से चुनें</string>
     <string name="paste_qr_text">QR टेक्स्ट चिपकाएँ</string>
     <string name="show_contact_names">संपर्कों के नाम दिखाएँ</string>
     <string name="show_contact_names_state">संपर्कों के नाम: %1$s</string>
@@ -168,10 +167,6 @@
     <string name="uses_sms_sim">SMS SIM का उपयोग। कुछ अपलोड नहीं।</string>
     <string name="continue_action">जारी रखें</string>
     <string name="create_qr_first">पहले अपना QR बनाएँ।</string>
-    <string name="no_contacts_app">कोई संपर्क ऐप नहीं मिला।</string>
-    <string name="no_contact_selected">कोई संपर्क नहीं चुना गया।</string>
-    <string name="could_not_read_contact">यह संपर्क नहीं पढ़ा जा सका।</string>
-    <string name="contact_no_number">इस संपर्क का फ़ोन नंबर नहीं है।</string>
     <string name="contact">संपर्क</string>
     <string name="paste_improm_qr">Improm संपर्क QR टेक्स्ट चिपकाएँ</string>
     <string name="register_from_qr">QR टेक्स्ट से पंजीकृत करें</string>

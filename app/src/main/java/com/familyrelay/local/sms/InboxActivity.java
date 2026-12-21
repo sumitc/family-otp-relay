@@ -1015,7 +1015,13 @@ public final class InboxActivity extends Activity {
                 time = new TextView(InboxActivity.this);
                 time.setTextSize(12);
                 time.setTextColor(Tokens.TEXT_SECONDARY);
-                right.addView(time);
+                time.setSingleLine(true);
+                time.setMaxLines(1);
+                time.setIncludeFontPadding(false);
+                time.setGravity(Gravity.END);
+                right.addView(time, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
                 unread = new TextView(InboxActivity.this);
                 unread.setTextSize(11);
                 unread.setTextColor(Tokens.ON_PRIMARY);
@@ -1034,8 +1040,10 @@ public final class InboxActivity extends Activity {
                 badge.topMargin = Tokens.dp(InboxActivity.this, 4);
                 badge.gravity = Gravity.END;
                 right.addView(unread, badge);
+                // Fixed width: a visible unread badge must never squeeze the
+                // time column and clip HH:mm down to just the hour.
                 row.addView(right, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Tokens.dp(InboxActivity.this, 72),
                         ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 View divider = new View(InboxActivity.this);

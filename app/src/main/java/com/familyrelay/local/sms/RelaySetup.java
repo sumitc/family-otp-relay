@@ -4,13 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.widget.EditText;
-import android.net.Uri;
 import android.os.Build;
-import android.provider.ContactsContract;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -55,7 +52,7 @@ public final class RelaySetup {
         this.refresh = refresh;
         this.contacts = new RelayContacts(activity, store, refresh,
                 this::requestEnable, this::addContact, this::scanQr,
-                this::pickContact, this::pasteQr, this::showOrCreateQr);
+                this::pasteQr, this::showOrCreateQr);
     }
 
     private String s(int id) {
@@ -148,46 +145,6 @@ public final class RelaySetup {
             }
         }
         activity.startActivityForResult(new Intent(activity, ScanActivity.class), 20);
-    }
-
-    public void pickContact() {
-        if (store.profile() == null) {
-            showError(s(R.string.create_qr_first));
-            return;
-        }
-        Intent pick = new Intent(Intent.ACTION_PICK,
-                ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
-        try {
-            activity.startActivityForResult(pick, 60);
-        } catch (Exception e) {
-            showError(s(R.string.no_contacts_app));
-        }
-    }
-
-    private void importPickedContact(Uri uri) {
-        if (uri == null) {
-            showError(s(R.string.no_contact_selected));
-            return;
-        }
-        String name = "";
-        String phone = "";
-        try (Cursor cursor = activity.getContentResolver().query(uri,
-                new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                        ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                name = cursor.getString(0);
-                phone = cursor.getString(1);
-            }
-        } catch (Exception e) {
-            showError(s(R.string.could_not_read_contact));
-            return;
-        }
-        if (phone == null || phone.trim().isEmpty()) {
-            showError(s(R.string.contact_no_number));
-            return;
-        }
-        confirmContact(new ContactCard(
-                name == null || name.trim().isEmpty() ? s(R.string.contact) : name, phone));
     }
 
     public void pasteQr() {
@@ -321,10 +278,6 @@ public final class RelaySetup {
             } catch (IllegalArgumentException e) {
                 showError(e.getMessage());
             }
-            return true;
-        }
-        if (requestCode == 60 && resultCode == Activity.RESULT_OK && data != null) {
-            importPickedContact(data.getData());
             return true;
         }
         return false;

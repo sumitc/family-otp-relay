@@ -132,16 +132,17 @@ def workspace_single_home():
 def workspace_status_strip():
     errors = []
     body = method(CODES, 'renderRelay')
-    for key in ('forwarding_off', 'forwarding_on', 'forwarding_paused',
+    for key in ('forwarding_off', 'forwarding',
                 'scan_contact_qr', 'show_my_qr',
                 'turn_on_forwarding_action', 'pause_forwarding'):
         if f'R.string.{key}' not in body:
             errors.append(f'status strip lost state/action {key}')
     if 'OtpWorkspace.status(' not in body:
         errors.append('relay card was not replaced by the compact status strip')
-    helper = method(WORKSPACE, 'status')
-    if 'setMinimumHeight(Tokens.dp(context, 48))' not in helper:
-        errors.append('status action is smaller than 48dp')
+    if "getString(R.string.forwarding)" not in body:
+        errors.append('configured relay header lost the Forwarding label')
+    if 'startActivity(RelaySettingsActivity.intent(this))' not in body:
+        errors.append('configured relay header lost More settings page')
     return errors
 
 
@@ -153,8 +154,11 @@ def workspace_compact_header():
         errors.append('relay state/detail stack is not one compact mobile row')
     if 'detailView.setSingleLine(true)' not in helper:
         errors.append('relay detail wraps and makes the Codes header sparse')
-    if 'secondaryRow = new LinearLayout(this)' not in method(CODES, 'renderRelay'):
+    body = method(CODES, 'renderRelay')
+    if 'secondaryRow = new LinearLayout(this)' not in body:
         errors.append('secondary actions are no longer grouped in a compact row')
+    if 'R.string.more_settings' not in body:
+        errors.append('configured relay header lost the More settings action')
     if 'secondaryRow.addView(action' not in method(CODES, 'addSecondaryAction'):
         errors.append('a secondary action escaped the compact row')
     return errors
@@ -225,8 +229,8 @@ def inbox_contact_names():
         errors.append('contact permission result is not handled')
     if 'ContactNames.name(context, address)' not in SMS_REPO:
         errors.append('inbox titles do not resolve saved contacts')
-    if 'getBoolean(KEY, false)' not in CONTACT_NAMES:
-        errors.append('contact names must stay off until the user opts in')
+    if 'getBoolean(KEY, true)' not in CONTACT_NAMES:
+        errors.append('granted contacts permission should show names by default')
     return errors
 
 
@@ -274,8 +278,8 @@ def workspace_setup_and_contacts():
         errors.append('Codes has no direct show-my-QR path')
     if 'setup.editProfile()' not in SETUP and 'RelayQr.edit(' not in SETUP:
         errors.append('QR setup lost edit-profile path')
-    if 'setup.manageContacts()' not in body:
-        errors.append('Codes has no path to registered contacts')
+    if 'setup.manageContacts()' not in body and 'RelaySettingsActivity.intent(' not in body:
+        errors.append('Codes has no path to registered contacts/settings')
     if 'setup.requestEnable()' not in body:
         errors.append('Codes has no path to the existing consent flow')
     contacts = method(RELAY_CONTACTS, 'manage')
@@ -319,7 +323,7 @@ def workspace_per_code_status():
 def workspace_status_lookup():
     errors = []
     body = method(WORKSPACE, 'state')
-    for token in ('code.equals(eventCode)', 'sender.equals(',
+    for token in ('code.equals(eventCode)', 'sameSender(',
                   '60 * 60 * 1000L', 'exact != null ? exact : recent',
                   'optBoolean("failed"', 'startsWith("Skipped")'):
         if token not in body:

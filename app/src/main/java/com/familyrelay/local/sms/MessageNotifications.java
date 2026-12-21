@@ -82,15 +82,16 @@ public final class MessageNotifications {
                 (int) (threadId & 0x7fffffff), open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+        String title = SmsRepository.title(context, address);
         Notification.Builder builder = new Notification.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_message)
-                .setContentTitle(SmsRepository.title(address))
+                .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(picture == null
                         ? new Notification.BigTextStyle().bigText(body)
                         : new Notification.BigPictureStyle()
                                 .bigPicture(picture)
-                                .setBigContentTitle(SmsRepository.title(address))
+                                .setBigContentTitle(title)
                                 .setSummaryText(body))
                 .setWhen(date)
                 .setShowWhen(true)

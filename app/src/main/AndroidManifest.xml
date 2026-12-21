@@ -54,6 +54,10 @@
             android:exported="false" />
 
         <activity
+            android:name="com.familyrelay.local.sms.RelaySettingsActivity"
+            android:exported="false" />
+
+        <activity
             android:name="com.familyrelay.local.sms.ComposeActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">

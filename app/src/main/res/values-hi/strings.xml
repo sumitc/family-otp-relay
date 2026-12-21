@@ -121,6 +121,7 @@
     <string name="codes_and_forwarding">कोड और फ़ॉरवर्डिंग</string>
     <string name="never_deleted">कभी नहीं हटते</string>
     <string name="loading_codes">कोड लोड हो रहे हैं\u2026</string>
+    <string name="forwarding">फ़ॉरवर्डिंग</string>
     <string name="forwarding_on">फ़ॉरवर्डिंग चालू</string>
     <string name="forwarding_paused">फ़ॉरवर्डिंग रुकी हुई</string>
     <string name="to_recipient">प्राप्तकर्ता: %1$s</string>
@@ -208,10 +209,13 @@
     <string name="registered_people">पंजीकृत लोग</string>
     <string name="set_up_forwarding">फ़ॉरवर्डिंग सेट करें</string>
     <string name="add_a_contact">संपर्क जोड़ें</string>
+    <string name="more_settings">और सेटिंग</string>
     <string name="forwarding_settings">फ़ॉरवर्डिंग सेटिंग</string>
     <string name="turn_on_forwarding_action">चालू करें</string>
     <string name="forwarding_off">फ़ॉरवर्डिंग बंद</string>
     <string name="setup_receive_hint">अपना QR दिखाएँ ताकि दूसरा फ़ोन आपको कोड भेज सके।</string>
     <string name="setup_scan_hint">उस व्यक्ति का QR स्कैन करें ताकि यह फ़ोन उन्हें कोड भेज सके।</string>
+    <string name="forwarding_to_short">चयनित</string>
+    <string name="no_contacts_yet">अभी कोई संपर्क नहीं। QR से जोड़ें।</string>
     <string name="more_add_options">संपर्क जोड़ने के और तरीके</string>
 </resources>

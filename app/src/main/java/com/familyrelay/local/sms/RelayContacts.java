@@ -68,17 +68,15 @@ final class RelayContacts {
                 }).create());
     }
 
-    /** Choose how to register a contact; all three steps stay in RelaySetup. */
+    /** QR only: no phonebook/picker contact registration. */
     void add() {
         UiProtection.show(new AlertDialog.Builder(activity)
                 .setTitle(R.string.add_a_contact)
                 .setItems(new CharSequence[]{s(R.string.scan_contact_qr),
-                        s(R.string.pick_from_contacts), s(R.string.paste_qr_text)},
+                        s(R.string.paste_qr_text)},
                         (dialog, which) -> {
                             if (which == 0) {
                                 scan.run();
-                            } else if (which == 1) {
-                                pick.run();
                             } else {
                                 paste.run();
                             }

@@ -29,7 +29,12 @@ final class ContactNames {
     }
 
     static boolean enabled(Context context) {
-        return prefs(context).getBoolean(KEY, false);
+        if (!granted(context)) {
+            return false;
+        }
+        // No prompt at startup. If permission is already present (user granted
+        // it from the menu or system settings), show names by default.
+        return prefs(context).getBoolean(KEY, true);
     }
 
     static void setEnabled(Context context, boolean value) {
@@ -44,7 +49,7 @@ final class ContactNames {
 
     /** Display label for one address, or null when it is not a saved contact. */
     static String name(Context context, String address) {
-        if (!enabled(context) || !granted(context)) {
+        if (!enabled(context)) {
             return null;
         }
         String key = key(address);

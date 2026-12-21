@@ -175,9 +175,6 @@ public final class CodesActivity extends Activity {
     /** Rebuild the compact status strip from the current store state. */
     private void renderRelay() {
         relayCard.removeAllViews();
-        secondaryRow = new LinearLayout(this);
-        secondaryRow.setOrientation(LinearLayout.HORIZONTAL);
-        secondaryRow.setPadding(Tokens.dp(this, 4), 0, Tokens.dp(this, 4), 0);
         ContactCard recipient = store.recipient();
         if (store.profile() == null || recipient == null) {
             relayCard.addView(OtpWorkspace.status(this,
@@ -185,35 +182,94 @@ public final class CodesActivity extends Activity {
                     getString(R.string.setup_scan_hint),
                     getString(R.string.scan_contact_qr), true,
                     v -> setup.scanQr()));
+            secondaryRow = new LinearLayout(this);
+            secondaryRow.setOrientation(LinearLayout.HORIZONTAL);
+            secondaryRow.setPadding(Tokens.dp(this, 4), 0, Tokens.dp(this, 4), 0);
             addSecondaryAction(R.string.show_my_qr, v -> setup.showOrCreateQr());
             addSecondaryAction(R.string.more_add_options, v -> setup.addContact());
-        } else if (store.enabled()) {
-            relayCard.addView(OtpWorkspace.status(this,
-                    getString(R.string.forwarding_on),
-                    getString(R.string.to_recipient, store.showNames()
-                            ? recipient.name : recipient.phone),
-                    "\u23F8  " + getString(R.string.pause_forwarding), false,
-                    v -> {
-                        store.setEnabled(false);
-                        RelayNotifications.refresh((Context) this);
-                        renderRelay();
-                    }));
-            addSecondaryAction(R.string.forwarding_settings, v -> setup.manageContacts());
-        } else {
-            relayCard.addView(OtpWorkspace.status(this,
-                    getString(R.string.forwarding_paused),
-                    getString(R.string.to_recipient, store.showNames()
-                            ? recipient.name : recipient.phone),
-                    "\u25B6  " + getString(R.string.turn_on_forwarding_action), true,
-                    v -> setup.requestEnable()));
-            addSecondaryAction(R.string.forwarding_settings, v -> setup.manageContacts());
+            if (secondaryRow.getChildCount() > 0) {
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+                rowParams.topMargin = Tokens.dp(this, 2);
+                relayCard.addView(secondaryRow, rowParams);
+            }
+            renderActivity();
+            return;
         }
-        if (secondaryRow.getChildCount() > 0) {
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-            rowParams.topMargin = Tokens.dp(this, 2);
-            relayCard.addView(secondaryRow, rowParams);
+
+        // Line 1: forwarding status + toggle + settings.
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        boolean on = store.enabled();
+        TextView label = OtpWorkspace.text(this, getString(R.string.forwarding) + " ", 14, Tokens.TEXT_SECONDARY, false);
+        top.addView(label, new LinearLayout.LayoutParams(-2, -2));
+        TextView toggle = OtpWorkspace.text(this,
+                on ? getString(R.string.on) : getString(R.string.off),
+                13, on ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
+        toggle.setMinHeight(Tokens.dp(this, 48));
+        toggle.setMinWidth(Tokens.dp(this, 64));
+        toggle.setGravity(Gravity.CENTER);
+        toggle.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 6),
+                Tokens.dp(this, 12), Tokens.dp(this, 6));
+        toggle.setBackground(Tokens.rounded(this, on ? Tokens.SUCCESS : Tokens.SURFACE, 14));
+        toggle.setContentDescription(on ? getString(R.string.pause_forwarding) : getString(R.string.turn_on_forwarding_action));
+        toggle.setOnClickListener(v -> {
+            if (store.enabled()) {
+                store.setEnabled(false);
+                RelayNotifications.refresh((Context) this);
+                renderRelay();
+            } else {
+                setup.requestEnable();
+            }
+        });
+        top.addView(toggle, new LinearLayout.LayoutParams(-2, -2));
+
+        View spacer = new View(this);
+        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        TextView settings = OtpWorkspace.text(this, getString(R.string.more_settings), 13,
+                Tokens.PRIMARY, false);
+        settings.setMinHeight(Tokens.dp(this, 48));
+        settings.setGravity(Gravity.CENTER_VERTICAL);
+        settings.setPadding(Tokens.dp(this, 10), Tokens.dp(this, 6), 0, Tokens.dp(this, 6));
+        settings.setOnClickListener(v -> startActivity(RelaySettingsActivity.intent(this)));
+        top.addView(settings, new LinearLayout.LayoutParams(-2, -2));
+        relayCard.addView(top);
+
+        // Line 2: recipients as small chips; edit in More settings.
+        android.widget.HorizontalScrollView peopleScroll = new android.widget.HorizontalScrollView(this);
+        peopleScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout people = new LinearLayout(this);
+        people.setOrientation(LinearLayout.HORIZONTAL);
+        people.setGravity(Gravity.CENTER_VERTICAL);
+        for (ContactCard contact : store.contacts()) {
+            boolean selected = contact.phone.equals(recipient.phone);
+            String name = store.showNames() ? contact.name : contact.phone;
+            TextView chip = OtpWorkspace.text(this, name, 12,
+                    selected ? Tokens.PRIMARY : Tokens.TEXT_SECONDARY, selected);
+            chip.setMinHeight(Tokens.dp(this, 36));
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setPadding(Tokens.dp(this, 10), Tokens.dp(this, 4),
+                    Tokens.dp(this, 10), Tokens.dp(this, 4));
+            chip.setBackground(Tokens.rounded(this,
+                    selected ? Tokens.PRIMARY_CONTAINER : Tokens.SURFACE, 14));
+            chip.setOnClickListener(v -> {
+                if (!contact.phone.equals(store.selectedPhone())) {
+                    setup.selectContact(contact);
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Tokens.dp(this, 6);
+            people.addView(chip, lp);
         }
+        peopleScroll.addView(people);
+        LinearLayout.LayoutParams ps = new LinearLayout.LayoutParams(-1, -2);
+        ps.topMargin = Tokens.dp(this, 2);
+        relayCard.addView(peopleScroll, ps);
         renderActivity();
+        if (currentCodes != null) {
+            render(currentCodes);
+        }
     }
 
     private void addSecondaryAction(int label, View.OnClickListener click) {
@@ -259,6 +315,15 @@ public final class CodesActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (store != null) {
+            renderRelay();
+            load();
+        }
+    }
+
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         setup.onActivityResult(requestCode, resultCode, data);
@@ -273,6 +338,7 @@ public final class CodesActivity extends Activity {
     private static final long CACHE_TTL_MS = 120000L;
     private static List<SmsRepository.Code> cache;
     private static long cacheAt;
+    private List<SmsRepository.Code> currentCodes;
 
     private void load() {
         long now = System.currentTimeMillis();
@@ -328,6 +394,7 @@ public final class CodesActivity extends Activity {
     }
 
     private void render(List<SmsRepository.Code> codes) {
+        currentCodes = codes;
         list.removeAllViews();
         if (codes.isEmpty()) {
             showEmpty(getString(R.string.no_codes_yet));

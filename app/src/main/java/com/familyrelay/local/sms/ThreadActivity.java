@@ -314,7 +314,7 @@ public final class ThreadActivity extends Activity {
                     people = roster;
                     String label = SmsRepository.participantLabel(ThreadActivity.this, roster);
                     if (label != null) {
-                        name.setText(SmsRepository.title(label));
+                        name.setText(label);
                     }
                     boolean group = roster.size() > 1;
                     replyBar.setVisibility(View.VISIBLE);

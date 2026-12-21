@@ -81,4 +81,15 @@ public class OtpWorkspaceTest {
         assertFalse(state.failed);
         assertEquals(app.getString(R.string.stayed_on_phone), state.label);
     }
+
+    @Test
+    public void senderFormatMismatchStillShowsForwardedState() {
+        store.newOtpEvent("+91 98100-00111", RECIPIENT, "Forwarded", 1, "482915");
+
+        OtpWorkspace.CodeState state = OtpWorkspace.state(app, store,
+                "482915", "+919810000111", now);
+        assertTrue(state.relayed);
+        assertFalse(state.failed);
+        assertTrue(state.label.contains(RECIPIENT));
+    }
 }

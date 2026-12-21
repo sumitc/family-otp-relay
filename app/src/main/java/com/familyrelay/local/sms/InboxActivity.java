@@ -864,7 +864,7 @@ public final class InboxActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_conversation_title)
                 .setMessage(getString(R.string.delete_conversation_message,
-                        SmsRepository.title(conversation.title)))
+                        SmsRepository.title(this, conversation.title)))
                 .setPositiveButton(R.string.delete, (dialog, which) -> new Thread(() -> {
                     boolean removed = SmsRepository.deleteThread(this, conversation.threadId);
                     main.post(() -> {

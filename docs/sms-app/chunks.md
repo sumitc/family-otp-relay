@@ -515,6 +515,19 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: delivery ticks are only live if the open thread watches the provider;
   a screen reload alone never sees a background status update.
 
+**M7.i Contact-name default, code state lookup, compact relay header** — done (alpha34)
+- Files: `ContactNames`, `OtpWorkspace`, `CodesActivity`,
+  `RelaySettingsActivity`, `RelayContacts`, `MessageNotifications`,
+  strings, UX/unit tests, `VERSION`, `README`.
+- Built: contact names show by default when `READ_CONTACTS` is already
+  granted (no startup prompt); code forwarding state lookup normalises sender
+  digits so formatted numbers still match; Codes relay header is two lines
+  (Forwarding On/Off toggle + More settings, then recipient chips) and More
+  settings opens a page (no popup, no phonebook add option, QR only).
+- Verified: unit suite, UX suite (29 contracts), docs/mobile checks, APK.
+- Learned: a permission-gated feature needs a sane default when permission is
+  already present; sender formatting breaks exact-string event lookup.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

@@ -39,15 +39,23 @@ final class OtpWorkspace {
     /** Best effort: exact for new events, sender + one-hour window for old ones. */
     static CodeState state(Context context, RelayStore store,
                            String code, String sender, long date) {
-        JSONArray events = store.otpEvents();
+        JSONArray events;
+        try {
+            events = store.otpEvents();
+        } catch (RuntimeException e) {
+            return null;
+        }
         JSONObject exact = null;
         JSONObject recent = null;
         try {
             for (int i = 0; i < events.length(); i++) {
-                JSONObject event = events.getJSONObject(i);
+                JSONObject event = events.optJSONObject(i);
+                if (event == null) {
+                    continue;
+                }
                 String eventCode = event.optString("code", "");
                 boolean codeMatch = code.equals(eventCode);
-                boolean senderMatch = sender.equals(event.optString("sender", ""));
+                boolean senderMatch = sameSender(sender, event.optString("sender", ""));
                 long gap = Math.abs(date - event.optLong("time", date));
                 if (codeMatch && senderMatch && gap <= 60 * 60 * 1000L) {
                     exact = event;
@@ -58,7 +66,7 @@ final class OtpWorkspace {
                     recent = event;
                 }
             }
-        } catch (JSONException ignored) {
+        } catch (RuntimeException ignored) {
             return null;
         }
         JSONObject event = exact != null ? exact : recent;
@@ -93,6 +101,38 @@ final class OtpWorkspace {
             }
         }
         return phone;
+    }
+
+    private static boolean sameSender(String a, String b) {
+        if (a == null || b == null) {
+            return false;
+        }
+        String left = a.trim();
+        String right = b.trim();
+        if (left.isEmpty() || right.isEmpty()) {
+            return false;
+        }
+        if (left.equalsIgnoreCase(right)) {
+            return true;
+        }
+        String ld = digits(left);
+        String rd = digits(right);
+        return ld != null && ld.equals(rd);
+    }
+
+    private static String digits(String value) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (Character.isDigit(c)) {
+                out.append(c);
+            }
+        }
+        if (out.length() < 7) {
+            return null;
+        }
+        String s = out.toString();
+        return s.length() > 10 ? s.substring(s.length() - 10) : s;
     }
 
     /** Compact mobile status card: one state/detail row and one 48dp action. */

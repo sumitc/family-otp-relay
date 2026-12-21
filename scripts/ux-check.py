@@ -349,6 +349,21 @@ def workspace_setup_and_contacts():
     return errors
 
 
+@case('workspace.single_code_list')
+def workspace_single_code_list():
+    errors = []
+    for stale in ('renderActivity', 'activityLog', 'otp_activity',
+                  'JSONArray events = store.otpEvents()'):
+        if stale in CODES:
+            errors.append('Codes still has a separate activity block: ' + stale)
+    row = method(CODES, 'row')
+    if 'OtpWorkspace.state(' not in row:
+        errors.append('relay state must stay merged into each code row')
+    if 'otp_activity' in STRINGS_EN or 'otp_activity' in STRINGS_HI:
+        errors.append('stale OTP activity heading string remains')
+    return errors
+
+
 @case('workspace.per_code_status')
 def workspace_per_code_status():
     errors = []
@@ -405,8 +420,8 @@ def workspace_notification_deep_link():
 @case('codes.otp_hub')
 def codes_otp_hub():
     errors = []
-    if 'store.otpEvents()' not in CODES + SETUP:
-        errors.append('Codes has no OTP activity log')
+    if 'OtpWorkspace.state(' not in CODES:
+        errors.append('code rows do not carry their own relay state')
     if 'ScanActivity.class' not in CODES + SETUP:
         errors.append('QR scan does not open the scanner')
     if 'R.string.codes_and_forwarding' not in CODES:

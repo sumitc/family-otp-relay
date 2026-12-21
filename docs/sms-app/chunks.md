@@ -549,6 +549,14 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: a static status label beside actions reads as a broken button; keep
   list rows informational and move destructive actions to long-press.
 
+**M7.l One codes list, no separate activity feed** — in progress (alpha37)
+- Files: `CodesActivity`, strings, UX suite, `VERSION`, `README`.
+- Built: removed the trailing "OTP activity" block from Codes. Every code row
+  already carries its sender, time and relay state, so a second metadata list
+  at the bottom was a duplicate that forced extra scrolling.
+- Learned: if a row already shows the state, do not add a second feed of the
+  same events below it; keep one list as the source of truth.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

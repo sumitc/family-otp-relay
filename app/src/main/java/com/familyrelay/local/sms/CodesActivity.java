@@ -24,11 +24,6 @@ import com.familyrelay.local.ContactCard;
 import com.familyrelay.local.RelayNotifications;
 import com.familyrelay.local.RelayStore;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
-
 import java.util.Calendar;
 import java.util.List;
 
@@ -43,7 +38,6 @@ public final class CodesActivity extends Activity {
     private LinearLayout relayCard;
     private LinearLayout secondaryRow;
     private LinearLayout list;
-    private LinearLayout activityLog;
     private TextView status;
     private ScrollView scroll;
     private boolean focusNewest;
@@ -77,7 +71,6 @@ public final class CodesActivity extends Activity {
         focusNewest = getIntent().getBooleanExtra("focus_newest", false);
         setContentView(build());
         renderRelay();
-        renderActivity();
         load();
         Diagnostics.record("codes ready in " + (SystemClock.uptimeMillis() - started) + "ms");
     }
@@ -149,9 +142,6 @@ public final class CodesActivity extends Activity {
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         content.addView(list);
-        activityLog = new LinearLayout(this);
-        activityLog.setOrientation(LinearLayout.VERTICAL);
-        content.addView(activityLog);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -192,7 +182,6 @@ public final class CodesActivity extends Activity {
                 rowParams.topMargin = Tokens.dp(this, 2);
                 relayCard.addView(secondaryRow, rowParams);
             }
-            renderActivity();
             return;
         }
 
@@ -266,7 +255,6 @@ public final class CodesActivity extends Activity {
         LinearLayout.LayoutParams ps = new LinearLayout.LayoutParams(-1, -2);
         ps.topMargin = Tokens.dp(this, 2);
         relayCard.addView(peopleScroll, ps);
-        renderActivity();
         if (currentCodes != null) {
             render(currentCodes);
         }
@@ -289,29 +277,6 @@ public final class CodesActivity extends Activity {
             secondaryRow.addView(separator, separatorParams);
         }
         secondaryRow.addView(action, new LinearLayout.LayoutParams(0, -2, 1f));
-    }
-
-    /** Short OTP activity section; codes stay read-only above it. */
-    private void renderActivity() {
-        activityLog.removeAllViews();
-        JSONArray events = store.otpEvents();
-        if (events.length() == 0) {
-            return;
-        }
-        activityLog.addView(OtpWorkspace.text(this,
-                getString(R.string.otp_activity), 12, Tokens.TEXT_SECONDARY, true));
-        try {
-            int shown = Math.min(3, events.length());
-            for (int i = events.length() - 1, n = 0; i >= 0 && n < shown; i--, n++) {
-                JSONObject event = events.getJSONObject(i);
-                String line = event.optString("sender", "") + " \u00b7 "
-                        + OtpWorkspace.time(this, event.optLong("time", 0));
-                activityLog.addView(OtpWorkspace.text(this, line, 11,
-                        Tokens.TEXT_SECONDARY, false));
-            }
-        } catch (JSONException ignored) {
-            // Skip a malformed event; never show raw JSON in the UI.
-        }
     }
 
     @Override

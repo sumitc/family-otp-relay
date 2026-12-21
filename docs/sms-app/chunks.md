@@ -528,7 +528,7 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: a permission-gated feature needs a sane default when permission is
   already present; sender formatting breaks exact-string event lookup.
 
-**M7.j Unread row time, QR-only cleanup** — in progress (alpha35)
+**M7.j Unread row time, QR-only cleanup** — done (alpha35)
 - Files: `InboxActivity`, `RelaySetup`, `RelayContacts`, strings, unit/UX
   tests, `VERSION`, `README`.
 - Fix: the inbox time column now has a fixed 72dp width and the time view is

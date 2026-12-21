@@ -106,29 +106,32 @@ public final class RelaySettingsActivity extends Activity {
         }
         for (ContactCard contact : contacts) {
             boolean isSelected = contact.phone.equals(selected);
+            boolean names = store.showNames();
+            String label = names ? contact.name : contact.phone;
             LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(0, Tokens.dp(this, 10), 0, Tokens.dp(this, 10));
+            row.setMinimumHeight(Tokens.dp(this, 56));
 
-            TextView name = OtpWorkspace.text(this, store.showNames() ? contact.name : contact.phone,
-                    15, isSelected ? Tokens.PRIMARY : Tokens.TEXT, isSelected);
-            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
-
-            if (!isSelected) {
-                row.addView(action(getString(R.string.forward_to_person), v -> {
-                    if (store.enabled()) {
-                        store.setEnabled(false);
-                        RelayNotifications.refresh(this);
-                    }
-                    store.select(contact.phone);
-                    render();
-                }));
-            } else {
-                TextView badge = OtpWorkspace.text(this, getString(R.string.forwarding_to_short), 12, Tokens.PRIMARY, false);
-                row.addView(badge, new LinearLayout.LayoutParams(-2, -2));
+            // A plain list: name + number. The selected recipient is shown by
+            // the blue label only; switching stays on the Codes recipient chips.
+            TextView name = OtpWorkspace.text(this, label, 15,
+                    isSelected ? Tokens.PRIMARY : Tokens.TEXT, isSelected);
+            row.addView(name);
+            if (names) {
+                TextView phone = OtpWorkspace.text(this, contact.phone, 12,
+                        Tokens.TEXT_SECONDARY, false);
+                LinearLayout.LayoutParams number = new LinearLayout.LayoutParams(-2, -2);
+                number.topMargin = Tokens.dp(this, 2);
+                row.addView(phone, number);
             }
-            row.addView(action(getString(R.string.remove), v -> confirmRemove(contact, isSelected)));
+            row.setContentDescription(label + (names ? ", " + contact.phone : "")
+                    + (isSelected ? ", " + getString(R.string.forwarding_to_short) : "")
+                    + ", " + getString(R.string.remove_contact_hint));
+            row.setOnLongClickListener(v -> {
+                confirmRemove(contact, isSelected);
+                return true;
+            });
             list.addView(row);
             View line = new View(this);
             line.setBackgroundColor(Tokens.OUTLINE);

@@ -15,6 +15,7 @@ CODES = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/CodesActivity.java'
 WORKSPACE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/OtpWorkspace.java').read_text()
 SETUP = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelaySetup.java').read_text()
 RELAY_CONTACTS = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelayContacts.java').read_text()
+RELAY_SETTINGS = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelaySettingsActivity.java').read_text()
 INBOX = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/InboxActivity.java').read_text()
 THREAD = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ThreadActivity.java').read_text()
 COMPOSE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ComposeActivity.java').read_text()
@@ -191,6 +192,24 @@ def workspace_qr_only_registration():
                   'pickContact', 'requestCode == 60'):
         if stale in SETUP or stale in RELAY_CONTACTS:
             errors.append('phonebook registration path survived: ' + stale)
+    return errors
+
+
+@case('workspace.settings_people_list')
+def workspace_settings_people_list():
+    errors = []
+    render = method(RELAY_SETTINGS, 'render')
+    for token in ('contact.name', 'contact.phone',
+                  'setOnLongClickListener', 'confirmRemove(contact, isSelected)',
+                  'remove_contact_hint'):
+        if token not in render:
+            errors.append('settings people list lost ' + token)
+    for stale in ('action(getString(R.string.forward_to_person)',
+                  'R.string.forwarding_to_short), 12',
+                  'action(getString(R.string.remove)'):
+        if stale in render:
+            errors.append('settings row still has a dead/right-side text action: '
+                          + stale)
     return errors
 
 
@@ -627,7 +646,7 @@ def main():
         sys.exit(1)
     print(f'UX CHECK PASS — {total} cases '
           '(keyboard, live ticks, contact names, row time, Codes, QR-only, '
-          'a11y, i18n, dialogs)')
+          'settings list, a11y, i18n, dialogs)')
 
 
 if __name__ == '__main__':

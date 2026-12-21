@@ -540,6 +540,15 @@ Read only what the chunk lists. These cover almost everything:
 - Regression: new UX cases `inbox.unread_time_column` and
   `workspace.qr_only_registration`, plus `SmsRepositoryTest` minute tests.
 
+**M7.k Plain forwarding settings people list** — in progress (alpha36)
+- Files: `RelaySettingsActivity`, strings, UX suite, `VERSION`, `README`.
+- Built: registered people are a simple name + phone list. The dead "Selected"
+  badge and the right-side "Use for forwarding" / "Remove" text actions are
+  gone; the selected recipient is shown by a blue label only. Long-press a row
+  to remove (existing confirm dialog). Recipient switching stays on Codes chips.
+- Learned: a static status label beside actions reads as a broken button; keep
+  list rows informational and move destructive actions to long-press.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

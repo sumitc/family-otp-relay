@@ -368,6 +368,19 @@ def workspace_single_code_list():
     return errors
 
 
+@case('codes.live_sync')
+def codes_live_sync():
+    errors = []
+    for token in ('registerContentObserver', 'Telephony.Sms.CONTENT_URI',
+                  'unregisterContentObserver', 'store.registerListener',
+                  'store.unregisterListener', 'load(true)'):
+        if token not in CODES:
+            errors.append('Codes may show stale OTPs: missing ' + token)
+    if 'CACHE_TTL_MS' in CODES and 'load(boolean force)' not in CODES:
+        errors.append('cache TTL can block forced refresh')
+    return errors
+
+
 @case('workspace.per_code_status')
 def workspace_per_code_status():
     errors = []

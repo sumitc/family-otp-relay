@@ -569,6 +569,15 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: keep row tap for navigation but leave the Copy chip as its own tap
   target; menu items must not duplicate visible primary controls.
 
+**M7.n Codes live sync** — in progress (alpha39)
+- Files: `CodesActivity`, UX suite, `VERSION`, `README`.
+- Fix: Codes now observes SMS provider changes and RelayStore preference
+  changes while visible, and forces reload on resume; cache TTL no longer
+  blocks a forced refresh. This keeps new OTP rows and forwarded/stayed state
+  in sync.
+- Learned: a static cache is only safe when there is an invalidation path for
+  both the provider source and local relay-state updates.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

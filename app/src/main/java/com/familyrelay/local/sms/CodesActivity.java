@@ -5,11 +5,15 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.ContentObserver;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Telephony;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +45,22 @@ public final class CodesActivity extends Activity {
     private TextView status;
     private ScrollView scroll;
     private boolean focusNewest;
+    private final Runnable reload = () -> {
+        renderRelay();
+        load(true);
+    };
+    private final ContentObserver smsObserver = new ContentObserver(main) {
+        @Override
+        public void onChange(boolean selfChange) {
+            main.removeCallbacks(reload);
+            main.postDelayed(reload, 250L);
+        }
+    };
+    private final SharedPreferences.OnSharedPreferenceChangeListener storeListener =
+            (prefs, key) -> {
+                main.removeCallbacks(reload);
+                main.postDelayed(reload, 150L);
+            };
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -280,11 +300,27 @@ public final class CodesActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        getContentResolver().registerContentObserver(
+                Telephony.Sms.CONTENT_URI, true, smsObserver);
+        store.registerListener(storeListener);
+    }
+
+    @Override
+    protected void onStop() {
+        getContentResolver().unregisterContentObserver(smsObserver);
+        store.unregisterListener(storeListener);
+        main.removeCallbacks(reload);
+        super.onStop();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (store != null) {
             renderRelay();
-            load();
+            load(true);
         }
     }
 
@@ -306,8 +342,12 @@ public final class CodesActivity extends Activity {
     private List<SmsRepository.Code> currentCodes;
 
     private void load() {
+        load(false);
+    }
+
+    private void load(boolean force) {
         long now = System.currentTimeMillis();
-        if (cache != null && now - cacheAt < CACHE_TTL_MS) {
+        if (!force && cache != null && now - cacheAt < CACHE_TTL_MS) {
             render(cache);
             refreshSilently();
             return;
@@ -342,7 +382,6 @@ public final class CodesActivity extends Activity {
                     cache = codes;
                     cacheAt = System.currentTimeMillis();
                     if (!isFinishing()) {
-                        // Only rerender if list changed to avoid jank.
                         render(codes);
                     }
                 });

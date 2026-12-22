@@ -569,7 +569,7 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: keep row tap for navigation but leave the Copy chip as its own tap
   target; menu items must not duplicate visible primary controls.
 
-**M7.n Codes live sync** — in progress (alpha39)
+**M7.n Codes live sync** — done (alpha39)
 - Files: `CodesActivity`, UX suite, `VERSION`, `README`.
 - Fix: Codes now observes SMS provider changes and RelayStore preference
   changes while visible, and forces reload on resume; cache TTL no longer

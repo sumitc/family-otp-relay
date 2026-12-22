@@ -74,11 +74,18 @@ final class OtpWorkspace {
             return new CodeState(false, false,
                     context.getString(R.string.stayed_on_phone));
         }
+        String status = event.optString("status", "");
+        // A forwarded OTP received on this phone stays here; skipping a relay
+        // loop is not a forwarding failure for the person who received it.
+        if (status.startsWith("Received forwarded OTP")
+                || status.startsWith("Skipped: forward from an unregistered sender")) {
+            return new CodeState(false, false,
+                    context.getString(R.string.stayed_on_phone));
+        }
         boolean failed = event.optBoolean("failed", false)
-                || event.optString("status", "").startsWith("Failed")
-                || event.optString("status", "").startsWith("Skipped");
+                || status.startsWith("Failed")
+                || status.startsWith("Skipped");
         if (failed) {
-            String status = event.optString("status", "");
             if (status.isEmpty()) {
                 status = context.getString(R.string.forward_not_sent);
             }

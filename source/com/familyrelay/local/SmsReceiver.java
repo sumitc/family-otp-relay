@@ -52,7 +52,6 @@ extends BroadcastReceiver {
 
     public static void process(Context context, Intent intent) {
         String ownPhone;
-        String original;
         SmsMessage[] messages;
         RelayStore store = new RelayStore(context);
         if (context.checkSelfPermission("android.permission.RECEIVE_SMS") != 0) {
@@ -84,9 +83,8 @@ extends BroadcastReceiver {
             text.append(part.getMessageBody());
         }
         String body = text.toString();
-        boolean relayed = body.trim().startsWith("[Family Relay]");
-        String string2 = original = relayed ? body.trim().substring("[Family Relay]".length()) : body;
-        String code = OtpDetector.findCode(original);
+        boolean relayed = body.trim().startsWith(OtpDetector.RELAY_PREFIX);
+        String code = OtpDetector.findCode(body);
         if (code == null) {
             return;
         }

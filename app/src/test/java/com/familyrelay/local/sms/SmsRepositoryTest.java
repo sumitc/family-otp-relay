@@ -109,4 +109,88 @@ public class SmsRepositoryTest {
         assertNull(SmsRepository.label(people(), ""));
         assertNull(SmsRepository.label(people(), "9"));
     }
+
+    @Test
+    public void codesIncludesForwardedRelaySmsWithTheRealCode() {
+        android.content.Context app = org.robolectric.RuntimeEnvironment.getApplication();
+        long now = System.currentTimeMillis();
+        android.database.MatrixCursor rows = new android.database.MatrixCursor(
+                new String[]{"_id", "thread_id", "address", "body", "date"});
+        addInboxRow(rows, 3, 7, "+919812345678",
+                "[Family Relay]\nFrom: 51234\nYour OTP is 777888. Do not share it.",
+                now);
+        addInboxRow(rows, 2, 2, "VM-HDFCBK",
+                "Your OTP is 482915. Do not share it.", now - 1000L);
+        addInboxRow(rows, 1, 7, "+919812345678", "Dinner at 8?", now - 2000L);
+        org.robolectric.Shadows.shadowOf(app.getContentResolver()).setCursor(
+                android.provider.Telephony.Sms.CONTENT_URI,
+                new InMemoryCursor(rows));
+
+        java.util.List<SmsRepository.Code> codes = SmsRepository.codes(app, 20);
+        assertEquals(2, codes.size());
+        assertEquals("777888", codes.get(0).code);
+        assertEquals("+919812345678", codes.get(0).address);
+        assertEquals("482915", codes.get(1).code);
+    }
+
+    /** Minimal BaseCursor adapter so ShadowContentResolver can serve SMS rows. */
+    private static final class InMemoryCursor
+            extends org.robolectric.fakes.BaseCursor {
+        private final android.database.MatrixCursor rows;
+
+        InMemoryCursor(android.database.MatrixCursor rows) {
+            this.rows = rows;
+        }
+
+        @Override
+        public int getCount() {
+            return rows.getCount();
+        }
+
+        @Override
+        public int getPosition() {
+            return rows.getPosition();
+        }
+
+        @Override
+        public boolean moveToPosition(int position) {
+            return rows.moveToPosition(position);
+        }
+
+        @Override
+        public boolean moveToNext() {
+            return rows.moveToNext();
+        }
+
+        @Override
+        public int getColumnIndex(String columnName) {
+            return rows.getColumnIndex(columnName);
+        }
+
+        @Override
+        public String[] getColumnNames() {
+            return rows.getColumnNames();
+        }
+
+        @Override
+        public String getString(int index) {
+            return rows.getString(index);
+        }
+
+        @Override
+        public long getLong(int index) {
+            return rows.getLong(index);
+        }
+
+        @Override
+        public void close() {
+            rows.close();
+        }
+    }
+
+    private static void addInboxRow(android.database.MatrixCursor rows, long id,
+                                    long threadId, String address, String body,
+                                    long date) {
+        rows.addRow(new Object[]{id, threadId, address, body, date});
+    }
 }

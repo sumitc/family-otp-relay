@@ -95,6 +95,15 @@ public class MessageClassifierTest {
     }
 
     @Test
+    public void forwardedRelayOtpIsTransactionalAndNotSilent() {
+        Result result = classify("+919876543210",
+                "[Family Relay]\nFrom: 51234\nYour OTP is 482915. Do not share.");
+        assertEquals(Category.TRANSACTIONAL, result.category);
+        assertTrue(result.otp);
+        assertFalse(result.silent());
+    }
+
+    @Test
     public void cleanupKeepsCodeAndCleansOnlyOldPromo() {
         long now = 1000L * 24 * 60 * 60 * 1000;
         long cutoff = now - Cleanup.AGE_MILLIS;

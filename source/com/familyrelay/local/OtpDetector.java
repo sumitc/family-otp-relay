@@ -22,22 +22,34 @@ public final class OtpDetector {
 
     /** Returns the first code that satisfies the same rules as {@link #isOtp}. */
     public static String findCode(String body) {
-        if (body == null || body.trim().isEmpty() || body.length() > 4000 || body.trim().startsWith(RELAY_PREFIX)) {
+        if (body == null || body.trim().isEmpty() || body.length() > 4000) {
             return null;
         }
-        Matcher context = CONTEXT.matcher(body);
+        String text = body.trim();
+        if (text.startsWith(RELAY_PREFIX)) {
+            text = text.substring(RELAY_PREFIX.length()).trim();
+            int line = text.indexOf('\n');
+            if (text.regionMatches(true, 0, "From:", 0, 5) && line >= 0) {
+                // The relayed sender label is not part of the OTP body.
+                text = text.substring(line + 1).trim();
+            }
+            if (text.isEmpty()) {
+                return null;
+            }
+        }
+        Matcher context = CONTEXT.matcher(text);
         while (context.find()) {
-            Matcher candidate = CODE.matcher(body);
+            Matcher candidate = CODE.matcher(text);
             while (candidate.find()) {
                 int next;
                 int gap = Math.max(0, Math.max(context.start() - candidate.end(), candidate.start() - context.end()));
                 if (gap > 90) continue;
-                String before = body.substring(Math.max(0, candidate.start() - 15), candidate.start());
-                String after = body.substring(candidate.end(), Math.min(body.length(), candidate.end() + 15));
+                String before = text.substring(Math.max(0, candidate.start() - 15), candidate.start());
+                String after = text.substring(candidate.end(), Math.min(text.length(), candidate.end() + 15));
                 if (MONEY_BEFORE.matcher(before).find() || MONEY_AFTER.matcher(after).find()) continue;
-                int previous = candidate.start() == 0 ? 32 : (int)body.charAt(candidate.start() - 1);
-                int n = next = candidate.end() == body.length() ? 32 : (int)body.charAt(candidate.end());
-                if ("/.-+=:".indexOf(previous) >= 0 && candidate.start() > 1 && Character.isDigit(body.charAt(candidate.start() - 2)) || "/.-".indexOf(next) >= 0 && candidate.end() + 1 < body.length() && Character.isDigit(body.charAt(candidate.end() + 1)) || previous == 43 || previous == 61 || previous == 47 || previous == 63 || before.matches("(?s).*\\d[ -]$") || after.matches("(?s)^[ -]\\d.*")) continue;
+                int previous = candidate.start() == 0 ? 32 : (int)text.charAt(candidate.start() - 1);
+                int n = next = candidate.end() == text.length() ? 32 : (int)text.charAt(candidate.end());
+                if ("/.-+=:".indexOf(previous) >= 0 && candidate.start() > 1 && Character.isDigit(text.charAt(candidate.start() - 2)) || "/.-".indexOf(next) >= 0 && candidate.end() + 1 < text.length() && Character.isDigit(text.charAt(candidate.end() + 1)) || previous == 43 || previous == 61 || previous == 47 || previous == 63 || before.matches("(?s).*\\d[ -]$") || after.matches("(?s)^[ -]\\d.*")) continue;
                 return candidate.group();
             }
         }

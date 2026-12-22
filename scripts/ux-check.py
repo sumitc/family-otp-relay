@@ -393,7 +393,7 @@ def workspace_per_code_status():
             errors.append(f'workspace is missing {token}')
     if 'put("code", code.trim())' not in STORE:
         errors.append('relay events do not store the detected code')
-    if 'OtpDetector.findCode(original)' not in RECEIVER:
+    if 'OtpDetector.findCode(body)' not in RECEIVER:
         errors.append('receive path does not detect the code for the event')
     if '.put("code", code == null' not in QUEUE:
         errors.append('queued jobs do not carry the code through retries')
@@ -406,11 +406,35 @@ def workspace_status_lookup():
     body = method(WORKSPACE, 'state')
     for token in ('code.equals(eventCode)', 'sameSender(',
                   '60 * 60 * 1000L', 'exact != null ? exact : recent',
-                  'optBoolean("failed"', 'startsWith("Skipped")'):
+                  'optBoolean("failed"', 'startsWith("Skipped")',
+                  'startsWith("Received forwarded OTP")',
+                  'startsWith("Skipped: forward from an unregistered sender")'):
         if token not in body:
             errors.append(f'status lookup lost {token}')
     if 'recipientName(store, recipient)' not in body:
         errors.append('forwarded label ignores the chosen contact name')
+    return errors
+
+
+@case('codes.forwarded_relay_otp')
+def codes_forwarded_relay_otp():
+    """Forwarded [Family Relay] OTPs must appear in Codes with the real code."""
+    errors = []
+    detector = (ROOT / 'source/com/familyrelay/local/OtpDetector.java').read_text()
+    find_code = method(detector, 'findCode')
+    for token in ('startsWith(RELAY_PREFIX)', 'regionMatches(true, 0, "From:", 0, 5)',
+                  'text.substring(line + 1)', 'CONTEXT.matcher(text)'):
+        if token not in find_code:
+            errors.append('detector lost forwarded relay handling: ' + token)
+    if 'OtpDetector.findCode(body)' not in SMS_REPO:
+        errors.append('Codes query stopped using the forwarded-aware detector')
+    if 'OtpDetector.isOtp(text)' not in (ROOT / 'app/src/main/java/com/familyrelay/local/sms/MessageClassifier.java').read_text():
+        errors.append('classifier stopped using the forwarded-aware detector')
+    receive = method(RECEIVER, 'process')
+    if 'startsWith(OtpDetector.RELAY_PREFIX)' not in receive:
+        errors.append('receive path lost the relay-loop guard')
+    if 'OtpDetector.findCode(body)' not in receive:
+        errors.append('receive path and Codes disagree on the detected code')
     return errors
 
 

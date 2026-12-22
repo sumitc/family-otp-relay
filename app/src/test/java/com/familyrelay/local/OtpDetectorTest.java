@@ -42,8 +42,33 @@ public class OtpDetectorTest {
     }
 
     @Test
-    public void ignoresRelayPrefix() {
-        assertFalse(OtpDetector.isOtp("[Family Relay] Your OTP is 482915"));
+    public void readsRelayPrefixAsOtp() {
+        assertTrue(OtpDetector.isOtp("[Family Relay]\nFrom: +919876543210\nYour OTP is 482915"));
+        assertEquals("482915", OtpDetector.findCode("[Family Relay]\nFrom: +919876543210\nYour OTP is 482915"));
+    }
+
+    @Test
+    public void ignoresRelayedFromHeaderWhenPickingTheCode() {
+        // RelayQueue.forward adds "From: <original sender>"; a short sender code
+        // must never be copied instead of the actual OTP.
+        assertEquals("482915", OtpDetector.findCode(
+                "[Family Relay]\nFrom: 51234\nYour OTP is 482915. Do not share."));
+        assertEquals("482915", OtpDetector.findCode(
+                "[Family Relay]\nFrom: VM-HDFCBK\nYour OTP is 482915."));
+        assertEquals("482915", OtpDetector.findCode(
+                "[Family Relay]\nFrom: +91 98765 43210\nYour OTP is 482915."));
+    }
+
+    @Test
+    public void readsHindiForwardedOtp() {
+        assertEquals("482915", OtpDetector.findCode(
+                "[Family Relay]\nFrom: 51234\n\u0906\u092a\u0915\u093e \u0913\u091f\u0940\u092a\u0940 482915 \u0939\u0948"));
+    }
+
+    @Test
+    public void emptyRelayPrefixIsNotAnOtp() {
+        assertNull(OtpDetector.findCode("[Family Relay]"));
+        assertNull(OtpDetector.findCode("[Family Relay]\nFrom: +919876543210"));
     }
 
     @Test

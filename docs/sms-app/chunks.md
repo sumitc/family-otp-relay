@@ -578,6 +578,28 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: a static cache is only safe when there is an invalidation path for
   both the provider source and local relay-state updates.
 
+**M7.o Forwarded relay SMS appears in Codes** — done (alpha40)
+- Files: `OtpDetector`, `SmsReceiver`, `OtpWorkspace`, `SmsRepositoryTest`,
+  `OtpDetectorTest`, `MessageClassifierTest`, `OtpWorkspaceTest`, UX suite,
+  `VERSION`, `README`.
+- Fix: `OtpDetector.findCode` used to reject any message starting with
+  `[Family Relay]`, so a forwarded OTP received as a normal SMS was ignored by
+  Codes (and by classification). It now strips the relay prefix and the
+  `From:` header line, so short numeric sender codes such as `51234` can never
+  be picked instead of the real OTP. `SmsReceiver.process` uses the same
+  detector on the full body, so Codes and relay state agree on the code; the
+  `relayed` guard still stops a forwarding loop.
+- Status: `OtpWorkspace.state` treats both forwarded-receive statuses
+  (registered and unregistered forwarder) as "Stayed on this phone" instead of
+  a red "Skipped" failure.
+- Verified: unit suite (63 tests), UX suite (36 cases), API 35 emulator — a
+  `[Family Relay]\nFrom: 51234\nYour OTP is 777888` inbox row appears in Codes
+  as `777888`, tapping it opens the real thread with the full message.
+- Learned: provider-delivered forwarded messages are real SMS rows and must be
+  detectable by the Codes view; only the forwarding loop must skip them, and
+  stripping the relay prefix without stripping `From:` risks copying the
+  original sender's shortcode instead of the OTP.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

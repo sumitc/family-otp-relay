@@ -92,4 +92,29 @@ public class OtpWorkspaceTest {
         assertFalse(state.failed);
         assertTrue(state.label.contains(RECIPIENT));
     }
+
+    @Test
+    public void receivedForwardedOtpStaysOnPhone() {
+        store.newOtpEvent(SENDER, "+919812345678",
+                "Received forwarded OTP from registered user; skipped forwarding to prevent a loop",
+                0, "482915");
+
+        OtpWorkspace.CodeState state = OtpWorkspace.state(app, store,
+                "482915", SENDER, now);
+        assertFalse(state.relayed);
+        assertFalse(state.failed);
+        assertEquals(app.getString(R.string.stayed_on_phone), state.label);
+    }
+
+    @Test
+    public void forwardedOtpFromUnregisteredPersonIsNotAFailure() {
+        store.newOtpEvent(SENDER, "",
+                "Skipped: forward from an unregistered sender", 0, "482915");
+
+        OtpWorkspace.CodeState state = OtpWorkspace.state(app, store,
+                "482915", SENDER, now);
+        assertFalse(state.relayed);
+        assertFalse(state.failed);
+        assertEquals(app.getString(R.string.stayed_on_phone), state.label);
+    }
 }

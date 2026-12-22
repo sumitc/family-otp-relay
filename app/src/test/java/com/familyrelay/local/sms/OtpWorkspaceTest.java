@@ -47,6 +47,7 @@ public class OtpWorkspaceTest {
         assertTrue(state.relayed);
         assertFalse(state.failed);
         assertTrue(state.label.contains("Anita"));
+        assertEquals(RECIPIENT, state.recipient);
     }
 
     @Test

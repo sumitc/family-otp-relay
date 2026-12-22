@@ -203,6 +203,8 @@
     <string name="stayed_on_phone">इस फ़ोन पर रहा</string>
     <string name="forward_not_sent">फ़ॉरवर्ड नहीं भेजा गया</string>
     <string name="forwarded_state">%1$s को फ़ॉरवर्ड किया</string>
+    <string name="relay_message_title">रिले संदेश</string>
+    <string name="open_conversation">बातचीत खोलें</string>
     <string name="forwarding_to">फ़ॉरवर्डिंग: </string>
     <string name="remove_contact_question">हटाएँ </string>
     <string name="remove_active_contact">इससे फ़ॉरवर्डिंग भी रुकेगी।</string>

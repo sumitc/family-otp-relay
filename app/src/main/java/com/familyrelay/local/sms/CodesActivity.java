@@ -25,6 +25,7 @@ import android.widget.Toast;
 import com.familyrelay.local.R;
 
 import com.familyrelay.local.ContactCard;
+import com.familyrelay.local.OtpDetector;
 import com.familyrelay.local.RelayNotifications;
 import com.familyrelay.local.RelayStore;
 
@@ -484,11 +485,26 @@ public final class CodesActivity extends Activity {
     }
 
     private void openMessage(SmsRepository.Code code) {
+        OtpWorkspace.CodeState relay = OtpWorkspace.state(this, store,
+                code.code, code.address, code.date);
+        if (relay != null && relay.relayed && relay.recipient != null) {
+            // Show the exact [Family Relay] SMS so the sender can confirm it.
+            String forwarded = OtpDetector.RELAY_PREFIX + "\nFrom: "
+                    + code.address + "\n" + code.body;
+            OtpWorkspace.showRelayMessage(this, relay.label, forwarded,
+                    () -> openConversation(relay.recipient));
+            return;
+        }
         if (code.threadId <= 0) {
             Toast.makeText(this, R.string.conversation_not_found, Toast.LENGTH_SHORT).show();
             return;
         }
         startActivity(ThreadActivity.intent(this, code.threadId, code.address));
+    }
+
+    private void openConversation(String address) {
+        long threadId = SmsRepository.threadIdFor(this, address);
+        startActivity(ThreadActivity.intent(this, threadId, address));
     }
 
     private void copy(String code) {

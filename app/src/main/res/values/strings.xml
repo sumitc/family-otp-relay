@@ -203,6 +203,8 @@
     <string name="stayed_on_phone">Stayed on this phone</string>
     <string name="forward_not_sent">Forward was not sent</string>
     <string name="forwarded_state">Forwarded to %1$s</string>
+    <string name="relay_message_title">Relay message</string>
+    <string name="open_conversation">Open conversation</string>
     <string name="forwarding_to">Forwarding to </string>
     <string name="remove_contact_question">Remove </string>
     <string name="remove_active_contact">Pauses forwarding too.</string>

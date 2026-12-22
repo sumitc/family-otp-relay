@@ -1,13 +1,16 @@
 package com.familyrelay.local.sms;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.familyrelay.local.R;
 import com.familyrelay.local.RelayStore;
+import com.familyrelay.local.UiProtection;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -28,11 +31,18 @@ final class OtpWorkspace {
         final boolean relayed;
         final boolean failed;
         final String label;
+        /** Phone number the OTP was forwarded to, when relayed. */
+        final String recipient;
 
         CodeState(boolean relayed, boolean failed, String label) {
+            this(relayed, failed, label, null);
+        }
+
+        CodeState(boolean relayed, boolean failed, String label, String recipient) {
             this.relayed = relayed;
             this.failed = failed;
             this.label = label;
+            this.recipient = recipient;
         }
     }
 
@@ -98,7 +108,7 @@ final class OtpWorkspace {
         }
         String name = store.showNames() ? recipientName(store, recipient) : recipient;
         return new CodeState(true, false,
-                context.getString(R.string.forwarded_state, name));
+                context.getString(R.string.forwarded_state, name), recipient);
     }
 
     private static String recipientName(RelayStore store, String phone) {
@@ -206,6 +216,29 @@ final class OtpWorkspace {
         copy.setContentDescription(context.getString(R.string.copy_code_action, code));
         copy.setOnClickListener(click);
         return copy;
+    }
+
+    /** Confirmation for a forwarded code: shows the exact relay SMS and its thread. */
+    static void showRelayMessage(Context context, String label, String message,
+                                Runnable openConversation) {
+        LinearLayout layout = dialogLayout(context);
+        TextView subtitle = text(context, label, 13, Tokens.PRIMARY, true);
+        subtitle.setPadding(0, Tokens.dp(context, 4), 0, Tokens.dp(context, 8));
+        layout.addView(subtitle);
+        TextView body = text(context, message, 14, Tokens.TEXT, false);
+        body.setTextIsSelectable(true);
+        ScrollView scroller = new ScrollView(context);
+        scroller.addView(body);
+        layout.addView(scroller, new LinearLayout.LayoutParams(-1, -2));
+
+        AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle(R.string.relay_message_title)
+                .setView(layout)
+                .setPositiveButton(R.string.open_conversation,
+                        (ignore, which) -> openConversation.run())
+                .setNegativeButton(R.string.close, null)
+                .create();
+        UiProtection.show(dialog);
     }
 
     static LinearLayout dialogLayout(Context context) {

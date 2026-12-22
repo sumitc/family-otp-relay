@@ -40,7 +40,7 @@ public class RelayQueueTest {
 
     private RelayQueue.Job job(String id, String body) {
         return new RelayQueue.Job(id, ME, body, "482915", RECIPIENT, 1,
-                store.consentVersion(), 0, RelayQueue.PENDING, null,
+                store.consentVersion(), 0, RelayQueue.PENDING, null, -1L,
                 System.currentTimeMillis(), 0L, 1, new java.util.ArrayList<>());
     }
 

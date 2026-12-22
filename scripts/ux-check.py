@@ -438,6 +438,31 @@ def codes_forwarded_relay_otp():
     return errors
 
 
+@case('codes.relay_message_confirmation')
+def codes_relay_message_confirmation():
+    """Tapping a forwarded code shows the exact relay SMS and its conversation."""
+    errors = []
+    open_message = method(CODES, 'openMessage')
+    for token in ('OtpWorkspace.state(', 'OtpWorkspace.showRelayMessage(',
+                  'OtpDetector.RELAY_PREFIX', 'openConversation(relay.recipient)',
+                  'ThreadActivity.intent(this, code.threadId, code.address)'):
+        if token not in open_message:
+            errors.append('code tap lost forwarded confirmation: ' + token)
+    dialog = method(WORKSPACE, 'showRelayMessage')
+    for token in ('R.string.relay_message_title', 'R.string.open_conversation',
+                  'setTextIsSelectable(true)', 'UiProtection.show(dialog)'):
+        if token not in dialog:
+            errors.append('relay confirmation dialog lost: ' + token)
+    dispatch = method(QUEUE, 'dispatch')
+    for token in ('SmsSender.writeRelay(', 'SmsSender.EXTRA_ROW',
+                  'markSubmitted(context, job.id, eventId, parts.size(), rowId)'):
+        if token not in dispatch:
+            errors.append('relay forward does not persist the sent SMS: ' + token)
+    if 'SmsSender.markStatus(context, rowId' not in (ROOT / 'source/com/familyrelay/local/SendResultReceiver.java').read_text():
+        errors.append('carrier result does not update the relay sent row')
+    return errors
+
+
 @case('workspace.notification_deep_link')
 def workspace_notification_deep_link():
     errors = []

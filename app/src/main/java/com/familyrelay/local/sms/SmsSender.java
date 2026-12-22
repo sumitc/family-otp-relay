@@ -19,7 +19,7 @@ import java.util.List;
 public final class SmsSender {
     static final String ACTION_SENT = "com.familyrelay.local.SMS_SENT";
     static final String ACTION_DELIVERED = "com.familyrelay.local.SMS_DELIVERED";
-    static final String EXTRA_ROW = "row_id";
+    public static final String EXTRA_ROW = "row_id";
 
     private SmsSender() {
     }
@@ -160,7 +160,16 @@ public final class SmsSender {
         }
     }
 
-    static void markStatus(Context context, long rowId, int status) {
+    /** Stores a forwarded relay SMS so it is visible in the recipient's thread. */
+    public static long writeRelay(Context context, String address, String body) {
+        long rowId = writeRow(context.getApplicationContext(), address, body, -1L);
+        if (rowId > 0) {
+            markStatus(context, rowId, Telephony.Sms.STATUS_PENDING);
+        }
+        return rowId;
+    }
+
+    public static void markStatus(Context context, long rowId, int status) {
         if (rowId <= 0) {
             return;
         }
@@ -175,7 +184,7 @@ public final class SmsSender {
         }
     }
 
-    static void mark(Context context, long rowId, int type) {
+    public static void mark(Context context, long rowId, int type) {
         ContentValues values = new ContentValues();
         values.put(Telephony.Sms.TYPE, type);
         try {

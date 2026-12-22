@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Telephony;
 import android.telephony.SmsManager;
 import android.telephony.SubscriptionManager;
 import android.util.Log;
@@ -14,6 +15,8 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import com.familyrelay.local.sms.SmsSender;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,6 +64,8 @@ public final class RelayQueue {
         int attempts;
         String state;
         String event;
+        /** Provider row of the sent relay message, reused across retries. */
+        long rowId;
         long created;
         long nextAttempt;
         int parts;
@@ -68,7 +73,7 @@ public final class RelayQueue {
 
         Job(String id, String sender, String body, String code, String recipient,
             int subscription, long consent, int attempts, String state,
-            String event, long created, long nextAttempt, int parts,
+            String event, long rowId, long created, long nextAttempt, int parts,
             List<Integer> done) {
             this.id = id;
             this.sender = sender;
@@ -80,6 +85,7 @@ public final class RelayQueue {
             this.attempts = attempts;
             this.state = state;
             this.event = event;
+            this.rowId = rowId;
             this.created = created;
             this.nextAttempt = nextAttempt;
             this.parts = parts;
@@ -102,6 +108,7 @@ public final class RelayQueue {
                     .put("attempts", attempts)
                     .put("state", state)
                     .put("event", event == null ? JSONObject.NULL : event)
+                    .put("row", rowId)
                     .put("created", created)
                     .put("next", nextAttempt)
                     .put("parts", parts)
@@ -127,6 +134,7 @@ public final class RelayQueue {
                     object.optInt("attempts", 0),
                     object.optString("state", PENDING),
                     object.isNull("event") ? null : object.optString("event", null),
+                    object.optLong("row", -1L),
                     object.optLong("created", System.currentTimeMillis()),
                     object.optLong("next", 0L),
                     object.optInt("parts", 1),
@@ -148,7 +156,7 @@ public final class RelayQueue {
             return;
         }
         Job job = new Job(UUID.randomUUID().toString(), sender, body, code,
-                recipient.phone, subscription, consent, 0, PENDING, null,
+                recipient.phone, subscription, consent, 0, PENDING, null, -1L,
                 System.currentTimeMillis(), 0L, 1, new ArrayList<>());
         if (!enqueue(context, job)) {
             store.newOtpEvent(sender, recipient.phone,
@@ -227,6 +235,10 @@ public final class RelayQueue {
                         .createForSubscriptionId(subscription)
                 : SmsManager.getSmsManagerForSubscriptionId(subscription);
         String forwarded = "[Family Relay]\nFrom: " + job.sender + "\n" + job.body;
+        // Persist the relay message as a real sent SMS so the sender can see it
+        // in the recipient's conversation, reusing the row across retries.
+        long rowId = job.rowId > 0 ? job.rowId
+                : SmsSender.writeRelay(context, recipient.phone, forwarded);
         ArrayList<String> parts = manager.divideMessage(forwarded);
         String eventId = store.newOtpEvent(job.sender, job.recipient,
                 "Sending: awaiting carrier result", parts.size(), job.code);
@@ -236,7 +248,8 @@ public final class RelayQueue {
                     .setAction(SUBMITTED_ACTION)
                     .setData(Uri.parse("familyrelay://sent/" + eventId + "/" + i))
                     .putExtra("event", eventId)
-                    .putExtra("part", i);
+                    .putExtra("part", i)
+                    .putExtra(SmsSender.EXTRA_ROW, rowId);
             sent.add(PendingIntent.getBroadcast(context, 0, callback, 0x44000000));
         }
         try {
@@ -244,8 +257,11 @@ public final class RelayQueue {
                     () -> manager.sendMultipartTextMessage(
                             recipient.phone, null, parts, sent, null));
             if (accepted) {
-                markSubmitted(context, job.id, eventId, parts.size());
+                markSubmitted(context, job.id, eventId, parts.size(), rowId);
             } else {
+                if (rowId > 0) {
+                    SmsSender.mark(context, rowId, Telephony.Sms.MESSAGE_TYPE_FAILED);
+                }
                 // Consent only moves forward, so this can never succeed later.
                 store.markSentResult(eventId, 0, false,
                         "forwarding was paused before sending");
@@ -253,6 +269,9 @@ public final class RelayQueue {
             }
         } catch (IllegalArgumentException | SecurityException
                  | UnsupportedOperationException e) {
+            if (rowId > 0) {
+                SmsSender.mark(context, rowId, Telephony.Sms.MESSAGE_TYPE_FAILED);
+            }
             Log.e(TAG, "Carrier SMS submission failed. Check SIM and permissions.");
             markFailure(context, store, job, eventId,
                     "SMS submission was rejected; check SIM and permissions");
@@ -361,13 +380,16 @@ public final class RelayQueue {
     }
 
     private static void markSubmitted(Context context, String id, String eventId,
-                                      int parts) {
+                                      int parts, long rowId) {
         synchronized (LOCK) {
             List<Job> jobs = load(context);
             Job found = find(jobs, id);
             if (found != null) {
                 found.state = SUBMITTED;
                 found.event = eventId;
+                if (rowId > 0) {
+                    found.rowId = rowId;
+                }
                 found.parts = Math.max(1, parts);
                 found.done.clear();
                 found.nextAttempt = 0L;

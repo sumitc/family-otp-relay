@@ -600,6 +600,21 @@ Read only what the chunk lists. These cover almost everything:
   stripping the relay prefix without stripping `From:` risks copying the
   original sender's shortcode instead of the OTP.
 
+**M7.p Relay message confirmation on code tap** — done (alpha41)
+- Files: `CodesActivity`, `OtpWorkspace`, `RelayQueue`, `SmsSender`,
+  `SendResultReceiver`, strings (en/hi), UX suite, `VERSION`, `README`.
+- Fix: forwarded OTPs now persist the `[Family Relay]` SMS as a real sent
+  provider row (reused across retries, status updated by carrier callback),
+  and tapping a forwarded code shows the exact relay message with an
+  "Open conversation" action to the registered family member's thread.
+- Verified: unit suite (63 tests), UX suite (37 cases), API 35 emulator —
+  injected `414141` created a `SENT` row to `+919876543210`; the Codes row
+  showed "Forwarded to MS Manchanda"; tapping it showed the exact
+  `[Family Relay]` message; "Open conversation" opened the family thread with
+  that message and `✓· Sent`.
+- Learned: the sender needs to see the actual forwarded message, not only a
+  status label; the system provider stays the single source of truth.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

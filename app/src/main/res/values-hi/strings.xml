@@ -40,6 +40,14 @@
     <string name="archived">संग्रहित</string>
     <string name="refresh">रीफ़्रेश</string>
     <string name="about_improm">Improm के बारे में</string>
+
+    <string name="open_message">संदेश खोलें</string>
+    <string name="conversation_not_found">बातचीत नहीं मिली</string>
+    <string name="theme">थीम: %1$s</string>
+    <string name="choose_theme">थीम चुनें</string>
+    <string name="theme_system">सिस्टम जैसा</string>
+    <string name="theme_light">हल्का</string>
+    <string name="theme_dark">गहरा</string>
     <string name="language">भाषा: %1$s</string>
     <string name="improm_relay">Improm रिले</string>
     <string name="show_my_qr">मेरा QR दिखाएँ</string>

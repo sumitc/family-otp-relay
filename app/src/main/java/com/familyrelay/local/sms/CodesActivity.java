@@ -434,12 +434,22 @@ public final class CodesActivity extends Activity {
         row.addView(OtpWorkspace.copyButton(this, code.code, primaryCopy,
                 v -> copy(code.code)));
 
+        row.setOnClickListener(v -> openMessage(code));
         row.setContentDescription(getString(R.string.copy_row_description,
                 code.code, SmsRepository.title(code.address),
                 SmsRepository.fullTime(code.date))
-                + (relay == null ? "" : ", " + relay.label));
-        Accessibility.hideChildren(row);
+                + (relay == null ? "" : ", " + relay.label)
+                + ". " + getString(R.string.open_message));
+        // Keep copy chip reachable for TalkBack; row itself opens the thread.
         return row;
+    }
+
+    private void openMessage(SmsRepository.Code code) {
+        if (code.threadId <= 0) {
+            Toast.makeText(this, R.string.conversation_not_found, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        startActivity(ThreadActivity.intent(this, code.threadId, code.address));
     }
 
     private void copy(String code) {

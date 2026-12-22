@@ -121,11 +121,15 @@ def workspace_single_home():
         if 'MainActivity' in src:
             errors.append(f'{name} still links to the retired shell')
     menu = method(INBOX, 'showMenu')
-    for stale in ('R.string.improm_relay', 'R.string.show_my_qr'):
+    for stale in ('R.string.improm_relay', 'R.string.show_my_qr',
+                  'R.string.new_message', 'R.string.filter_codes',
+                  'R.string.refresh'):
         if stale in menu:
-            errors.append(f'inbox overflow still has the duplicate entry {stale}')
-    if 'R.string.filter_codes' not in menu:
-        errors.append('inbox overflow has no Codes entry')
+            errors.append(f'inbox overflow still has a duplicate or noisy entry {stale}')
+    if 'R.string.archived' not in menu and 'R.string.inbox' not in menu:
+        errors.append('inbox overflow lost archive toggle')
+    if 'showThemePicker()' not in menu:
+        errors.append('inbox overflow lost theme setting')
     return errors
 
 
@@ -434,7 +438,11 @@ def codes_read_only():
     errors = []
     body = method(CODES, 'row')
     if 'copy(code.code)' not in body:
-        errors.append('tapping a code must copy it')
+        errors.append('copy chip must still copy the code')
+    if 'openMessage(code)' not in body:
+        errors.append('tapping a code row must open the real SMS conversation')
+    if 'ThreadActivity.intent' not in CODES:
+        errors.append('code rows do not navigate to the thread')
     if 'delete' in body.lower():
         errors.append('Codes rows must not delete provider messages')
     if 'SmsRepository.codes' not in CODES:
@@ -534,10 +542,11 @@ def a11y_descriptions():
 @case('a11y.talkback_rows')
 def a11y_talkback_rows():
     errors = []
-    for src, name in ((INBOX, 'inbox row'), (CODES, 'codes row'),
-                      (THREAD, 'message row')):
+    for src, name in ((INBOX, 'inbox row'), (THREAD, 'message row')):
         if 'Accessibility.hideChildren(' not in src:
             errors.append(f'{name} does not collapse child labels')
+    if 'setContentDescription(getString(R.string.copy_row_description' not in CODES:
+        errors.append('code row lost its content description')
     if 'IMPORTANT_FOR_ACCESSIBILITY_NO' not in THREAD:
         errors.append('picture view is still announced when hidden')
     return errors
@@ -611,6 +620,25 @@ def i18n_activity_locale():
     return errors
 
 
+@case('ui.theme_setting')
+def ui_theme_setting():
+    errors = []
+    if 'AppTheme.applyToConfig' not in APPLOCALE:
+        errors.append('locale wrapper does not apply theme mode')
+    if 'showThemePicker()' not in INBOX:
+        errors.append('no theme picker in inbox menu')
+    menu = method(INBOX, 'showMenu')
+    for stale in ('R.string.new_message', 'R.string.filter_codes', 'R.string.refresh'):
+        if stale in menu:
+            errors.append('overflow menu still repeats a tab action: ' + stale)
+    if 'R.string.theme' not in menu:
+        errors.append('overflow menu has no theme item')
+    for key in ('theme', 'choose_theme', 'theme_system', 'theme_light', 'theme_dark'):
+        if f'name="{key}"' not in STRINGS_EN or f'name="{key}"' not in STRINGS_HI:
+            errors.append('missing theme string: ' + key)
+    return errors
+
+
 @case('i18n.hardcoded_ui')
 def i18n_hardcoded_ui():
     errors = []
@@ -661,7 +689,7 @@ def main():
         sys.exit(1)
     print(f'UX CHECK PASS — {total} cases '
           '(keyboard, live ticks, contact names, row time, Codes, QR-only, '
-          'settings list, a11y, i18n, dialogs)')
+          'settings list, theme, a11y, i18n, dialogs)')
 
 
 if __name__ == '__main__':

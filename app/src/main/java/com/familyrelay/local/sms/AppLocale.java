@@ -43,12 +43,27 @@ public final class AppLocale {
         Locale.setDefault(locale);
         Configuration config = new Configuration(context.getResources().getConfiguration());
         config.setLocale(locale);
+        AppTheme.applyToConfig(config, getTheme(context));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             return context.createConfigurationContext(config);
         }
         context.getResources().updateConfiguration(
                 config, context.getResources().getDisplayMetrics());
         return context;
+    }
+
+    public static String getTheme(Context context) {
+        String value = prefs(context).getString(AppTheme.KEY, AppTheme.SYSTEM);
+        if (AppTheme.LIGHT.equals(value) || AppTheme.DARK.equals(value)) {
+            return value;
+        }
+        return AppTheme.SYSTEM;
+    }
+
+    public static void setTheme(Context context, String value) {
+        String stored = AppTheme.LIGHT.equals(value) || AppTheme.DARK.equals(value)
+                ? value : AppTheme.SYSTEM;
+        prefs(context).edit().putString(AppTheme.KEY, stored).apply();
     }
 
     private static SharedPreferences prefs(Context context) {

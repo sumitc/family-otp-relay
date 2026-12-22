@@ -557,6 +557,18 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: if a row already shows the state, do not add a second feed of the
   same events below it; keep one list as the source of truth.
 
+**M7.m Code rows open SMS, overflow cleanup, theme** — in progress (alpha38)
+- Files: `CodesActivity`, `ThreadActivity` intent, `InboxActivity`,
+  `AppLocale`, `AppTheme`, `Tokens` context, strings, UX suite, `VERSION`,
+  `README`.
+- Built: tapping a code row opens the real SMS conversation; the Copy chip
+  stays for one-tap copy. Inbox overflow keeps only real settings/actions and
+  drops duplicates already on the screen (New message, Codes, Refresh). Theme
+  picker adds Light / Dark / Follow system, stored locally and applied via the
+  wrapped activity config.
+- Learned: keep row tap for navigation but leave the Copy chip as its own tap
+  target; menu items must not duplicate visible primary controls.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

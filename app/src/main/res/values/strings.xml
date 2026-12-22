@@ -40,6 +40,14 @@
     <string name="archived">Archived</string>
     <string name="refresh">Refresh</string>
     <string name="about_improm">About Improm</string>
+
+    <string name="open_message">Open message</string>
+    <string name="conversation_not_found">Conversation not found</string>
+    <string name="theme">Theme: %1$s</string>
+    <string name="choose_theme">Choose theme</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="language">Language: %1$s</string>
     <string name="improm_relay">Improm relay</string>
     <string name="show_my_qr">Show my QR</string>

@@ -623,16 +623,14 @@ public final class InboxActivity extends Activity {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add(getString(archivedMode
                 ? R.string.inbox : R.string.archived));
-        menu.getMenu().add(getString(R.string.new_message));
-        menu.getMenu().add(getString(R.string.filter_codes));
         menu.getMenu().add(contactNamesLabel());
         menu.getMenu().add(getString(R.string.auto_download_pictures,
                 getString(MmsPending.auto(this) ? R.string.on : R.string.off)));
         menu.getMenu().add(getString(R.string.auto_clean_promos,
                 getString(Cleanup.enabled(this) ? R.string.on : R.string.off)));
         menu.getMenu().add(getString(R.string.clean_up_old_promos));
+        menu.getMenu().add(getString(R.string.theme, AppTheme.label(this)));
         menu.getMenu().add(getString(R.string.language, AppLocale.label(this)));
-        menu.getMenu().add(getString(R.string.refresh));
         menu.getMenu().add(getString(R.string.about_improm));
         menu.setOnMenuItemClickListener(item -> {
             CharSequence title = item.getTitle();
@@ -642,14 +640,6 @@ public final class InboxActivity extends Activity {
             }
             if (getString(R.string.inbox).contentEquals(title)) {
                 setArchivedMode(false);
-                return true;
-            }
-            if (getString(R.string.new_message).contentEquals(title)) {
-                startActivity(new Intent(this, ComposeActivity.class));
-                return true;
-            }
-            if (getString(R.string.filter_codes).contentEquals(title)) {
-                startActivity(new Intent(this, CodesActivity.class));
                 return true;
             }
             if (contactNamesLabel().contentEquals(title)) {
@@ -664,10 +654,6 @@ public final class InboxActivity extends Activity {
                         : R.string.pictures_wait_for_tap, Toast.LENGTH_SHORT).show();
                 return true;
             }
-            if (getString(R.string.refresh).contentEquals(title)) {
-                load(true);
-                return true;
-            }
             if (getString(R.string.clean_up_old_promos).contentEquals(title)) {
                 startCleanup();
                 return true;
@@ -675,6 +661,10 @@ public final class InboxActivity extends Activity {
             if (title != null && title.toString().startsWith(
                     getString(R.string.auto_clean_promos_prefix))) {
                 toggleCleanup();
+                return true;
+            }
+            if (getString(R.string.theme, AppTheme.label(this)).contentEquals(title)) {
+                showThemePicker();
                 return true;
             }
             if (getString(R.string.language, AppLocale.label(this)).contentEquals(title)) {
@@ -685,6 +675,39 @@ public final class InboxActivity extends Activity {
             return true;
         });
         menu.show();
+    }
+
+    private void showThemePicker() {
+        final String[] values = {AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK};
+        String[] labels = {
+                getString(R.string.theme_system),
+                getString(R.string.theme_light),
+                getString(R.string.theme_dark)
+        };
+        String current = AppTheme.get(this);
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        UiProtection.show(new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.choose_theme)
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    if (which >= 0 && which < values.length) {
+                        String next = values[which];
+                        if (!next.equals(AppTheme.get(this))) {
+                            AppLocale.setTheme(this, next);
+                            d.dismiss();
+                            recreate();
+                            return;
+                        }
+                    }
+                    d.dismiss();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .create());
     }
 
     private String contactNamesLabel() {

@@ -557,7 +557,7 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: if a row already shows the state, do not add a second feed of the
   same events below it; keep one list as the source of truth.
 
-**M7.m Code rows open SMS, overflow cleanup, theme** — in progress (alpha38)
+**M7.m Code rows open SMS, overflow cleanup, theme** — done (alpha38)
 - Files: `CodesActivity`, `ThreadActivity` intent, `InboxActivity`,
   `AppLocale`, `AppTheme`, `Tokens` context, strings, UX suite, `VERSION`,
   `README`.

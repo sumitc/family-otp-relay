@@ -213,22 +213,25 @@ public final class CodesActivity extends Activity {
         boolean on = store.enabled();
         TextView label = OtpWorkspace.text(this, getString(R.string.forwarding) + " ", 14, Tokens.TEXT_SECONDARY, false);
         top.addView(label, new LinearLayout.LayoutParams(-2, -2));
-        TextView toggle = OtpWorkspace.text(this,
-                on ? getString(R.string.on) : getString(R.string.off),
-                13, on ? Tokens.ON_PRIMARY : Tokens.PRIMARY, true);
+        android.widget.Switch toggle = new android.widget.Switch(this);
+        toggle.setChecked(on);
         toggle.setMinHeight(Tokens.dp(this, 48));
-        toggle.setMinWidth(Tokens.dp(this, 64));
-        toggle.setGravity(Gravity.CENTER);
-        toggle.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 6),
-                Tokens.dp(this, 12), Tokens.dp(this, 6));
-        toggle.setBackground(Tokens.rounded(this, on ? Tokens.SUCCESS : Tokens.SURFACE, 14));
-        toggle.setContentDescription(on ? getString(R.string.pause_forwarding) : getString(R.string.turn_on_forwarding_action));
-        toggle.setOnClickListener(v -> {
-            if (store.enabled()) {
+        toggle.setMinWidth(Tokens.dp(this, 48));
+        toggle.setShowText(false);
+        toggle.setText("");
+        toggle.setContentDescription(on ? getString(R.string.pause_forwarding)
+                : getString(R.string.turn_on_forwarding_action));
+        toggle.setOnCheckedChangeListener((button, checked) -> {
+            if (checked == store.enabled()) {
+                return;
+            }
+            if (!checked) {
                 store.setEnabled(false);
                 RelayNotifications.refresh((Context) this);
                 renderRelay();
             } else {
+                // Reset visual state until setup confirms consent/permissions.
+                button.setChecked(false);
                 setup.requestEnable();
             }
         });

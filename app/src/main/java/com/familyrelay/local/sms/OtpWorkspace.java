@@ -89,8 +89,9 @@ final class OtpWorkspace {
         // loop is not a forwarding failure for the person who received it.
         if (status.startsWith("Received forwarded OTP")
                 || status.startsWith("Skipped: forward from an unregistered sender")) {
+            String from = store.showNames() ? recipientName(store, sender) : sender;
             return new CodeState(false, false,
-                    context.getString(R.string.stayed_on_phone));
+                    context.getString(R.string.received_from, from));
         }
         boolean failed = event.optBoolean("failed", false)
                 || status.startsWith("Failed")
@@ -113,7 +114,7 @@ final class OtpWorkspace {
 
     private static String recipientName(RelayStore store, String phone) {
         for (com.familyrelay.local.ContactCard contact : store.contacts()) {
-            if (phone.equals(contact.phone)) {
+            if (com.familyrelay.local.ContactCard.samePhone(contact.phone, phone)) {
                 return contact.name;
             }
         }

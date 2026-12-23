@@ -151,6 +151,27 @@ def workspace_status_strip():
     return errors
 
 
+@case('workspace.received_from_and_toggle')
+def workspace_received_from_and_toggle():
+    errors = []
+    state = method(WORKSPACE, 'state')
+    if 'R.string.received_from' not in state:
+        errors.append('received forwarded OTP does not name the paired sender')
+    if 'ContactCard.samePhone' not in WORKSPACE:
+        errors.append('received-from name lookup does not normalize phone numbers')
+    if 'name="received_from"' not in STRINGS_EN or 'name="received_from"' not in STRINGS_HI:
+        errors.append('missing received_from translation')
+    body = method(CODES, 'renderRelay')
+    if 'new android.widget.Switch(this)' not in body:
+        errors.append('forwarding header lost the regular on/off switch')
+    if ('setMinHeight(Tokens.dp(this, 48))' not in body
+            or 'setMinWidth(Tokens.dp(this, 48))' not in body):
+        errors.append('forwarding switch lost its 48dp row/touch target')
+    if 'Tokens.rounded(this, on ? Tokens.SUCCESS' in body:
+        errors.append('oversized On/Off pill survived in the forwarding header')
+    return errors
+
+
 @case('workspace.compact_header')
 def workspace_compact_header():
     errors = []

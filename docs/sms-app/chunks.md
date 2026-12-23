@@ -615,6 +615,21 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: the sender needs to see the actual forwarded message, not only a
   status label; the system provider stays the single source of truth.
 
+**M7.q Received-from label and compact Forwarding toggle** — done (alpha42)
+- Files: `OtpWorkspace`, `CodesActivity`, strings (en/hi), `OtpWorkspaceTest`,
+  UX suite, `VERSION`, `README`.
+- Fix: a forwarded OTP received from a paired family member now reads
+  "Received from <name>" instead of "Stayed on this phone", with the raw
+  number as the fallback when contact names are hidden or the sender is not
+  registered. Name lookup normalises phone formatting (`ContactCard.samePhone`).
+- Fix: the large green/white On/Off pill in the Codes header is replaced by a
+  standard Android switch on the same 48dp row and touch target; turning it on
+  still runs the consent/permission setup before enabling.
+- Verified: unit suite, UX suite (38 cases), docs/mobile checks, APK, and
+  API 35 emulator proof of the label and switch.
+- Learned: a received forward is a delivery event from a person, not a local
+  "stayed" state; keep status actions at standard control size in the header.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

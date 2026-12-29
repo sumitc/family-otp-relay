@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha44 (`versionCode=65`)** — source of truth is the
+- Version: **2.0.0-alpha45 (`versionCode=66`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -341,7 +341,7 @@ npm test        # docs build + mobile rules + HTTP load + UX suite + browser
 npm run apk     # all of the above, then build and verify the APK
 npm run check:ux       # 41 named cases (see below)
 npm run check:mobile   # 360px and 390px browser checks
-./gradlew :app:testReleaseUnitTest   # 82 Robolectric/JUnit tests at alpha44
+./gradlew :app:testReleaseUnitTest   # 83 Robolectric/JUnit tests at alpha45
 ```
 
 Never report a build as done unless `npm test` printed:
@@ -533,7 +533,24 @@ backup, translation, expense passbook, train status, block/report.
   accept so `autoEnable()`'s permission request (code 10) still finishes in
   `finishAutoEnable()` (`enabled=true`) after grants. `More settings` people
   list switches recipient on tap (`setup.selectContact`) and removes on
-  long-press confirm.
+  long-press confirm. (Header step labels revised by D31 in alpha45.)
+
+- **D31 Existing setup users get status, not setup steps (alpha45).**
+  `CodesPanel.renderRelay()` branches on `store.recipient() != null`, not on
+  `store.enabled()` and not only on profile existence. When a recipient exists
+  (every existing setup user, whether forwarding is ON or paused), the header
+  is: `Auto-forwarding` title + `More settings` `Tokens.textLink` (when contacts
+  exist), `sending_to_recipient` (`Sending codes to %1$s`, or phone when
+  `showNames` is false), plain state label `forwarding_on` (green) /
+  `forwarding_paused` (14sp secondary) beside the standard `Switch`, and
+  `show_my_qr_receive` `Tokens.textLink`. No direction hint, no numbered steps,
+  no Scan primary button. Only when `recipient == null` (never set up, or
+  selected contact removed) does it render `set_up_auto_forwarding`, direction
+  hint, `1. Scan their QR` + `Tokens.primaryButton` `scan_their_qr`, and
+  `2. Turn on forwarding on this phone` + `forwarding_off`. Switch off pauses
+  immediately; switch on always calls `setup.requestEnable()` (consent dialog
+  first — consent is not cached away by alpha45). Changing/adding a person or
+  removing one is via `More settings` (`RelaySettingsActivity`).
 - **D29 Live open-screen behaviour.** Inbox, thread and compose use
   `adjustResize` and a shared `Tokens.applyInsets` that adds the IME bottom
   inset, so the reply/compose bar stays above the keyboard. An open thread
@@ -1080,6 +1097,46 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   Activity; never rebuild one-off ad-hoc button boxes for a state strip — use
   the shared `Tokens` components and the standard `Switch`; and pending
   continuation flags must survive permission dialogs but clear on cancel.
+- 2026-12-29: M7.t Existing setup users skip onboarding steps in Codes
+  (`2.0.0-alpha45`, code 66, commit `b043f14`, D31). User asked what #3 shows
+  for existing setup users and for real emulator screenshots. Found that
+  alpha44 keyed the setup title/steps off `!store.enabled()`, so an already-set-up
+  but paused user would still be asked `Set up auto-forwarding` / `1. Scan their QR`.
+  Split `CodesPanel.renderRelay()` on `store.recipient() != null`; added
+  `sending_to_recipient` (EN `Sending codes to %1$s` / HI `यहाँ कोड भेजे जा रहे हैं: %1$s`).
+  `CodesPanelTest` now has 83 unit tests passing (EN/HI existing-user headers,
+  zero setup steps/buttons, fallback to setup after `removeContact`).
+  Emulator (API 35 `atlas_api35`, userdebug root) verified: installed
+  `alpha43`, forwarded 3 real `adb emu sms send` OTPs to Ravi (recipient
+  received `[Family Relay]` SMS, personal SMS stayed), upgraded in place via
+  `adb install -r` to `alpha45` -> `family_relay.xml` byte-identical, 59/59 SMS
+  rows preserved, SMS role holder unchanged, forwarding still ON. Captured 8
+  alpha45 screenshots (EN/HI existing ON, paused, consent dialog, More
+  settings, inbox All, EN/HI new-user setup) into `docs/screenshots/alpha45/`
+  and attached them to prerelease `v2.0.0-alpha45`. Every screen checked via
+  `uiautomator dump` (all bounds inside 1080x2340, zero overlapping leaf text,
+  Switch >=120px height, exact expected strings and absence of steps) and PIL
+  pixel checks (0 filled primary-blue buttons for existing users, exactly 1
+  `Scan their QR` for new users). SHA256
+  `83ca4d38d20c1c338467e370f4dd8c905246370e06072f05d3ca33d71ceb1bbc`.
+  **Emulator prefs seeding recipe (root userdebug AVDs):** after `pm clear`,
+  grant role/permissions FIRST, `am force-stop`, `mkdir -p
+  /data/data/com.familyrelay.local/shared_prefs` (pm clear deletes the dir!),
+  push `family_relay.xml`/`sms_ui.xml`, `chown <uid>:<gid>` (from `stat -c %u:%g`
+  of `/data/data/com.familyrelay.local`), `chmod 660`, **`restorecon`** (fresh
+  root-created files get `shell_data_file` SELinux label which the app cannot
+  read -> SharedPreferences silently falls back to empty and overwrites your
+  file), then `am force-stop` again and `am start`. Use `subprocess.run(...,
+  check=True)` or inspect stderr so failed `adb shell cp` is never swallowed.
+  Framework `AlertDialog` buttons render uppercase in uiautomator (e.g. `TURN
+  ON FORWARDING`) due to platform dialog button style.
+  Also: stale AVD `.lock` files (`hardware-qemu.ini.lock`,
+  `multiinstance.lock` in `~/.android/avd/<avd>.avd/`) cause `FATAL | Running
+  multiple emulators...` even with no qemu running — verify no qemu process,
+  delete stale locks, launch
+  `~/Android/Sdk/emulator/emulator -avd atlas_api35 -no-snapshot-save -gpu swiftshader_indirect -no-boot-anim`,
+  `adb root` for prefs access, `adb emu sms send <sender> <body>` works and
+  triggers real SMS receive + forwarding on the emulator.
 
 ## Known quirks
 

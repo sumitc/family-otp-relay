@@ -219,10 +219,17 @@
     <string name="forwarding_settings">Forwarding settings</string>
     <string name="turn_on_forwarding_action">Turn on</string>
     <string name="forwarding_off">Forwarding off</string>
-    <string name="setup_receive_hint">Show your QR so another phone can forward codes to you.</string>
-    <string name="setup_scan_hint">Scan the other person’s QR to let this phone forward codes to them.</string>
     <string name="forwarding_to_short">Selected</string>
     <string name="remove_contact_hint">Long press to remove</string>
     <string name="no_contacts_yet">No contacts yet. Add one with QR.</string>
-    <string name="more_add_options">More ways to add a contact</string>
+    <string name="auto_forwarding">Auto-forwarding</string>
+    <string name="set_up_auto_forwarding">Set up auto-forwarding</string>
+    <string name="forward_direction_hint">Send codes: scan their QR. Receive: show yours.</string>
+    <string name="step_scan_qr">1. Scan their QR</string>
+    <string name="scan_their_qr">Scan their QR</string>
+    <string name="step_turn_on">2. Turn on forwarding on this phone</string>
+    <string name="scan_qr_first">Scan their QR first.</string>
+    <string name="scan_needs_number_hint">First confirm this phone’s number so you cannot add yourself by mistake.</string>
+    <string name="search_codes">Search codes</string>
+    <string name="settings_switch_hint">Tap a person to forward codes to them. Long press to remove.</string>
 </resources>

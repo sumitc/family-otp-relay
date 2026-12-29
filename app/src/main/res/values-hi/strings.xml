@@ -219,10 +219,17 @@
     <string name="forwarding_settings">फ़ॉरवर्डिंग सेटिंग</string>
     <string name="turn_on_forwarding_action">चालू करें</string>
     <string name="forwarding_off">फ़ॉरवर्डिंग बंद</string>
-    <string name="setup_receive_hint">अपना QR दिखाएँ ताकि दूसरा फ़ोन आपको कोड भेज सके।</string>
-    <string name="setup_scan_hint">उस व्यक्ति का QR स्कैन करें ताकि यह फ़ोन उन्हें कोड भेज सके।</string>
     <string name="forwarding_to_short">चयनित</string>
     <string name="remove_contact_hint">हटाने के लिए देर तक दबाएँ</string>
     <string name="no_contacts_yet">अभी कोई संपर्क नहीं। QR से जोड़ें।</string>
-    <string name="more_add_options">संपर्क जोड़ने के और तरीके</string>
+    <string name="auto_forwarding">ऑटो-फ़ॉरवर्डिंग</string>
+    <string name="set_up_auto_forwarding">ऑटो-फ़ॉरवर्डिंग सेट करें</string>
+    <string name="forward_direction_hint">भेजें: उनका QR स्कैन करें। पाएँ: अपना QR दिखाएँ।</string>
+    <string name="step_scan_qr">1. उनका QR स्कैन करें</string>
+    <string name="scan_their_qr">उनका QR स्कैन करें</string>
+    <string name="step_turn_on">2. इस फ़ोन पर फ़ॉरवर्डिंग चालू करें</string>
+    <string name="scan_qr_first">पहले उनका QR स्कैन करें।</string>
+    <string name="scan_needs_number_hint">खुद का नंबर गलती से न जुड़े, इसलिए पहले इस फ़ोन के नंबर की पुष्टि करें।</string>
+    <string name="search_codes">कोड खोजें</string>
+    <string name="settings_switch_hint">कोड भेजने के लिए किसी व्यक्ति पर टैप करें। हटाने के लिए देर तक दबाएँ।</string>
 </resources>

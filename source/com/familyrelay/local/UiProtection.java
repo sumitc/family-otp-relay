@@ -19,7 +19,11 @@ public final class UiProtection {
 
     static void protect(Window window) {
         if (Build.VERSION.SDK_INT >= 31) {
-            window.setHideOverlayWindows(true);
+            try {
+                window.setHideOverlayWindows(true);
+            } catch (SecurityException ignored) {
+                // Overlay appop can be denied on sideloads; keep touch filtering.
+            }
         }
         UiProtection.protect(window.getDecorView());
     }

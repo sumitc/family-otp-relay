@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
 CODES = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/CodesActivity.java').read_text()
+PANEL = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/CodesPanel.java').read_text()
 WORKSPACE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/OtpWorkspace.java').read_text()
 SETUP = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelaySetup.java').read_text()
 RELAY_CONTACTS = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelayContacts.java').read_text()
@@ -46,11 +47,13 @@ def case(name):
     return register
 
 
-def method(src, name):
-    """Return the full body of `void name(...) { ... }` including braces."""
+def method(src, name, params=None):
+    """Return the full body of `name(...)` (optionally matching params) with braces."""
+    args = r'[^)]*' if params is None else re.escape(params)
     match = re.search(
-        r'\b(?:(?:private|protected|public|static)\s+)*(?:void|[A-Z]\w*)\s+' +
-        re.escape(name) + r'\s*\([^)]*\)\s*\{', src)
+        r'\b(?:(?:private|protected|public|static|final)\s+)*'
+        r'(?:void|boolean|int|long|float|double|char|[A-Z]\w*(?:\.\w+)*)\s+' +
+        re.escape(name) + r'\s*\(' + args + r'\)\s*\{', src)
     if not match:
         raise AssertionError(f'method {name}() not found')
     start = match.end() - 1
@@ -133,21 +136,23 @@ def workspace_single_home():
     return errors
 
 
-@case('workspace.status_strip')
-def workspace_status_strip():
+@case('workspace.setup_workflow')
+def workspace_setup_workflow():
     errors = []
-    body = method(CODES, 'renderRelay')
-    for key in ('forwarding_off', 'forwarding',
-                'scan_contact_qr', 'show_my_qr',
-                'turn_on_forwarding_action', 'pause_forwarding'):
+    body = method(PANEL, 'renderRelay')
+    for key in ('set_up_auto_forwarding', 'auto_forwarding', 'forward_direction_hint',
+                'step_scan_qr', 'step_turn_on', 'scan_their_qr', 'show_my_qr_receive',
+                'to_recipient', 'more_settings', 'forwarding_on', 'forwarding_off'):
         if f'R.string.{key}' not in body:
-            errors.append(f'status strip lost state/action {key}')
-    if 'OtpWorkspace.status(' not in body:
-        errors.append('relay card was not replaced by the compact status strip')
-    if "getString(R.string.forwarding)" not in body:
-        errors.append('configured relay header lost the Forwarding label')
-    if 'startActivity(RelaySettingsActivity.intent(this))' not in body:
-        errors.append('configured relay header lost More settings page')
+            errors.append(f'setup workflow lost label/state {key}')
+    for call in ('setup.scanQr()', 'setup.showOrCreateQr()', 'setup.requestEnable()',
+                 'startActivity(RelaySettingsActivity.intent(activity))'):
+        if call not in body:
+            errors.append(f'setup workflow lost action {call}')
+    if body.count('Tokens.primaryButton(') != 1:
+        errors.append('setup workflow must have at most one conditional primaryButton')
+    if body.count('Tokens.textLink(') != 2:
+        errors.append('setup workflow must use textLink for Show my QR and More settings')
     return errors
 
 
@@ -161,32 +166,73 @@ def workspace_received_from_and_toggle():
         errors.append('received-from name lookup does not normalize phone numbers')
     if 'name="received_from"' not in STRINGS_EN or 'name="received_from"' not in STRINGS_HI:
         errors.append('missing received_from translation')
-    body = method(CODES, 'renderRelay')
-    if 'new android.widget.Switch(this)' not in body:
+    body = method(PANEL, 'renderRelay')
+    if 'new android.widget.Switch(activity)' not in body:
         errors.append('forwarding header lost the regular on/off switch')
-    if ('setMinHeight(Tokens.dp(this, 48))' not in body
-            or 'setMinWidth(Tokens.dp(this, 48))' not in body):
+    if ('setMinHeight(Tokens.dp(activity, 48))' not in body
+            or 'setMinWidth(Tokens.dp(activity, 48))' not in body):
         errors.append('forwarding switch lost its 48dp row/touch target')
-    if 'Tokens.rounded(this, on ? Tokens.SUCCESS' in body:
+    if 'Tokens.rounded' in body:
         errors.append('oversized On/Off pill survived in the forwarding header')
     return errors
 
 
-@case('workspace.compact_header')
-def workspace_compact_header():
+@case('workspace.component_guardrails')
+def workspace_component_guardrails():
     errors = []
-    helper = method(WORKSPACE, 'status')
-    if 'row.setOrientation(LinearLayout.HORIZONTAL)' not in helper:
-        errors.append('relay state/detail stack is not one compact mobile row')
-    if 'detailView.setSingleLine(true)' not in helper:
-        errors.append('relay detail wraps and makes the Codes header sparse')
-    body = method(CODES, 'renderRelay')
-    if 'secondaryRow = new LinearLayout(this)' not in body:
-        errors.append('secondary actions are no longer grouped in a compact row')
-    if 'R.string.more_settings' not in body:
-        errors.append('configured relay header lost the More settings action')
-    if 'secondaryRow.addView(action' not in method(CODES, 'addSecondaryAction'):
-        errors.append('a secondary action escaped the compact row')
+    body = method(PANEL, 'renderRelay')
+    for stale in ('OtpWorkspace.status(', 'more_add_options', 'R.string.add_a_contact',
+                  'secondaryRow', 'setEllipsize', 'setSingleLine', 'setBackground(',
+                  'Tokens.rounded(', 'new Button(', 'new android.widget.Button('):
+        if stale in body:
+            errors.append(f'irregular/cutoff component returned to Codes header: {stale}')
+    if 'TextView status(' in WORKSPACE or 'OtpWorkspace.status' in PANEL:
+        errors.append('retired OtpWorkspace.status button-box strip survived')
+    primary = method(TOKENS, 'primaryButton')
+    for token in ('button.setTextColor(ON_PRIMARY)',
+                  'button.setBackground(rounded(context, PRIMARY, 24))',
+                  'button.setMinimumHeight(dp(context, 48))',
+                  'button.setMaxLines(2)'):
+        if token not in primary:
+            errors.append(f'primaryButton token contract lost {token}')
+    link = method(TOKENS, 'textLink')
+    if 'setBackground' in link:
+        errors.append('textLink secondary must not draw a background box')
+    for token in ('link.setTextColor(PRIMARY)',
+                  'link.setMinimumHeight(dp(context, 48))',
+                  'link.setMaxLines(2)'):
+        if token not in link:
+            errors.append(f'textLink token contract lost {token}')
+    for name, helper in (('primaryButton', primary), ('textLink', link)):
+        if 'setEllipsize' in helper or 'setSingleLine' in helper:
+            errors.append(f'{name} may ellipsize/cut off its label')
+    return errors
+
+
+@case('codes.home_filter_bubble')
+def codes_home_filter_bubble():
+    errors = []
+    build_chips = method(INBOX, 'buildChips')
+    if 'R.string.filter_codes' not in build_chips or 'Filter.CODES' not in build_chips:
+        errors.append('home bubbles lost the Codes chip')
+    add_chip = method(INBOX, 'addChip')
+    if 'CodesActivity' in add_chip or 'startActivity' in add_chip:
+        errors.append('Codes chip opens a separate Activity instead of filtering in place')
+    if 'filter = value' not in add_chip:
+        errors.append('chip click no longer updates the selected filter')
+    if 'new CodesPanel(this)' not in INBOX or 'body.addView(codesView' not in INBOX:
+        errors.append('CodesPanel is not hosted in the inbox body under the bubbles')
+    handle = method(INBOX, 'handleIntent')
+    if 'EXTRA_OPEN_CODES' not in handle or 'Filter.CODES' not in handle:
+        errors.append('InboxActivity does not handle open_codes intent extra in place')
+    for stale in ('setContentView', 'RecyclerView', 'SmsRepository.codes'):
+        if stale in CODES:
+            errors.append(f'CodesActivity shim still renders standalone UI: {stale}')
+    intent = method(CODES, 'intent', 'Context context, boolean newest')
+    if 'InboxActivity.class' not in intent or 'EXTRA_OPEN_CODES' not in intent:
+        errors.append('CodesActivity.intent does not target Inbox Codes filter directly')
+    if 'R.string.search_codes' not in INBOX:
+        errors.append('inbox search hint does not switch for the Codes filter')
     return errors
 
 
@@ -226,7 +272,8 @@ def workspace_settings_people_list():
     render = method(RELAY_SETTINGS, 'render')
     for token in ('contact.name', 'contact.phone',
                   'setOnLongClickListener', 'confirmRemove(contact, isSelected)',
-                  'remove_contact_hint'):
+                  'remove_contact_hint', 'setup.selectContact(contact)',
+                  'settings_switch_hint'):
         if token not in render:
             errors.append('settings people list lost ' + token)
     for stale in ('action(getString(R.string.forward_to_person)',
@@ -293,10 +340,12 @@ def ui_keyboard_resize():
             errors.append(activity + ' does not resize for the keyboard')
     if 'WindowInsets.Type.ime()' not in TOKENS:
         errors.append('root padding ignores the IME inset')
-    for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
-                      (COMPOSE, 'compose'), (CODES, 'codes')):
+    for src, name in ((INBOX, 'inbox/codes'), (THREAD, 'thread'),
+                      (COMPOSE, 'compose')):
         if 'Tokens.applyInsets(view, insets)' not in src:
             errors.append(name + ' does not use the shared inset handler')
+    if 'body.addView(codesView' not in INBOX:
+        errors.append('Codes view escaped the inbox inset container')
     return errors
 
 
@@ -335,12 +384,16 @@ def send_failure_reason():
 @case('workspace.qr_and_scan')
 def workspace_qr_and_scan():
     errors = []
-    body = method(CODES, 'renderRelay')
+    body = method(PANEL, 'renderRelay')
     for token in ('setup.scanQr()', 'setup.showOrCreateQr()',
-                  'R.string.scan_contact_qr', 'R.string.show_my_qr',
-                  'R.string.more_add_options'):
+                  'R.string.scan_their_qr', 'R.string.show_my_qr_receive'):
         if token not in body:
             errors.append(f'Codes lost QR/scan path: {token}')
+    if 'more_add_options' in body or 'R.string.scan_contact_qr' in body:
+        errors.append('Codes top regressed to a contact-manager action label')
+    scan = method(SETUP, 'scanQr')
+    if 'openScanner()' not in scan or 'continuePendingScan()' not in scan:
+        errors.append('step-1 scan can stop short of the scanner when profile is missing')
     if 'ScanActivity.class' not in SETUP:
         errors.append('scanQr no longer opens the scanner')
     qr = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelayQr.java').read_text()
@@ -353,13 +406,35 @@ def workspace_qr_and_scan():
     return errors
 
 
+@case('codes.first_time_scan_and_enable_flow')
+def codes_first_time_scan_and_enable_flow():
+    errors = []
+    setup_src = SETUP
+    for token in ('pendingScan = false', 'pendingShowQr = false'):
+        if token not in method(SETUP, 'editProfile'):
+            errors.append('cancelling QR details leaves stale pending flow flags')
+    perm_result = method(SETUP, 'onRequestPermissionsResult')
+    if 'pendingScan' not in perm_result:
+        errors.append('number permission result does not resume pending scan')
+    enable = method(SETUP, 'requestEnable')
+    if 'turn_on_forwarding_question' not in enable or 'pendingAutoEnable = true' not in enable:
+        errors.append('turn-on switch lost explicit consent before enabling')
+    auto = method(SETUP, 'autoEnable')
+    if 'requestPermissions(' not in auto or 'finishAutoEnable()' not in auto:
+        errors.append('autoEnable lost permission request / finish chain')
+    finish = method(SETUP, 'finishAutoEnable')
+    if 'pendingAutoEnable = false' not in finish or 'store.setEnabled(true)' not in finish:
+        errors.append('finishAutoEnable must clear pending flag and enable forwarding')
+    return errors
+
+
 @case('workspace.setup_and_contacts')
 def workspace_setup_and_contacts():
     errors = []
     for name in ('addContact', 'manageContacts', 'selectContact',
                  'removeContact'):
         method(SETUP, name)
-    body = method(CODES, 'renderRelay')
+    body = method(PANEL, 'renderRelay')
     if 'setup.scanQr()' not in body:
         errors.append('Codes has no direct scan-QR path')
     if 'setup.showOrCreateQr()' not in body:
@@ -393,9 +468,9 @@ def workspace_single_code_list():
     errors = []
     for stale in ('renderActivity', 'activityLog', 'otp_activity',
                   'JSONArray events = store.otpEvents()'):
-        if stale in CODES:
+        if stale in PANEL or stale in CODES:
             errors.append('Codes still has a separate activity block: ' + stale)
-    row = method(CODES, 'row')
+    row = method(PANEL, 'row')
     if 'OtpWorkspace.state(' not in row:
         errors.append('relay state must stay merged into each code row')
     if 'otp_activity' in STRINGS_EN or 'otp_activity' in STRINGS_HI:
@@ -409,17 +484,23 @@ def codes_live_sync():
     for token in ('registerContentObserver', 'Telephony.Sms.CONTENT_URI',
                   'unregisterContentObserver', 'store.registerListener',
                   'store.unregisterListener', 'load(true)'):
-        if token not in CODES:
+        if token not in PANEL:
             errors.append('Codes may show stale OTPs: missing ' + token)
-    if 'CACHE_TTL_MS' in CODES and 'load(boolean force)' not in CODES:
+    if 'CACHE_TTL_MS' in PANEL and 'load(boolean force)' not in PANEL:
         errors.append('cache TTL can block forced refresh')
+    if 'codesPanel.start()' not in method(INBOX, 'onStart'):
+        errors.append('InboxActivity does not start Codes observers on start')
+    if 'codesPanel.stop()' not in method(INBOX, 'onStop'):
+        errors.append('InboxActivity does not stop Codes observers on stop')
+    if 'codesPanel.loadFresh()' not in method(INBOX, 'onResume'):
+        errors.append('Codes does not refresh when inbox resumes')
     return errors
 
 
 @case('workspace.per_code_status')
 def workspace_per_code_status():
     errors = []
-    body = method(CODES, 'row')
+    body = method(PANEL, 'row')
     if 'OtpWorkspace.state(' not in body:
         errors.append('code rows do not show forwarding state')
     for token in ('R.string.stayed_on_phone', 'R.string.forwarded_state',
@@ -477,10 +558,10 @@ def codes_forwarded_relay_otp():
 def codes_relay_message_confirmation():
     """Tapping a forwarded code shows the exact relay SMS and its conversation."""
     errors = []
-    open_message = method(CODES, 'openMessage')
+    open_message = method(PANEL, 'openMessage')
     for token in ('OtpWorkspace.state(', 'OtpWorkspace.showRelayMessage(',
                   'OtpDetector.RELAY_PREFIX', 'openConversation(relay.recipient)',
-                  'ThreadActivity.intent(this, code.threadId, code.address)'):
+                  'ThreadActivity.intent(activity, code.threadId, code.address)'):
         if token not in open_message:
             errors.append('code tap lost forwarded confirmation: ' + token)
     dialog = method(WORKSPACE, 'showRelayMessage')
@@ -509,9 +590,12 @@ def workspace_notification_deep_link():
         errors.append('relay status notification still opens the old shell')
     if 'open.putExtra("focus_newest", true)' not in CODES:
         errors.append('Codes intent has no newest-code focus extra')
-    if 'getIntent().getBooleanExtra("focus_newest", false)' not in CODES:
-        errors.append('Codes does not read the focus extra')
-    if 'OtpWorkspace.copyButton(this, code.code, primaryCopy' not in CODES:
+    handle = method(INBOX, 'handleIntent')
+    if 'getBooleanExtra("focus_newest", false)' not in handle:
+        errors.append('InboxActivity does not read the focus extra')
+    if 'codesPanel.setFocusNewest(' not in handle:
+        errors.append('Codes filter is not told to focus the newest code')
+    if 'OtpWorkspace.copyButton(activity, code.code, primaryCopy' not in method(PANEL, 'row'):
         errors.append('focused code does not make Copy the primary action')
     return errors
 
@@ -521,28 +605,30 @@ def workspace_notification_deep_link():
 @case('codes.otp_hub')
 def codes_otp_hub():
     errors = []
-    if 'OtpWorkspace.state(' not in CODES:
+    if 'OtpWorkspace.state(' not in PANEL:
         errors.append('code rows do not carry their own relay state')
-    if 'ScanActivity.class' not in CODES + SETUP:
+    if 'ScanActivity.class' not in PANEL + SETUP:
         errors.append('QR scan does not open the scanner')
-    if 'R.string.codes_and_forwarding' not in CODES:
-        errors.append('Codes title lost its forwarding context')
+    if 'R.string.filter_codes' not in method(INBOX, 'buildChips'):
+        errors.append('Codes bubble lost its home filter slot')
+    if 'Filter.CODES' not in method(INBOX, 'showGate'):
+        errors.append('non-default-SMS gate lost its Codes and forwarding path')
     return errors
 
 
 @case('codes.read_only')
 def codes_read_only():
     errors = []
-    body = method(CODES, 'row')
+    body = method(PANEL, 'row')
     if 'copy(code.code)' not in body:
         errors.append('copy chip must still copy the code')
     if 'openMessage(code)' not in body:
         errors.append('tapping a code row must open the real SMS conversation')
-    if 'ThreadActivity.intent' not in CODES:
+    if 'ThreadActivity.intent' not in PANEL:
         errors.append('code rows do not navigate to the thread')
     if 'delete' in body.lower():
         errors.append('Codes rows must not delete provider messages')
-    if 'SmsRepository.codes' not in CODES:
+    if 'SmsRepository.codes' not in PANEL:
         errors.append('Codes must read from the system provider')
     return errors
 
@@ -574,7 +660,7 @@ def dialog_keyboard_resize():
         errors.append('UiProtection.show does not apply the soft-input mode')
     if 'dialog.show()' not in PROTECT:
         errors.append('UiProtection.show no longer shows the dialog')
-    if 'new AlertDialog.Builder' in CODES:
+    if 'new AlertDialog.Builder' in CODES + PANEL:
         errors.append('a Codes dialog bypasses RelaySetup/UiProtection')
     return errors
 
@@ -600,7 +686,8 @@ def dialog_validation_keeps_button():
 @case('dialog.no_hiding_or_watcher')
 def dialog_no_hiding_or_watcher():
     errors = []
-    if 'addTextChangedListener' in CODES or 'TextWatcher' in CODES:
+    if ('addTextChangedListener' in CODES + PANEL
+            or 'TextWatcher' in CODES + PANEL):
         errors.append('a text watcher can mutate the form while typing')
     return errors
 
@@ -610,11 +697,15 @@ def dialog_no_hiding_or_watcher():
 @case('a11y.touch_targets')
 def a11y_touch_targets():
     errors = []
-    helper = method(WORKSPACE, 'status')
-    for token in ('setMinimumHeight(Tokens.dp(context, 48))',):
-        if token not in helper:
-            errors.append(f'status action lost {token}')
-    if 'Tokens.dp(this, 38)' in CODES or 'Tokens.dp(this, 40)' in CODES:
+    if 'setMinimumHeight(Tokens.dp(context, 48))' not in method(WORKSPACE, 'copyButton'):
+        errors.append('Copy button lost its 48dp minimum height')
+    for name in ('primaryButton', 'textLink'):
+        if 'setMinimumHeight(dp(context, 48))' not in method(TOKENS, name):
+            errors.append(f'{name} lost its 48dp minimum height')
+    small_target = re.compile(
+        r'(?:setMinimumHeight|setMinHeight|setMinWidth|setMinimumWidth)'
+        r'\([^;\n]*Tokens\.dp\((?:this|activity), (?:[1-3]\d|4[0-7])\)\)')
+    if small_target.search(PANEL) or 'Tokens.dp(this, 38)' in CODES or 'Tokens.dp(this, 40)' in CODES:
         errors.append('Codes still has a sub-48dp interactive target')
     for src, name in ((COMPOSE, 'compose'), (THREAD, 'thread')):
         if re.search(r'LayoutParams\([^)]*Tokens\.dp\(this, 40\)', src):
@@ -629,8 +720,14 @@ def a11y_descriptions():
                   'R.string.qr_content_description'):
         if token not in INBOX + SETUP + (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelayQr.java').read_text():
             errors.append(f'missing accessible label {token}')
-    if 'setContentDescription(action)' not in WORKSPACE:
-        errors.append('status action has no accessible label')
+    if 'setContentDescription(label)' not in method(TOKENS, 'primaryButton'):
+        errors.append('primaryButton has no accessible label')
+    if 'setContentDescription(label)' not in method(TOKENS, 'textLink'):
+        errors.append('textLink has no accessible label')
+    if 'copy_code_action' not in method(WORKSPACE, 'copyButton'):
+        errors.append('Copy button lost its code-specific label')
+    if 'toggle.setContentDescription(' not in method(PANEL, 'renderRelay'):
+        errors.append('forwarding switch has no accessible label')
     if 'R.string.download_picture_message' not in THREAD:
         errors.append('pending picture has no download label')
     return errors
@@ -642,7 +739,8 @@ def a11y_talkback_rows():
     for src, name in ((INBOX, 'inbox row'), (THREAD, 'message row')):
         if 'Accessibility.hideChildren(' not in src:
             errors.append(f'{name} does not collapse child labels')
-    if 'setContentDescription(getString(R.string.copy_row_description' not in CODES:
+    row = method(PANEL, 'row')
+    if 'row.setContentDescription(' not in row or 'R.string.copy_row_description' not in row:
         errors.append('code row lost its content description')
     if 'IMPORTANT_FOR_ACCESSIBILITY_NO' not in THREAD:
         errors.append('picture view is still announced when hidden')
@@ -653,8 +751,8 @@ def a11y_talkback_rows():
 def a11y_font_scale():
     errors = []
     for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
-                      (COMPOSE, 'compose'), (CODES, 'codes')):
-        if not re.search(r'setMinimumHeight\(Tokens\.dp\(this, 48\)\)', src):
+                      (COMPOSE, 'compose'), (PANEL, 'codes')):
+        if not re.search(r'setMin(?:imum)?Height\(Tokens\.dp\((?:this|activity), 48\)\)', src):
             errors.append(f'{name} has no 48dp minimum on a text control')
         if 'COMPLEX_UNIT_PX' in src:
             errors.append(f'{name} sets text in px, breaking font scale')
@@ -697,7 +795,11 @@ def i18n_hindi_strings():
     devanagari = re.compile(r'[\u0900-\u097f]')
     for key in ('messages', 'new_message', 'codes_and_forwarding',
                 'forwarding_on', 'copy', 'send', 'language',
-                'forwarded_state', 'set_up_forwarding'):
+                'forwarded_state', 'set_up_forwarding',
+                'set_up_auto_forwarding', 'forward_direction_hint',
+                'step_scan_qr', 'step_turn_on', 'scan_their_qr',
+                'show_my_qr_receive', 'scan_needs_number_hint',
+                'search_codes', 'settings_switch_hint'):
         if not devanagari.search(hi.get(key, '')):
             errors.append(f'{key} is not translated to Hindi')
     return errors
@@ -745,8 +847,9 @@ def i18n_hardcoded_ui():
         r'Toast\.makeText)\s*\(\s*"(?:[^"\\]|\\.){3,}"')
     glyphs = ('\\u2039', '\\u22ee', '\\u23f8', '\\u25b6')
     for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
-                      (COMPOSE, 'compose'), (CODES, 'codes'),
-                      (SETUP, 'relay setup'), (WORKSPACE, 'workspace')):
+                      (COMPOSE, 'compose'), (PANEL, 'codes'),
+                      (CODES, 'codes shim'), (SETUP, 'relay setup'),
+                      (WORKSPACE, 'workspace')):
         for match in pattern.finditer(src):
             if any(glyph in match.group(0) for glyph in glyphs):
                 continue

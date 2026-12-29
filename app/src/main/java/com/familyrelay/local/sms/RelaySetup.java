@@ -43,6 +43,7 @@ public final class RelaySetup {
     private final RelayContacts contacts;
     private boolean pendingAutoEnable;
     private boolean pendingShowQr;
+    private boolean pendingScan;
     private String cachedQrText;
     private Bitmap cachedQr;
 
@@ -136,15 +137,49 @@ public final class RelaySetup {
         contacts.add();
     }
 
+    /**
+     * Step 1 of auto-forwarding: land in the QR scanner. A local number is
+     * only needed to block adding yourself, so confirm it inline if missing
+     * and then continue straight to the camera without another tap.
+     */
     public void scanQr() {
-        if (store.profile() == null) {
-            pendingShowQr = false;
-            createProfile();
-            if (store.profile() == null) {
-                return;
-            }
+        if (store.profile() != null) {
+            openScanner();
+            return;
         }
+        pendingShowQr = false;
+        pendingScan = true;
+        if (activity.checkSelfPermission("android.permission.READ_PHONE_NUMBERS") != 0) {
+            UiProtection.show(new AlertDialog.Builder(activity)
+                    .setTitle(R.string.scan_their_qr)
+                    .setMessage(R.string.scan_needs_number_hint)
+                    .setOnCancelListener(d -> pendingScan = false)
+                    .setNegativeButton(R.string.cancel, (d, w) -> pendingScan = false)
+                    .setPositiveButton(R.string.continue_action, (dialog, which) ->
+                            activity.requestPermissions(
+                                    new String[]{"android.permission.READ_PHONE_NUMBERS"}, 40))
+                    .create());
+            return;
+        }
+        detectProfile();
+        refresh.run();
+        continuePendingScan();
+    }
+
+    private void openScanner() {
         activity.startActivityForResult(new Intent(activity, ScanActivity.class), 20);
+    }
+
+    private void continuePendingScan() {
+        if (!pendingScan) {
+            return;
+        }
+        if (store.profile() != null) {
+            pendingScan = false;
+            openScanner();
+        } else {
+            editProfile();
+        }
     }
 
     public void pasteQr() {
@@ -227,13 +262,14 @@ public final class RelaySetup {
                         + s(R.string.forward_risk))
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.turn_on_forwarding, (dialog, which) -> {
-                    pendingAutoEnable = false;
+                    pendingAutoEnable = true;
                     autoEnable();
                 }).create());
     }
 
     private void finishAutoEnable() {
         Context context = activity;
+        pendingAutoEnable = false;
         if (!RelayNotifications.allowed(context)) {
             RelayNotifications.refresh(context);
             if (!RelayNotifications.allowed(context)) {
@@ -253,11 +289,13 @@ public final class RelaySetup {
         if (store.enabled()) { showError(s(R.string.pause_forwarding_first)); return; }
         RelayQr.edit(activity, store, () -> {
             refresh.run();
-            if (pendingShowQr && store.profile() != null) {
+            if (pendingScan) {
+                continuePendingScan();
+            } else if (pendingShowQr && store.profile() != null) {
                 pendingShowQr = false;
                 showQr();
             }
-        }, () -> { pendingShowQr = false; });
+        }, () -> { pendingShowQr = false; pendingScan = false; });
     }
 
     private void showError(String message) {
@@ -289,7 +327,9 @@ public final class RelaySetup {
         if (requestCode == 40) {
             detectProfile();
             refresh.run();
-            if (pendingShowQr) {
+            if (pendingScan) {
+                continuePendingScan();
+            } else if (pendingShowQr) {
                 pendingShowQr = false;
                 if (store.profile() != null) {
                     showQr();

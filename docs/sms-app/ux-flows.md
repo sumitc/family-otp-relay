@@ -30,7 +30,11 @@ No contacts prompt. No notification barrage.
 
 ## 2. Inbox
 
-Search pill, then chips: `All · Personal · Transactions · Codes`.
+Search pill, then filter bubbles: `All · Personal · Transactions · Codes`.
+
+Tapping `Codes` filters in place: the same app bar, search pill (hint
+`Search codes`) and bubbles stay put while `CodesPanel` replaces the list.
+No new page or Activity opens. Tapping another bubble returns to messages.
 
 Rows show avatar, name or number, snippet, time, unread count.
 
@@ -58,10 +62,34 @@ bubble with the sender.
 
 ## 4. Codes
 
-A cross-thread index of OTP messages: sender, code, age, Copy.
+Codes is the `Codes` filter bubble on the home inbox, backed by `CodesPanel`.
+The header card is one workflow, not a set of buttons:
 
-The header shows `Forwarding on · change` in one row, the single relay
-settings entry point.
+- Title: `Set up auto-forwarding` (`Auto-forwarding` once on). When contacts
+  exist, `More settings` sits on the right as a plain blue text link.
+- Direction line: `Send codes: scan their QR. Receive: show yours.`
+- `1. Scan their QR`: one blue primary `Scan their QR` button only until a
+  recipient is chosen; after that the row shows `To <name>` (or number).
+- `2. Turn on forwarding on this phone`: status text (`Forwarding on` in
+  green, or `Forwarding paused`) beside a standard Android `Switch`.
+- `Show my QR to receive codes`: a plain blue text link, no box.
+
+Component guardrails:
+
+- Only `Tokens.primaryButton` for the current-step primary action and
+  `Tokens.textLink` (no background) for secondary links.
+- Standard `Switch` for on/off; turning on runs consent + permissions via
+  `RelaySetup.requestEnable()`, turning off pauses at once.
+- No state pills, white button boxes, recipient chips, `Adding contacts`
+  buttons or single-line ellipsized hints. Labels wrap in short crisp strings
+  with 48dp touch targets and content descriptions.
+
+Below the header is one cross-thread OTP list grouped Today / Yesterday /
+Earlier. Each row shows sender, code, per-code relay state (for example
+`Forwarded to <name>`, `Received from <name>`, `Stayed on this phone`) and
+Copy. Copy copies the code; tapping the row shows the exact relay message
+for forwarded codes or opens the SMS thread otherwise. Notification deep
+links open this filter with the newest code highlighted.
 
 Messages are never removed here by default.
 
@@ -88,18 +116,28 @@ promotional sender.
 
 ## 7. Relay setup
 
-Scan or paste a QR, confirm the person, then `Authorize and forward`.
+Step 1 `Scan their QR` opens the camera scanner directly. Only when the local
+profile number is missing does it ask for `READ_PHONE_NUMBERS` (or manual
+entry once), then continues straight into the scanner. Cancel clears the
+pending scan so it never hijacks a later Show my QR.
 
-Setup selects the recipient, requests missing permissions in the flow and
-turns forwarding on. Contacts permission is requested only here.
+Scanning a code to forward to opens `Authorize and forward`. Confirming adds
+the contact, selects them, and requests missing SMS/notification permissions
+before turning forwarding on. Scanning or pasting a QR is the only way to
+register a contact.
+
+`More settings` opens `RelaySettingsActivity`: a plain name + phone list
+where tapping a person switches the recipient (`setup.selectContact`) and
+long-press confirms removal. `Show my QR` creates/uses the local profile and
+shows the QR with edit details inside the QR dialog.
 
 ## 8. Default role lost
 
 If another app becomes the default SMS app:
 
-- Relay pauses.
-- Codes shows `Forwarding paused — Improm is not your SMS app`.
-- One tap requests the role again.
+- The gate offers `Set as SMS app` and a blue `Codes and forwarding` link.
+- `Codes and forwarding` opens the home inbox with the Codes bubble selected
+  in relay-only mode; tapping another bubble returns to the role gate.
 
 ## 9. Failure states
 

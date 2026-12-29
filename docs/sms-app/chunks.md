@@ -636,6 +636,37 @@ Read only what the chunk lists. These cover almost everything:
 - Verified: unit suite (incl. MessageLinksTest), UX suite (39 cases), docs/mobile checks, APK build. No on-device tap verification this pass (remote/no emulator attached).
 - Learned: use Android Linkify for web/email/phone and add a non-overlapping span for plain numeric tokens; keep pending-MMS download rows non-linkified.
 
+**M7.s Codes inbox filter and auto-forwarding workflow** — done (alpha44)
+- Files: `CodesPanel` (new), `InboxActivity`, `CodesActivity` (shim),
+  `Tokens`, `OtpWorkspace`, `RelaySetup`, `RelaySettingsActivity`,
+  `UiProtection`, strings (en/hi), Robolectric tests, UX suite, `VERSION`,
+  `README`, `ux-flows`.
+- Fix: Codes is now the `Codes` bubble on the home inbox, rendered by
+  `CodesPanel` in place under the same app bar, search pill (`Search codes`)
+  and bubbles. `CodesActivity` is a redirect shim; `CodesActivity.intent`
+  targets `InboxActivity` with `open_codes` so notifications land on the
+  Codes bubble with no intermediate page. The non-default-SMS gate's `Codes
+  and forwarding` link opens the same filter in relay-only mode.
+- Fix: Codes top is one workflow (`Set up auto-forwarding` -> `1. Scan their
+  QR` -> `2. Turn on forwarding on this phone` with a standard `Switch`),
+  with `Show my QR to receive codes` and `More settings` as plain blue text
+  links (`Tokens.textLink`). Only `Tokens.primaryButton` is used, only for
+  Scan before a recipient exists. `OtpWorkspace.status` (button boxes, state
+  pill, cutoff single-line row) and recipient chips are gone.
+- Fix: `RelaySetup.scanQr()` goes straight to the scanner when the profile
+  exists and resumes into it after one-time number setup when missing;
+  cancelling edit clears pending scan flags. `requestEnable()` keeps
+  `pendingAutoEnable` across permission requests so consent + grant turns
+  forwarding on without a second tap. `More settings` people rows switch on
+  tap and confirm removal on long-press. `UiProtection.protect` catches
+  `SecurityException` from `setHideOverlayWindows` on sideloaded ROMs.
+- Verified: Robolectric unit suite (82 tests), UX suite (41 cases), `npm test` mobile
+  rules and 360/390px Playwright checks, `npm run apk` / `verify-apk.py`. No
+  on-device check (no emulator attached).
+- Learned: a filter bubble must swap content inside the host Activity, not
+  start another Activity; pending flow flags must be cleared on every cancel
+  path and preserved only across the system permission dialog they trigger.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

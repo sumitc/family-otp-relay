@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.TextView;
 
 /**
  * Light + blue tokens for the messenger surfaces, with a system dark variant.
@@ -86,5 +87,45 @@ public final class Tokens {
         shape.setColor(color);
         shape.setCornerRadius(dp(context, radiusDp));
         return shape;
+    }
+
+    /**
+     * The one primary button style for messenger and relay workflows:
+     * blue fill, white 500 label, 24dp pill radius, 48dp minimum height.
+     */
+    public static TextView primaryButton(Context context, String label,
+                                         View.OnClickListener click) {
+        TextView button = new TextView(context);
+        button.setText(label);
+        button.setTextSize(15);
+        button.setTextColor(ON_PRIMARY);
+        button.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setMaxLines(2);
+        button.setBackground(rounded(context, PRIMARY, 24));
+        button.setPadding(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 8));
+        button.setMinimumHeight(dp(context, 48));
+        button.setContentDescription(label);
+        button.setOnClickListener(click);
+        return button;
+    }
+
+    /**
+     * The one secondary link style: plain blue 400 text with no background box,
+     * 48dp minimum touch target and natural wrapping (never ellipsized).
+     */
+    public static TextView textLink(Context context, String label,
+                                    View.OnClickListener click) {
+        TextView link = new TextView(context);
+        link.setText(label);
+        link.setTextSize(14);
+        link.setTextColor(PRIMARY);
+        link.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        link.setMaxLines(2);
+        link.setPadding(0, dp(context, 4), dp(context, 12), dp(context, 4));
+        link.setMinimumHeight(dp(context, 48));
+        link.setContentDescription(label);
+        link.setOnClickListener(click);
+        return link;
     }
 }

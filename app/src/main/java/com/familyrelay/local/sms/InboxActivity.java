@@ -21,6 +21,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -39,6 +40,7 @@ import java.util.List;
 
 /** Launcher and read-only inbox for Improm 2.0 (M0). */
 public final class InboxActivity extends Activity {
+    public static final String EXTRA_OPEN_CODES = "open_codes";
     private static final int ROLE_REQUEST = 100;
     private static final int NOTIFICATION_REQUEST = 200;
     private static final int CONTACTS_REQUEST = 300;
@@ -50,6 +52,8 @@ public final class InboxActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<Conversation> all = new ArrayList<>();
     private ConversationAdapter adapter;
+    private CodesPanel codesPanel;
+    private View codesView;
     private LinearLayout messenger;
     private LinearLayout gate;
     private LinearLayout chips;
@@ -60,6 +64,7 @@ public final class InboxActivity extends Activity {
     private RecyclerView list;
     private Filter filter = Filter.ALL;
     private boolean archivedMode;
+    private boolean relayOnlyMode;
     private boolean loading;
     private int loadGeneration;
     private final Runnable reload = this::load;
@@ -87,14 +92,63 @@ public final class InboxActivity extends Activity {
         }
         MessageNotifications.ensureChannels(this);
         setContentView(build());
+        if (state != null && state.getString("inbox_filter") != null) {
+            try {
+                filter = Filter.valueOf(state.getString("inbox_filter"));
+            } catch (IllegalArgumentException ignored) {
+                filter = Filter.ALL;
+            }
+            relayOnlyMode = state.getBoolean("relay_only", false);
+            buildChips();
+        }
+        handleIntent(getIntent());
         Diagnostics.record("inbox ready in "
                 + (android.os.SystemClock.uptimeMillis() - started) + "ms");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
+        refresh();
+        if (filter == Filter.CODES) {
+            codesPanel.loadFresh();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putString("inbox_filter", filter.name());
+        outState.putBoolean("relay_only", relayOnlyMode);
+        super.onSaveInstanceState(outState);
+    }
+
+    private void handleIntent(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_OPEN_CODES, false)) {
+            return;
+        }
+        filter = Filter.CODES;
+        archivedMode = false;
+        heading.setText(R.string.messages);
+        if (!SmsRole.supported() || !SmsRole.isHeld(this)) {
+            relayOnlyMode = true;
+        }
+        if (intent.getBooleanExtra("focus_newest", false)) {
+            search.setText("");
+        }
+        codesPanel.setFocusNewest(intent.getBooleanExtra("focus_newest", false));
+        buildChips();
+        applyFilter();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         refresh();
+        if (filter == Filter.CODES) {
+            codesPanel.loadFresh();
+        }
     }
 
     @Override
@@ -102,10 +156,12 @@ public final class InboxActivity extends Activity {
         super.onStart();
         getContentResolver().registerContentObserver(
                 Telephony.Sms.CONTENT_URI, true, observer);
+        codesPanel.start();
     }
 
     @Override
     protected void onStop() {
+        codesPanel.stop();
         getContentResolver().unregisterContentObserver(observer);
         main.removeCallbacks(reload);
         super.onStop();
@@ -178,11 +234,19 @@ public final class InboxActivity extends Activity {
         buildChips();
 
         adapter = new ConversationAdapter();
+        FrameLayout body = new FrameLayout(this);
         list = new RecyclerView(this);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
         list.setClipToPadding(false);
-        messenger.addView(list, new LinearLayout.LayoutParams(
+        body.addView(list, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        codesPanel = new CodesPanel(this);
+        codesView = codesPanel.view();
+        codesView.setVisibility(View.GONE);
+        body.addView(codesView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        messenger.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         status = new TextView(this);
@@ -268,6 +332,14 @@ public final class InboxActivity extends Activity {
     }
 
     private void refresh() {
+        if (relayOnlyMode && filter == Filter.CODES) {
+            gate.setVisibility(View.GONE);
+            messenger.setVisibility(View.VISIBLE);
+            notificationsCard.setVisibility(View.GONE);
+            heading.setText(R.string.messages);
+            applyFilter();
+            return;
+        }
         if (!SmsRole.supported()) {
             messenger.setVisibility(View.GONE);
             showGate(getString(R.string.messages_need_android_10),
@@ -357,8 +429,18 @@ public final class InboxActivity extends Activity {
         relay.setPadding(0, Tokens.dp(this, 14), 0, Tokens.dp(this, 14));
         relay.setMinimumHeight(Tokens.dp(this, 48));
         relay.setContentDescription(getString(R.string.codes_and_forwarding));
-        relay.setOnClickListener(v ->
-                startActivity(new Intent(this, CodesActivity.class)));
+        relay.setOnClickListener(v -> {
+            relayOnlyMode = true;
+            filter = Filter.CODES;
+            archivedMode = false;
+            heading.setText(R.string.messages);
+            gate.setVisibility(View.GONE);
+            messenger.setVisibility(View.VISIBLE);
+            notificationsCard.setVisibility(View.GONE);
+            buildChips();
+            applyFilter();
+            codesPanel.loadFresh();
+        });
         gate.addView(relay, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -400,13 +482,19 @@ public final class InboxActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.rightMargin = Tokens.dp(this, 4);
         chip.setOnClickListener(v -> {
-            if (value == Filter.CODES) {
-                startActivity(new Intent(this, CodesActivity.class));
+            filter = value;
+            archivedMode = false;
+            heading.setText(R.string.messages);
+            buildChips();
+            if (relayOnlyMode && value != Filter.CODES) {
+                relayOnlyMode = false;
+                refresh();
                 return;
             }
-            filter = value;
-            buildChips();
             applyFilter();
+            if (value == Filter.CODES) {
+                codesPanel.loadFresh();
+            }
         });
         chips.addView(chip, params);
     }
@@ -421,6 +509,10 @@ public final class InboxActivity extends Activity {
     }
 
     private void load(boolean force) {
+        if (filter == Filter.CODES) {
+            applyFilter();
+            return;
+        }
         final String query = search == null ? "" : search.getText().toString().trim();
         boolean queryMode = !query.isEmpty();
         long now = System.currentTimeMillis();
@@ -483,6 +575,17 @@ public final class InboxActivity extends Activity {
     }
 
     private void applyFilter() {
+        if (filter == Filter.CODES) {
+            codesView.setVisibility(View.VISIBLE);
+            list.setVisibility(View.GONE);
+            status.setVisibility(View.GONE);
+            search.setHint(R.string.search_codes);
+            codesPanel.setQuery(search.getText().toString());
+            return;
+        }
+        codesView.setVisibility(View.GONE);
+        list.setVisibility(View.VISIBLE);
+        search.setHint(R.string.search_messages);
         String query = search.getText().toString().trim().toLowerCase(
                 java.util.Locale.getDefault());
         List<Conversation> shown = new ArrayList<>();
@@ -493,9 +596,6 @@ public final class InboxActivity extends Activity {
             }
             if (filter == Filter.TRANSACTIONS
                     && item.category != MessageClassifier.Category.TRANSACTIONAL) {
-                continue;
-            }
-            if (filter == Filter.CODES && !item.otp) {
                 continue;
             }
             if (!query.isEmpty()
@@ -783,6 +883,9 @@ public final class InboxActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
                                            int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (codesPanel != null) {
+            codesPanel.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        }
         if (requestCode == NOTIFICATION_REQUEST) {
             notificationsCard.setVisibility(notificationsMissing() ? View.VISIBLE : View.GONE);
         }
@@ -800,6 +903,9 @@ public final class InboxActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (codesPanel != null) {
+            codesPanel.onActivityResult(requestCode, resultCode, data);
+        }
         if (requestCode == ROLE_REQUEST) {
             if (SmsRole.isHeld(this)) {
                 Diagnostics.record("SMS role granted");
@@ -817,6 +923,8 @@ public final class InboxActivity extends Activity {
 
     private void setArchivedMode(boolean archived) {
         archivedMode = archived;
+        filter = Filter.ALL;
+        buildChips();
         heading.setText(archived ? R.string.archived : R.string.messages);
         load(true);
     }

@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha23 (`versionCode=44`)** — source of truth is the
+- Version: **2.0.0-alpha44 (`versionCode=65`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -62,12 +62,16 @@ already used, even if `versionName` changed.
 
 ## Architecture map
 
-Components declared in the merged manifest:
+Key components in the current manifest (2.0 SMS app):
 
 | Component | Role |
 | --- | --- |
-| `MainActivity` | Launcher UI. Programmatic Android views (no XML layouts). Two tabs: **Live**, **People**. |
-| `ScanActivity` | Camera QR scanner (legacy `android.hardware.Camera`, `SurfaceView`, background `ExecutorService`). Falls back to pasting QR text. |
+| `InboxActivity` | Launcher and home SMS inbox. App bar (`Messages`), search pill, filter bubbles `All · Personal · Transactions · Codes` (`Filter` enum). Hosts `CodesPanel` in a `FrameLayout` alongside the thread `list` so `Codes` is an in-place filter bubble, not a separate page. Also hosts `relayOnlyMode` (non-default-SMS `Codes and forwarding` gate link opens Codes in place). Forwards `onActivityResult` / `onRequestPermissionsResult` to `CodesPanel`. |
+| `CodesPanel` (in-process view helper, not an Activity) | Codes filter content inside `InboxActivity`: `renderRelay()` auto-forwarding workflow header + cross-thread OTP list (120s cache + silent refresh, SMS `ContentObserver` + `RelayStore` listener while started, per-code `OtpWorkspace.state`, `OtpWorkspace.copyButton`). Owns a `RelaySetup` instance. |
+| `CodesActivity` | Redirect shim only (no `setContentView`). Keeps manifest/verify-apk class presence and `CodesActivity.section` (Today/Yesterday/Earlier string ids). `CodesActivity.intent(context, newest)` builds an `InboxActivity` intent with `EXTRA_OPEN_CODES` (`"open_codes"`), `focus_newest` and `CLEAR_TOP | SINGLE_TOP`, so OTP/relay notifications land directly on the inbox Codes bubble. |
+| `RelaySettingsActivity` | `More settings` page: plain name + phone people list. Tap a person to switch recipient (`setup.selectContact(contact)`); long-press opens remove confirmation (`confirmRemove`). Hint `settings_switch_hint`. Also holds relay/contact-name/show-names controls. |
+| `ThreadActivity` / `ComposeActivity` | SMS thread bubbles, inline reply, delivery ticks, linkified URLs/phones/numbers; compose via `ACTION_PICK` (no contacts permission needed). |
+| `ScanActivity` | Camera QR scanner (legacy `android.hardware.Camera`, `SurfaceView`, background `ExecutorService`). Falls back to pasting QR text. Request code 20 from `RelaySetup`. |
 | `SmsReceiver` | Listens to `SMS_RECEIVED`; detects OTPs and forwards. Uses `goAsync()`. |
 | `SendResultReceiver` | Receives SMS send callbacks (`familyrelay://sent/`), records carrier result. |
 | `ControlReceiver` | Handles `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, and `com.familyrelay.local.PAUSE`. |
@@ -88,13 +92,20 @@ Classes under `com.familyrelay.local`:
 - `RelayNotifications` — channel `relay_status`; persistent running/error
   notification with a pause action.
 - `UiProtection` — flags windows secure and filters touch events to block
-  screenshots/overlays ("Close overlapping apps to use Improm").
-- Tests recovered as class names only: `MainActivityTest`, `RelayStoreTest`,
-  `SmsReceiverTest`, `ContactCardTest`, `OtpDetectorTest`. Sources absent.
+  screenshots/overlays. `protect(Window)` wraps `setHideOverlayWindows(true)`
+  in `try/catch (SecurityException)` because some sideloaded ROMs deny the
+  app-op; touch filtering still applies and dialogs never crash.
+- `Tokens` (`com.familyrelay.local.sms`) — 2.0 light+blue tokens plus two
+  shared button components: `Tokens.primaryButton(context, label, click)`
+  (filled `Tokens.PRIMARY` pill, white text, 48dp min height, maxLines 2, no
+  ellipsize, contentDescription) and `Tokens.textLink(context, label, click)`
+  (plain `Tokens.PRIMARY` 14sp text, NO `setBackground`, 48dp min height,
+  maxLines 2). `Tokens.applyInsets(view, insets)` handles nav/IME bottom insets.
 
 Permissions: `RECEIVE_SMS`, `SEND_SMS`, `POST_NOTIFICATIONS`, `CAMERA` (optional),
-`RECEIVE_BOOT_COMPLETED`, `READ_PHONE_NUMBERS`, `HIDE_OVERLAY_WINDOWS`.
-Telephony is a required feature. **There is no `INTERNET` permission.**
+`RECEIVE_BOOT_COMPLETED`, `READ_PHONE_NUMBERS`, `READ_CONTACTS` (opt-in from the
+inbox), `HIDE_OVERLAY_WINDOWS`. Telephony is a required feature. **There is no
+`INTERNET` permission.**
 
 ## UX flows
 
@@ -146,8 +157,9 @@ trusted person (including sign-in/payment codes). Forwarding is **one-way**.
 - **D7 Persistent status notification + pause control** required while
   forwarding; boot/package-replace receiver restores state.
 - **D8 Screen privacy:** secure flag + overlay/touch protection.
-- **D9 Design tokens:** accent `#C64309`, background/status bars `#FFF8F1`,
-  sans font, light status bar, RTL supported, no backup, cleartext blocked.
+- **D9 Design tokens (orange retired by D19 in 2.0):** 1.x accent `#C64309`,
+  background/status bars `#FFF8F1`, sans font, light status bar, RTL supported,
+  no backup, cleartext blocked. 2.0 uses `#1A73E8` on white (`#0F141B` dark).
 - **D10 Crisp UI (1.2.3+):** Live and People are short — bold headers and
   buttons only. Explanations sit behind a small inline `ⓘ` icon **on the same
   line as its header**, never on its own row. Each explanation is 5–7 words.
@@ -216,7 +228,34 @@ trusted person (including sign-in/payment codes). Forwarding is **one-way**.
 
 ## UI principles (learned from user — apply to all future designs)
 
-These are essential, not preferences. Apply without being asked again:
+**2.0 guardrails override 1.3.x Live/People glyph rules below.** Rules
+D10–D17 (orange accent, `▶`/`⏸`/`🗑` glyph-only rows, 38dp targets, "change
+setting" link, Live/People split) belong to the retired 1.3 `MainActivity`
+shell. In 2.0 (messenger + Codes inside `InboxActivity`):
+- **Codes is a filter bubble, not a page.** Selecting `Codes` in `InboxActivity`
+  swaps `CodesPanel` in under the same app bar, search pill (`Search codes`)
+  and bubbles. Never launch a separate Activity for the Codes chip.
+- **Component guardrails (user was explicit after irregular Codes headers):**
+  - `Tokens.primaryButton` ONLY for the single current-step primary action
+    (in the forwarding workflow, `Scan their QR` only while no recipient is set).
+  - `Tokens.textLink` (plain blue text, no background box) for secondary links
+    (`Show my QR to receive codes`, `More settings`). Never a white/outlined
+    button box for a secondary action.
+  - Standard `android.widget.Switch` (48dp min w/h, content description, no
+    `showText`) for forwarding on/off. Never a colored On/Off pill.
+  - No nested colored cards, state pills, recipient chips, `more_add_options` /
+    "Adding contacts" buttons in the Codes header, or single-line ellipsized
+    hints. `OtpWorkspace.status(...)` was deleted for this reason — never
+    reintroduce it.
+  - Short, crisp strings that wrap (`maxLines(2)` where multi-word, never
+    `setEllipsize`); 48dp minimum touch targets and content descriptions on all
+    interactive controls.
+- **Workflow over loose actions.** Codes top is `Set up auto-forwarding` ->
+  `1. Scan their QR` -> `2. Turn on forwarding on this phone` (Switch), with
+  `Show my QR to receive codes` as a secondary link and a direction line
+  `Send codes: scan their QR. Receive: show yours.`
+
+Still-universal principles (essential, not preferences):
 
 - **Show the thing, don't hide it behind a tap.** If a feature is a QR, show
   the QR. If it opens the camera, show a camera icon. A label-only tile adds
@@ -300,46 +339,72 @@ Keep the GitHub README short enough to scan on a 360px phone:
 ```bash
 npm test        # docs build + mobile rules + HTTP load + UX suite + browser
 npm run apk     # all of the above, then build and verify the APK
-npm run check:ux       # 16 named cases: Live, People, dialogs, registration
+npm run check:ux       # 41 named cases (see below)
 npm run check:mobile   # 360px and 390px browser checks
+./gradlew :app:testReleaseUnitTest   # 82 Robolectric/JUnit tests at alpha44
 ```
 
 Never report a build as done unless `npm test` printed:
 `PASS — ... mobile rules OK`, `PASS — docs page loads over HTTP`,
-`UX CHECK PASS — 16 cases`, `MOBILE CHECK PASS — 2 viewports`; and
+`UX CHECK PASS — 41 cases`, `MOBILE CHECK PASS — 2 viewports`; and
 `npm run apk` printed `APK verified: ...` before `APK ready: ...`.
 
-`scripts/ux-check.py` locks the regressions that already happened: card child
-order (title → subtitle → content), ASCII-only actions, identical compact
-controls on both pages, no rules section, and dialog action buttons surviving
-typing (keyboard resize, validation listeners, no hiding/text watchers).
+`scripts/ux-check.py` (41 cases at alpha44) locks: Codes hosted in
+`InboxActivity` as an in-place filter bubble (`codes.home_filter_bubble`,
+`workspace.single_home`), the Codes workflow header and component guardrails
+(`workspace.setup_workflow`, `workspace.component_guardrails`,
+`workspace.received_from_and_toggle` standard Switch), `Tokens.textLink`
+having no background and no ellipsize, `workspace.qr_and_scan` and
+`codes.first_time_scan_and_enable_flow` (scan continues after one-time number
+setup, cancel clears pending flags, `requestEnable` keeps `pendingAutoEnable`
+across permission request 10), `workspace.settings_people_list` (tap switches
+via `setup.selectContact`, long-press `confirmRemove`), QR-only contact
+registration, `OtpWorkspace.state` per-code labels (`received_from` via
+`ContactCard.samePhone`), notification deep link `open_codes` + `focus_newest`,
+relay message confirmation on forwarded code tap, live sync on SMS provider +
+relay store observers while `CodesPanel` is started, unread time column, contact
+names, theme picker, keyboard `adjustResize` + `Tokens.applyInsets`, 48dp
+targets, TalkBack row collapsing, EN/HI string + format parity and
+`UiProtection`-backed dialogs.
 `scripts/mobile-check.py` uses Playwright Chromium at phone widths to assert
 no horizontal scroll, readable text, details that toggle, and no JS errors.
 Run the whole suite after **every** change, not just before release.
 
-### APK build (no Gradle project)
+Robolectric 4.14.1 notes (`@Config(sdk = 34)`):
+- `ShadowDialog.getLatestDialog()` exists (`getLatestAlertDialog()` does not).
+  Clicking `dialog.getButton(...)` posts work on the main looper: call
+  `Shadows.shadowOf(Looper.getMainLooper()).idle()` before and after clicks.
+- Grant/deny runtime permissions via
+  `Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(...)`
+  (plain `Context` shadow overload does not compile).
+- Grant SMS role in tests via `ShadowRoleManager.addHeldRole(RoleManager.ROLE_SMS)`.
+- `InboxActivity.buildChips()` recreates chip views — re-query chip views after
+  a click in tests.
+- `RelayStore` prefs file is `"family_relay"`; call `store.saveProfile(card)`
+  before `store.addContact(card)`.
 
-`npm run apk` rebuilds the app from source. Steps in `scripts/build-apk.sh`:
+### APK build (Gradle release path)
 
-- `source/` holds Java recovered by decompiling the archive's release classes
-  with CFR. `MainActivity.java` carries the crisp-UI rewrite.
-- Compile with `javac --release 17` against `android.jar` + ZXing core 3.5.3,
-  then produce `classes.dex` with `d8 --min-api 26`. Tooling comes from the
-  local Android SDK (`~/Android/Sdk`) or a cached download in `.android-tools/`.
-- The archive's `linked-resources-binary-format-release.ap_` supplies the
-  binary `AndroidManifest.xml`, `resources.arsc` and `res/`.
-- `scripts/patch-manifest.py` rewrites the binary manifest's version fields
-  from `VERSION` before packaging.
-- Resources + DEX are zipped (stored), then aligned and signed with
-  uber-apk-signer 1.3.0 (APK Signature Scheme v2 + v3) and verified. Output:
-  `dist/Improm-<versionName>.apk`.
-- Signer download is checksum-pinned to
-  `e1299fd6fcf4da527dd53735b56127e8ea922a321128123b9c32d619bba1d835`.
-- The keystore lives at `signing/family-relay.jks` (gitignored); password comes
-  from `KEYSTORE_PASS` or defaults to `FamilyRelay2026`.
-- This is a **new local signing key**, so it cannot update an existing install
-  of the original release. Uninstall first, then sideload.
-- APK files stay in `dist/`, which is gitignored — do not commit binaries.
+`npm run apk` runs `npm test` then `scripts/build-gradle.sh`, which runs
+`:app:testReleaseUnitTest` and `:app:assembleRelease` (AGP 8.7.2, Java 17,
+compiling `app/src/main/java` plus `../../source`), copies
+`app/build/outputs/apk/release/app-release.apk` to
+`dist/Improm-<versionName>.apk`, runs `scripts/verify-apk.py` (manifest fields,
+launcher, SMS/MMS components, no `INTERNET`, DEX classes/strings) and prints
+`APK verified: ...`, `APK ready: ...` and `shasum -a 256`.
+
+- `app/build.gradle` signs release with `signing/family-relay.jks` (alias
+  `familyrelay`, password from `KEYSTORE_PASS` or `FamilyRelay2026`). This
+  keystore is unchanged since 1.x/alpha builds, so new APKs update in place.
+- `source/` holds the Java originally recovered from CFR (`RelayStore`,
+  `RelayNotifications`, `UiProtection`, `SmsReceiver` etc.); 2.0 messenger and
+  Codes classes live in `app/src/main/java/com/familyrelay/local/sms/`.
+- The legacy `scripts/build-apk.sh` / `scripts/patch-manifest.py` d8+patch
+  pipeline is a historical fallback only; do not ship releases with it.
+- APKs stay in `dist/` (gitignored). Publish with
+  `gh release create v<versionName> dist/Improm-<versionName>.apk --prerelease`
+  on `sumitc/family-otp-relay` and always give the user the direct APK URL and
+  SHA256.
 
 To re-derive architecture facts from the local artifacts:
 
@@ -436,8 +501,48 @@ differentiation. Constraints:
 Non-goals for P0: RCS, chat features/typing indicators, cloud AI, Google Drive
 backup, translation, expense passbook, train status, block/report.
 
-### Decisions D18-D25
+### Decisions D18-D30
 
+- **D27 MMS sender text is sanitized once.** A vendored PDU parser must treat an unknown charset MIB as a decoding failure and fall back to UTF-8 text; `AddressText.clean` then rejects non phone/contact-shaped labels before they reach a conversation title. A bad MMS header or an opaque carrier/group token such as `mfyg63dmn5ptenc7g5pws3tt` renders "Unknown", never a fake person. RBM agent addresses such as `licious_lcb9r7m6_agent@rbm.google.com` are prettified only for display (`AddressText.display`) to `Licious`; the raw address stays intact for provider lookups and replies. The launcher icon is an SMS bubble with a small relay badge at the top right, signalling messenger first, relay inside.
+- **D28 Sent and delivered ticks.** Outgoing rows show one tick when the radio accepted the SMS and two green ticks (`Tokens.SUCCESS`) when the carrier delivery report arrives. `DeliveryTicks` reads `Telephony.Sms.STATUS_COMPLETE` for delivery; failed rows keep "Not sent" plus the stored carrier reason from `SendFailures`. Delivery reports depend on the carrier/device setting, so one tick can be final. (Superseded for Codes header: alpha32's "one state/detail row + inline secondary actions" card was replaced in alpha44 by the D30 workflow header and guardrails.)
+- **D30 Codes is an inbox filter bubble; forwarding is a guided workflow (alpha44).**
+  Codes lives inside `InboxActivity` as `Filter.CODES` rendered by
+  `CodesPanel`, under the same app bar, search pill and `All / Personal /
+  Transactions / Codes` bubbles — switching chips never opens another Activity.
+  `CodesActivity` is only a redirect shim; `CodesActivity.intent(ctx, newest)`
+  targets `InboxActivity` with `open_codes` + `focus_newest` (`CLEAR_TOP |
+  SINGLE_TOP`) so OTP/relay notifications open Inbox on the Codes bubble with
+  the newest code's Copy button primary and scroll to top. Non-default-SMS
+  gate's `Codes and forwarding` link enters `relayOnlyMode` with `Filter.CODES`
+  selected; tapping another bubble exits `relayOnlyMode` back to the role gate.
+  Forwarding header (`CodesPanel.renderRelay`) is one numbered workflow:
+  `Set up auto-forwarding` (`Auto-forwarding` when on) with `More settings`
+  `Tokens.textLink` on the right when contacts exist, direction line
+  `forward_direction_hint`, step 1 `step_scan_qr` with either one
+  `Tokens.primaryButton` `scan_their_qr` (no recipient) or `To <name/number>`,
+  step 2 `step_turn_on` + `Forwarding on` (`Tokens.SUCCESS`) / `Forwarding off`
+  text + standard `Switch`, and secondary `Tokens.textLink`
+  `show_my_qr_receive`. Switch off pauses immediately (`store.setEnabled(false)`
+  + `RelayNotifications.refresh`); switch on calls `setup.requestEnable()`
+  (toasts `scan_qr_first` if no recipient). `RelaySetup` scan flow goes straight
+  to `ScanActivity` (request 20) when profile exists; without profile, shows
+  `scan_needs_number_hint` and requests `READ_PHONE_NUMBERS` (request 40), then
+  `detectProfile()` or one-time `RelayQr.edit`, continuing straight to the
+  scanner via `pendingScan`. Cancel in `editProfile` clears `pendingScan` and
+  `pendingShowQr`. `requestEnable()` sets `pendingAutoEnable = true` on consent
+  accept so `autoEnable()`'s permission request (code 10) still finishes in
+  `finishAutoEnable()` (`enabled=true`) after grants. `More settings` people
+  list switches recipient on tap (`setup.selectContact`) and removes on
+  long-press confirm.
+- **D29 Live open-screen behaviour.** Inbox, thread and compose use
+  `adjustResize` and a shared `Tokens.applyInsets` that adds the IME bottom
+  inset, so the reply/compose bar stays above the keyboard. An open thread
+  registers a debounced SMS/MMS `ContentObserver` and reloads on provider
+  changes; otherwise a delivery receipt is invisible until the user leaves
+  and returns. Phonebook names stay opt-in: an inbox overflow item explains
+  and requests `READ_CONTACTS` only on tap, then `ContactNames` resolves
+  saved numbers for list and thread titles. Raw addresses are never replaced
+  for provider lookups or replies.
 - **D26 Thread mute is local, messages are not.** Muted thread ids live in
   the `sms_threads` prefs (`ThreadPrefs`). A muted thread posts no
   notification and never joins the summary, but the provider row stays,
@@ -682,79 +787,6 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `win a prize`/`you've won` and loan phrases (`pre-approved`, `apply now`,
   `low interest`). Verified: full unit suite green, 32/32 golden lines.
   Next chunk: M5.a relay on the `SMS_DELIVER` path.
-- 2026-12-15: M5.a durable relay queue (`2.0.0-alpha17`, code 38). New
-  `RelayQueue` (app/src, unit-tested) persists a JSON outbox in
-  `relay_queue` prefs before the radio is touched. States: `pending` until
-  parts accepted, then `submitted` until sent callbacks confirm every part;
-  submitted jobs are never resent (reboot-safe, no duplicates). Failures back
-  off 30s/2m/10m via one `AlarmManager` self-broadcast (`ACTION_DRAIN`) to
-  `ControlReceiver`; boot/package-replace/re-enable also drain. A partly
-  delivered multipart is dropped, not resent. Consent/recipient change is
-  terminal. Stale submitted jobs (>15m, no callback) are dropped so they do
-  not block the 20-slot queue. `SmsReceiver.process` (called by
-  `SmsDeliverReceiver` after provider insert) now enqueues via
-  `RelayQueue.forward`; `SendResultReceiver` reports per-part results;
-  `MainActivity` drains on enable. Debug-only `DebugRelayReceiver` seeds
-  setup/queue/drain. Verified: 7 new Robolectric tests + full unit suite,
-  npm test, apk build; emulator smoke showed OTP forwarded once and queue
-  emptied (`Sent to carrier; delivery unconfirmed`).
-  Next chunk: M5.b relay setup flow.
-- 2026-12-16: M5.b relay setup flow (`2.0.0-alpha18`, code 39). `MainActivity`
-  adds "Pick from contacts" (system `ACTION_PICK` on `Phone.CONTENT_URI`;
-  reads only the returned row, so no `READ_CONTACTS` permission/prompt) and a
-  "Show contact names" toggle stored in `RelayStore.showNames` (default on);
-  when off, Live/People show the number instead of the name. QR scan, paste
-  and manual entry remain. `scripts/ux-check.py` updated to allow that single
-  explicit People toggle and to require the detector after the divider.
-  Verified: full unit suite, npm test/ux/mobile, APK build; emulator smoke
-  showed the new controls on People with no permission prompt.
-  Next chunk: M5.c upgrade and default-lost warning.
-- 2026-12-16: M5.c upgrade/default-lost warning (`2.0.0-alpha19`, code 40).
-  `RelayStore.wasDefaultSms` persists that Improm has held the SMS role
-  before (same `family_relay` prefs, so 1.3.6 recipients/config survive
-  upgrade). `InboxActivity` and relay `MainActivity` now show an explicit
-  "not your SMS app / messages may be missing from the gap" warning only when
-  the role was held before but is not now; holding the role sets the flag and
-  clears the warning. Verified: unit suite + npm test + apk; emulator smoke
-  showed the lost-role copy after removing the role holder.
-  Next chunk: M5.d live log and QR in the new shell.
-- 2026-12-16: M5.d live log and QR in new shell (`2.0.0-alpha20`, code 41).
-  Relay Live keeps the OTP-only activity log (status/sender, never codes) and
-  QR pairing. Added inbox overflow entries "Improm relay" (Live) and "Show my
-  QR" (People) plus a "Show my QR" action on the Live status card when ready;
-  `MainActivity` honors a `tab` extra. Verified: unit suite + npm test + apk;
-  emulator smoke showed the overflow entries and People QR screen.
-  Next chunk: M6.a dark theme.
-- 2026-12-16: M6.a dark theme (`2.0.0-alpha21`, code 42). `Tokens.apply(ctx)`
-  refreshes static color fields from `UI_MODE_NIGHT_*`; all four messenger
-  screens call it in `onCreate` before building views. Dark palette: background
-  `#0F141B`, surfaces `#161E27`/`#1B242F`, outline `#2C3743`, accent `#8AB4F8`,
-  text `#E8EAED`/`#9AA5B1`; `ON_PRIMARY` flips to dark ink so text stays
-  readable on the dark-mode accent. Relay `MainActivity` uses the same dark
-  colors, a dark warning card and no light system-UI flags. New
-  `res/values-night/values.xml` themes dialogs, popups and system bars dark.
-  No in-app theme toggle: follow system night mode. Verified: unit suite +
-  npm test + apk; emulator pass in light and night across all screens.
-  Next chunk: Codes OTP hub (relay setup merged into the Codes tab).
-- 2026-12-16: Codes OTP hub (`2.0.0-alpha22`, code 43). Codes opens as "Codes
-  and forwarding": relay state, recipient, full QR/contact setup, pause/play,
-  contact-name toggle and a compact OTP activity log above the read-only codes
-  list. Setup dialogs and permissions moved into new `RelaySetup` helper;
-  `PhoneProfile`, `RelayQueue.drain` and `UiProtection.show` are now public for
-  cross-package reuse. `MainActivity` Live/People remains the advanced shell.
-  UX suite grew to 18 cases with `codes.otp_hub` and `codes.read_only`.
-  Verified: unit suite + npm test + apk; light/night emulator pass.
-  Next chunk: M6.b accessibility and font scaling.
-- 2026-12-16: M6.b accessibility and font scaling (`2.0.0-alpha23`, code 44).
-  New `Accessibility.hideChildren` makes each inbox, Codes and message row one
-  TalkBack announcement. All interactive controls are >=48dp; text containers
-  use `minHeight` + `WRAP_CONTENT` so 1.3x system font scale does not clip.
-  Added missing action labels (notification, relay link, QR enlarge, scan
-  card, pending download) and removed the duplicate clickable Codes row.
-  UX suite is 22 cases with `a11y.touch_targets`, `a11y.descriptions`,
-  `a11y.talkback_rows` and `a11y.font_scale`. Verified: unit suite + npm test +
-  apk; emulator pass at font scale 1.0 and 1.3.
-  Next chunk: M6.c Indic strings.
 - 2026-12-13: M4.a Codes screen (`2.0.0-alpha13`, code 34). New
   `CodesActivity` lists received SMS whose body passes `OtpDetector.findCode`
   via new `SmsRepository.codes`, grouped Today/Yesterday/Earlier, copy on tap
@@ -791,6 +823,263 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   verification steps. Current pointer: next chunk is M1.a archive view, then
   notification grouping, mute, dual-SIM probe. Archive fact: the provider
   accepts only `archived` on `content://mms-sms/conversations/<id>` updates.
+
+- 2026-12-17: M6.c Hindi strings (`2.0.0-alpha24`, code 45). `values/strings.xml`
+  and `values-hi/strings.xml` hold 183 string pairs for inbox, thread, compose,
+  Codes and relay setup. New `AppLocale` stores en/hi in `sms_ui` prefs and
+  wraps each Activity base context via `createConfigurationContext`; the inbox
+  overflow has a "Language" item that toggles and recreates. `CodesActivity.section`
+  now returns a resource id (Robolectric test updated) so headers localize.
+  The advanced Live/People `MainActivity` shell stays English until retired.
+  UX suite is 28 cases; six new `i18n.*` cases enforce key/placeholder parity,
+  translated key strings, context wrapping and no hardcoded UI literals.
+  Learned: Hindi reorders format placeholders, so the check compares sorted
+  arguments; consent copy is written, never machine translated.
+  Next chunk: M6.d Play pack. The shell was later retired; see M7.a below.
+
+- 2026-12-17: M6.d Play pack (`2.0.0-alpha25`, code 46). `play-release.md` now
+  has the SMS permissions declaration (messenger as core feature, relay
+  secondary), Data Safety "no collection", consent wording, listing copy,
+  screenshot guidance, staged rollout and risks. New `privacy-policy.md` is
+  the source for the hosted Play policy: local-only data, one user-chosen
+  relay contact, no `INTERNET`. Packaged release manifest confirms no
+  `INTERNET`; contacts used Android's picker then, so no `READ_CONTACTS` (alpha33
+  later added it as an opt-in inbox affordance), camera is
+  for QR scanning only. All planned chunks are done; Play submission,
+  pre-launch report and real-SIM MMS remain external/hardware work.
+
+- 2026-12-18: M7.a single OTP workspace (`2.0.0-alpha26`, code 47). Codes is
+  now the only OTP and relay home; `MainActivity.java` and its manifest entry
+  were deleted. New `OtpWorkspace` holds the status strip, copy button and
+  per-code state lookup; new `RelayContacts` holds contact registration,
+  selection, removal and the contact-name toggle. `RelayStore` events carry a
+  backward-compatible `code` field threaded through `SmsReceiver` and
+  `RelayQueue`; old events fall back to sender + one-hour match. OTP and relay
+  notifications open Codes with `focus_newest`, which scrolls to the newest
+  code and makes Copy primary. Inbox overflow keeps only Codes and Language.
+  UX suite was rewritten (22 cases) around the new surface; `verify-apk.py`
+  now checks `CodesActivity`/`OtpWorkspace` instead of `MainActivity`.
+  Verified on API 35 with SMS role retained: first run, setup, on, paused,
+  notification tap, failure labels, English/Hindi at 1.0/1.3, no out-of-bounds
+  nodes. Screenshots `63`–`71`. No `INTERNET`; no OTP auto-delete.
+
+- 2026-12-18: M7.b explicit QR and scan setup paths (`2.0.0-alpha27`, code 48).
+  Codes first-run strip now shows **Scan contact QR** (camera, `ScanActivity`)
+  as primary and **Show my QR** / **More ways to add a contact** as secondary.
+  "Show my QR" creates the local profile when missing; denied/unavailable
+  phone-number permission falls back to manual QR details, then shows the QR.
+  New `RelayQr` owns QR render/edit; `RelaySetup` owns scan/permission/profile
+  flow; `RelayContacts` also exposes show-my-QR. UX suite grew to 23 cases.
+  Verified: unit suite, npm test, APK, emulator (API 35, SMS role retained)
+  for first-run strip, permission-denied manual fallback, QR details/save, EN.
+  Real camera QR decode still needs a physical-device check. No `INTERNET`.
+
+- 2026-12-19: M7.c load cache and mobile layout polish (`2.0.0-alpha28`, code 49).
+  Inbox uses a static process cache (120s TTL) so reopen renders cached rows
+  immediately and refreshes silently; explicit actions/refresh force reload.
+  Codes uses a similar static cache. Unread badges are single-line with min
+  width/horizontal padding to prevent 2-3 digit spill. Codes top bar is a
+  compact two-line heading (title + "Never deleted") with tighter card/strip
+  padding for mobile. Verified: unit suite, npm test (UX 23), APK, emulator.
+  Next chunk: M3.b photo picker and downscale.
+
+- 2026-12-19: M7.d MMS sender label + launcher identity (`2.0.0-alpha29`, code 50).
+  `PduParser` validates MIB charsets before constructing an `EncodedStringValue`,
+  so an unassigned charset falls back to UTF-8 instead of mangling an address.
+  New `AddressText.clean` is the single display gate for MMS addresses in
+  `MmsStore`, `MmsDownloader`, `SmsRepository.title` and `participantLabel`;
+  phone/contact-shaped text stays, gibberish becomes "Unknown". Launcher icon
+  is now an SMS bubble with a small relay badge top-right (`ic_launcher`),
+  while notifications keep `ic_message`. Verified: unit suite, npm test (UX 23),
+  APK no-INTERNET, emulator install/inbox pass with the new icon; bad-sender
+  decoding is unit-tested because a release APK cannot run debug fixtures.
+
+- 2026-12-19: M7.e opaque MMS sender IDs (`2.0.0-alpha30`, code 51). The user
+  reported sender names like `mfyg63dmn5ptenc7g5pws3tt`; the first filter let
+  alphanumeric tokens through. `AddressText.opaque` now rejects long mixed
+  letter/digit tokens and lowercase identifier-like strings while keeping
+  phone numbers, names and emails. Verified: unit suite, npm test (UX 23),
+  APK, emulator install/inbox pass. Published as a GitHub prerelease.
+
+- 2026-12-19: M7.f relay reason visibility (`2.0.0-alpha31`, code 52). “Forward
+  not sent” hid the stored relay status. Codes now shows the actual failed/
+  skipped reason, and `SmsReceiver` records specific auto-pause reasons when
+  notifications/SMS permission are missing. This makes forwarding failures
+  diagnosable on-device.
+
+- 2026-12-20: M7.g readable senders, compact Codes header and send status
+  (`2.0.0-alpha32`, code 53). RBM agent IDs render as a brand name for display
+  only; the Codes relay header keeps every state/action but uses one compact
+  row plus inline secondaries; outgoing messages show one tick on send and two
+  green ticks on delivery, with the carrier failure reason stored per row.
+  Verified: unit suite, UX suite (26 contracts), docs/mobile checks, APK and
+  emulator pass (Codes header, thread double ticks).
+
+- 2026-12-20: M7.h keyboard, live ticks and contact names
+  (`2.0.0-alpha33`, code 54). Three reported defects fixed together: the
+  reply/compose bar stays visible when the IME opens (`adjustResize` plus a
+  shared IME-aware inset handler); an open thread watches SMS/MMS provider
+  changes and refreshes ticks live; inbox overflow has an explicit "Show
+  contact names" opt-in that resolves saved numbers in list and thread titles
+  without ever replacing raw addressing. On this emulator `READ_CONTACTS` was
+  already granted by role, so the tap flipped the persisted switch directly;
+  startup still asks nothing. Verified: unit suite, UX suite (29 contracts),
+  docs/mobile checks, APK, and emulator proof of a visible keyboard field,
+  one-tick-to-double-tick update without leaving the thread, and "MS
+  Manchanda" in both inbox and thread header. Published as a prerelease.
+
+- 2026-12-21: M7.i contact-name default, per-code state lookup and compact
+  relay header (`2.0.0-alpha34`, code 55). Contacts names default on when
+  `READ_CONTACTS` is already granted (no startup prompt), per-code forwarded
+  state lookup normalises sender digits, Codes relay header is two lines
+  (`Forwarding On/Off` + `More settings`, then recipient chips), and More
+  settings opens a real page (`RelaySettingsActivity`) instead of a popup.
+  Contact registration is QR-only. Emulator proof: `MS Manchanda` in inbox and
+  thread, forwarded state for formatted senders, two-line header. Published as
+  a prerelease; SHA256 `04a82985c8e1c394992ff5a7345bf6ee1bd947c6050a33f1992accaf367a4d2a`.
+
+- 2026-12-21: M7.j unread row time and QR-only cleanup (`2.0.0-alpha35`,
+  code 56). Reported bug: in the inbox "All" view, unread rows showed only the
+  hour — `HH:mm` was clipped to `18` because the visible unread badge squeezed
+  the `WRAP_CONTENT` time column while the weighted middle column took the
+  leftover width. Emulator proof: the same `18:36` measured 84px in a read row
+  but 55px in an unread row. Fix: fixed 72dp time column and single-line time
+  view. Also removed the last `pickContact`/`ContactsContract`/request-code-60
+  phonebook path so registration is QR-only. New UX cases
+  `inbox.unread_time_column` and `workspace.qr_only_registration`, plus
+  `SmsRepositoryTest` minute-format tests. Emulator proof: `18:36` now measures
+  176px in both read and unread rows (was 84px vs 55px). Published as a
+  prerelease; SHA256
+  `b8e0d3469a0c608ea5ce01c83682daa0ba4e3ce8917b1d503686a571fdd0b365`.
+  **Learning:** verify rendered text width/bounds, not just the formatter
+  string, when a badge or long name can share a row; always lock the time
+  column against sibling squeeze.
+
+- 2026-12-21: M7.k plain forwarding settings people list
+  (`2.0.0-alpha36`, code 57). The More settings page showed a dead "Selected"
+  label plus "Use for forwarding" and "Remove" text on every row. It is now a
+  simple name + phone list: the selected recipient is a blue label only, and
+  long-press opens the existing remove confirmation. (Switching was moved from
+  nonexistent Codes chips to tapping a person row in M7.s / alpha44.) Emulator proof: two rows render name + number with no
+  right-side text, and a long press opens "Remove Ravi Kumar?". New UX case
+  `workspace.settings_people_list`. Published as a prerelease; SHA256
+  `057643ee05aff495b0eff4274c4462bf11b4467263bdefe1c931057c3e955821`.
+  **Learning:** a static status label beside actions reads as a broken button;
+  keep list rows informational and move destructive actions to long-press.
+
+- 2026-12-21: M7.l one Codes list (`2.0.0-alpha37`, code 58). The Codes screen
+  had a trailing "OTP activity" block that repeated sender/time metadata already
+  shown on each code row, forcing extra scrolling. It is removed; each row owns
+  its relay state via `OtpWorkspace.state`, so nothing was lost. New UX cases
+  `workspace.single_code_list` (and updated `codes.otp_hub`); suite is 33.
+  Emulator proof: no "OTP activity" node, code rows still show "Stayed on this
+  phone" and "Copy". Published as a prerelease; SHA256
+  `e989b93d1e6df78d6c7974336b1584291f917fcd5776e6e452d5d075191876f6`.
+  **Learning:** if a row already carries its state, do not add a second feed of
+  the same events below it; keep one list as the source of truth.
+
+- 2026-12-22: M7.m code rows open SMS + overflow/theme cleanup
+  (`2.0.0-alpha38`, code 59). Tapping a code row opens the real SMS
+  conversation (`ThreadActivity.intent`); the Copy chip remains a separate tap
+  target. Inbox overflow was cleaned to real settings (removed duplicate New
+  message/Codes/Refresh). Added Theme picker: Light / Dark / Follow system,
+  stored locally and applied via `AppLocale.wrap` + `AppTheme`.
+  Emulator proof: code row opened thread; overflow shows Theme item and no
+  duplicate Codes/New message/Refresh. Published as a prerelease; SHA256
+  `6ae4613d16a0436e39147b64915fc4cc5b1cf83c09c9e590562abe735ff0ec6c`.
+
+- 2026-12-22: M7.n Codes live sync (`2.0.0-alpha39`, code 60). Codes tab
+  sometimes missed newly received/forwarded OTPs because it relied on stale
+  process cache/TTL. Fix: observe `Telephony.Sms.CONTENT_URI` and
+  `RelayStore` pref changes while visible, remove observers on stop, and force
+  reload on resume (`load(true)` ignores TTL). Emulator proof: while Codes was
+  open, an injected SMS OTP (`654321`) appeared without leaving the screen.
+  Published as a prerelease; SHA256
+  `32dc33e6d49798c864504fe907b656caa7f9cb293825d2bf218d7b786b852f01`.
+  **Learning:** any static cache needs invalidation for both provider data and
+  local state writes.
+- 2026-12-22: M7.o Forwarded relay OTPs in Codes (`2.0.0-alpha40`, code 61).
+  `OtpDetector.findCode` now strips `[Family Relay]` and the `From:` header
+  line instead of rejecting forwarded bodies, so `SmsRepository.codes` and
+  `MessageClassifier` see the real OTP (never the short numeric sender code).
+  `SmsReceiver.process` calls `OtpDetector.findCode(body)` on the full body;
+  the `relayed` guard still breaks the forwarding loop. `OtpWorkspace.state`
+  treats both forwarded-receive statuses (registered and unregistered sender)
+  as "Stayed on this phone" rather than a red Skipped failure. Emulator proof:
+  an inbox row `[Family Relay]\nFrom: 51234\nYour OTP is 777888` appeared in
+  Codes as `777888` with "Stayed on this phone"; tapping it opened the thread.
+  Published as a prerelease; SHA256
+  `d50b05a6a737d3dd6dcbfd8f4e972116e940a4295b0fbbeee0a59e3a38f933bc`.
+  **Learning:** provider-delivered forwarded messages are real inbox rows and
+  must be detectable by Codes; only the forwarding loop should skip them, and
+  stripping only the relay prefix risks copying the `From:` sender shortcode.
+- 2026-12-23: M7.p Relay message confirmation on code tap
+  (`2.0.0-alpha41`, code 62). `RelayQueue.dispatch` now persists the
+  `[Family Relay]` SMS as a real `SENT` provider row (via `SmsSender.writeRelay`,
+  row id stored on the Job and reused across retries), and `SendResultReceiver`
+  updates its status from `SmsSender.EXTRA_ROW`. `OtpWorkspace.CodeState` carries
+  the recipient phone, and `CodesActivity.openMessage` shows a dialog with the
+  exact relay message (`OtpWorkspace.showRelayMessage` + `UiProtection.show`) and
+  an "Open conversation" action into the family member's thread. Emulator proof:
+  injected `414141` wrote a `SENT` row to `+919876543210`, Codes showed
+  "Forwarded to MS Manchanda", tapping displayed the exact `[Family Relay]`
+  message, and "Open conversation" showed it with `✓· Sent`. Published as a
+  prerelease; SHA256
+  `77faacad6a814f06d4dfcadcd12de45b6bffae4b5702db34d5ce883ef2637a33`.
+  **Learning:** the sender wants to see the actual forwarded SMS, not just a
+  status label; the system provider remains the single source of truth.
+- 2026-12-23: M7.q received-from label and compact Forwarding toggle
+  (`2.0.0-alpha42`, code 63). A forwarded OTP received from a paired family
+  member now reads "Received from <name>" instead of "Stayed on this phone";
+  unregistered forwarders fall back to the raw number. `OtpWorkspace.recipientName`
+  uses `ContactCard.samePhone`, so formatted sender numbers still resolve to the
+  paired contact name. The large On/Off pill in the Codes header became a
+  standard Android `Switch` on the same 48dp row/touch target, with turning on
+  still gated by `RelaySetup.requestEnable()` (consent + permissions). New UX
+  case `workspace.received_from_and_toggle` (38 cases). Emulator proof: injected
+  forwarded OTP from `+919876543210` showed "Received from MS Manchanda" while
+  an unregistered sender showed its number; switch measured 132px = 48dp, same
+  vertical bounds as "More settings"; off -> on raised the consent dialog and
+  restored the checked switch. Published as a prerelease; SHA256
+  `918c6b7b0702d912c59f786de76211667a1b797abf808ee6f0a9f6dccf399645`.
+  **Learning:** a received forward is a delivery event from a person, not a local
+  "stayed" state; keep status actions at standard control size in the header.
+- 2026-12-26: M7.r actionable links and numbers in messages
+  (`2.0.0-alpha43`, code 64, commit `250b259`). `ThreadActivity` + new
+  `MessageLinks` linkify web URLs and emails (open default app), phone numbers
+  (dialer) and non-overlapping plain numeric tokens of 4+ digits (copy on tap,
+  toast `Number copied`); same treatment in the relay-message dialog
+  (`OtpWorkspace`). Pending-MMS download rows stay non-linkified. Verified:
+  unit suite, UX 39 cases, docs/mobile checks, APK. Published as a prerelease;
+  SHA256 `b38c2fecc0e812586295ebd5a6d5e46fdcf7f0f39260fe215089fd30c6d9e324`.
+- 2026-12-29: M7.s Codes inbox filter and auto-forwarding workflow
+  (`2.0.0-alpha44`, code 65). User reported irregular button boxes in Codes
+  top, cutoff text, unclear QR direction (scan vs show) and that Codes loading
+  a full separate page felt wrong when Codes is a filter. Fix (D30): new
+  `CodesPanel` renders Codes inside `InboxActivity` under the `Codes` chip with
+  `Search codes` hint and no Activity transition; `CodesActivity` became a
+  redirect shim and `CodesActivity.intent` targets `InboxActivity` with
+  `open_codes`. Deleted `OtpWorkspace.status(...)`; header is now the numbered
+  Set up auto-forwarding workflow using `Tokens.primaryButton` (only `Scan
+  their QR` pre-recipient), standard `Switch`, and `Tokens.textLink`
+  (`Show my QR to receive codes`, `More settings`). `RelaySetup.scanQr` goes
+  straight to scanner (or after one-time number setup), cancel clears pending
+  flags, and `requestEnable` no longer drops `pendingAutoEnable` when
+  requesting permissions. `RelaySettingsActivity` people rows switch on tap
+  and remove on long-press. `UiProtection.protect` catches `SecurityException`
+  from `setHideOverlayWindows`. `CodesPanel` uses a `loadGeneration` counter
+  so stale async queries never overwrite newer results and keeps a render
+  cache so chip switches are instant. New/updated Robolectric
+  tests (`CodesPanelTest`, `InboxCodesFilterTest`, `RelaySetupFlowTest`,
+  `RelaySettingsPeopleTest`) bring unit total to 82 passing. UX suite 41
+  cases; `npm test` and `npm run apk` (`verify-apk.py`: `2.0.0-alpha44/65`,
+  no `INTERNET`) green. No emulator attached this pass. Published as prerelease
+  `v2.0.0-alpha44` on `main`; SHA256
+  `8f288e378836ef713bae235f8c49f677bf81e00d723aa5fe1a14d2b19526bc22`.
+  **Learning:** filter chips must swap views in place inside their host
+  Activity; never rebuild one-off ad-hoc button boxes for a state strip — use
+  the shared `Tokens` components and the standard `Switch`; and pending
+  continuation flags must survive permission dialogs but clear on cancel.
 
 ## Known quirks
 

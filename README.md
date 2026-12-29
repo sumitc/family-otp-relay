@@ -2,7 +2,7 @@
 
 Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** Version 2.0.0-alpha43 (code 64) is published as a prerelease.
+**Status:** Version 2.0.0-alpha44 (code 65) is published as a prerelease.
 Install 1.3.6 (code 21) for the relay-only build.
 
 ## Where this is going
@@ -25,7 +25,7 @@ A registered default SMS handler may use them; a relay alone may not.
 
 - Detects new OTP SMS on your phone, using offline English/Hindi rules.
 - Forwards the full message to one trusted, registered person.
-- Shows every send or skip in the Codes tab.
+- Shows every send or skip on each code row in the Codes filter.
 
 ## Privacy
 
@@ -36,10 +36,12 @@ A registered default SMS handler may use them; a relay alone may not.
 
 ## Screens
 
-- **Inbox** — search, category chips, 72dp rows, long-press actions.
+- **Inbox** — search, filter bubbles (`All`, `Personal`, `Transactions`,
+  `Codes`), 72dp rows, long-press actions. Codes filters in place.
 - **Thread** — standard bubbles, delivery state, inline reply.
-- **Codes** — OTP index with one-tap copy; messages stay in place.
-- **Relay** — blue accent, one state row, glyph actions.
+- **Codes** — cross-thread OTP list with Copy; codes are never deleted.
+- **Auto-forwarding** — Set up auto-forwarding: scan their QR, turn on the
+  switch. `Show my QR` and `More settings` are plain blue links.
 - Colour tokens: accent `#1A73E8`, text `#1F2933` / `#5F6B7A`.
 - Orange is retired. Green means forwarding is on; grey means paused.
 
@@ -80,8 +82,9 @@ Build caches and the signed APK remain local and untracked.
 <summary><strong>App facts from the artifacts</strong></summary>
 
 - Package `com.familyrelay.local`, archive was 1.2.1, min SDK 26, target 35.
-- Components: `CodesActivity`, `ScanActivity`, `SmsReceiver`,
-  `SendResultReceiver`, `ControlReceiver`.
+- Screens: `InboxActivity` (hosts Codes via `CodesPanel`), `ThreadActivity`,
+  `ComposeActivity`, `RelaySettingsActivity`, `ScanActivity`. `CodesActivity`
+  is a redirect shim into the inbox Codes filter.
 - Detection: offline regex, 4–8 digit codes, money messages excluded.
 - Gradle 8.11.1, AGP 8.7.2, Java 17, no Compose.
 - Theme: light + blue, weights 400/500 only, no ALL-CAPS labels.
@@ -96,4 +99,4 @@ See the project brain skill for the full architecture and flows.
 - Docs and UI checks: `npm test`.
 - Unit tests: `./gradlew :app:testReleaseUnitTest`.
 - Last stable APK: `dist/Improm-1.3.6.apk`.
-- Version 2.0.0-alpha43 (code 64) is published as a prerelease.
+- Version 2.0.0-alpha44 (code 65) is published as a prerelease.

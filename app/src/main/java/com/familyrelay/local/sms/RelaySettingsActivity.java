@@ -103,6 +103,11 @@ public final class RelaySettingsActivity extends Activity {
             TextView empty = OtpWorkspace.text(this, getString(R.string.no_contacts_yet), 14, Tokens.TEXT_SECONDARY, false);
             empty.setPadding(0, Tokens.dp(this, 12), 0, Tokens.dp(this, 12));
             list.addView(empty);
+        } else {
+            TextView hint = OtpWorkspace.text(this, getString(R.string.settings_switch_hint), 13,
+                    Tokens.TEXT_SECONDARY, false);
+            hint.setPadding(0, Tokens.dp(this, 4), 0, Tokens.dp(this, 8));
+            list.addView(hint);
         }
         for (ContactCard contact : contacts) {
             boolean isSelected = contact.phone.equals(selected);
@@ -114,7 +119,7 @@ public final class RelaySettingsActivity extends Activity {
             row.setMinimumHeight(Tokens.dp(this, 56));
 
             // A plain list: name + number. The selected recipient is shown by
-            // the blue label only; switching stays on the Codes recipient chips.
+            // the blue label only; tap switches recipient, long-press removes.
             TextView name = OtpWorkspace.text(this, label, 15,
                     isSelected ? Tokens.PRIMARY : Tokens.TEXT, isSelected);
             row.addView(name);
@@ -126,8 +131,15 @@ public final class RelaySettingsActivity extends Activity {
                 row.addView(phone, number);
             }
             row.setContentDescription(label + (names ? ", " + contact.phone : "")
-                    + (isSelected ? ", " + getString(R.string.forwarding_to_short) : "")
+                    + (isSelected ? ", " + getString(R.string.forwarding_to_short)
+                            : ", " + getString(R.string.forward_to_person))
                     + ", " + getString(R.string.remove_contact_hint));
+            row.setOnClickListener(v -> {
+                if (!contact.phone.equals(store.selectedPhone())) {
+                    setup.selectContact(contact);
+                    render();
+                }
+            });
             row.setOnLongClickListener(v -> {
                 confirmRemove(contact, isSelected);
                 return true;

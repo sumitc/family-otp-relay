@@ -118,6 +118,7 @@
     <string name="copy_code">Copy %1$s</string>
     <string name="downloading_picture">Downloading picture\u2026</string>
     <string name="code_copied">Code copied</string>
+    <string name="number_copied">Number copied</string>
     <string name="message_copied">Message copied</string>
     <string name="mute_conversation">Mute conversation</string>
     <string name="unmute_conversation">Unmute conversation</string>

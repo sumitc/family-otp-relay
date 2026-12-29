@@ -630,6 +630,12 @@ Read only what the chunk lists. These cover almost everything:
 - Learned: a received forward is a delivery event from a person, not a local
   "stayed" state; keep status actions at standard control size in the header.
 
+**M7.r Actionable links and numbers in messages** — done (alpha43)
+- Files: `ThreadActivity`, `MessageLinks`, `OtpWorkspace`, strings (en/hi), tests, UX suite, `VERSION`, `README`.
+- Fix: message bodies linkify web URLs, emails and phone numbers so they open the default app; plain numeric tokens (4+ digits) copy on tap ("Number copied"). Relay-message dialog uses the same treatment.
+- Verified: unit suite (incl. MessageLinksTest), UX suite (39 cases), docs/mobile checks, APK build. No on-device tap verification this pass (remote/no emulator attached).
+- Learned: use Android Linkify for web/email/phone and add a non-overlapping span for plain numeric tokens; keep pending-MMS download rows non-linkified.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

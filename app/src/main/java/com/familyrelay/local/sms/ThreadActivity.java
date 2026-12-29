@@ -401,6 +401,7 @@ public final class ThreadActivity extends Activity {
                 body.setTextSize(15);
                 body.setTextColor(Tokens.TEXT);
                 body.setLineSpacing(Tokens.dp(ThreadActivity.this, 2), 1f);
+                body.setHighlightColor(Tokens.PRIMARY_CONTAINER);
                 bubble.addView(body);
                 time = new TextView(ThreadActivity.this);
                 time.setTextSize(11);
@@ -435,6 +436,8 @@ public final class ThreadActivity extends Activity {
                 body.setTypeface(Typeface.create("sans-serif-medium", 0));
                 body.setMaxWidth(max);
                 body.setContentDescription(getString(R.string.download_picture_message));
+                body.setMovementMethod(null);
+                body.setLinksClickable(false);
                 body.setOnClickListener(v -> startDownload(message.id));
                 copy.setVisibility(View.GONE);
                 copy.setOnClickListener(null);
@@ -461,6 +464,8 @@ public final class ThreadActivity extends Activity {
                 body.setTextColor(Tokens.TEXT);
                 body.setTypeface(Typeface.create("sans-serif", 0));
                 body.setOnClickListener(null);
+                body.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+                body.setLinksClickable(true);
                 boolean pictureOnly = message.picture != null
                         && "Picture message".equals(message.body);
                 if (message.picture != null) {
@@ -474,7 +479,7 @@ public final class ThreadActivity extends Activity {
                     picture.setVisibility(View.GONE);
                 }
                 body.setVisibility(pictureOnly ? View.GONE : View.VISIBLE);
-                body.setText(message.body);
+                MessageLinks.apply(body, message.body);
                 CharSequence stamp = outgoing
                         ? DeliveryTicks.stamp(ThreadActivity.this, message)
                         : SmsRepository.fullTime(message.date);

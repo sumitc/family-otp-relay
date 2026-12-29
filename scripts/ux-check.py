@@ -238,6 +238,20 @@ def workspace_settings_people_list():
     return errors
 
 
+@case('thread.message_links')
+def thread_message_links():
+    errors = []
+    if 'MessageLinks.apply(body, message.body)' not in THREAD:
+        errors.append('thread message body is not linkified/clickable')
+    if 'Linkify.WEB_URLS' not in (ROOT / 'app/src/main/java/com/familyrelay/local/sms/MessageLinks.java').read_text():
+        errors.append('MessageLinks missing web/email/phone linkify')
+    if 'PLAIN_NUMBER' not in (ROOT / 'app/src/main/java/com/familyrelay/local/sms/MessageLinks.java').read_text():
+        errors.append('MessageLinks missing plain-number copy handling')
+    if 'MessageLinks.apply(body, message)' not in WORKSPACE:
+        errors.append('relay message dialog does not make links/numbers actionable')
+    return errors
+
+
 @case('thread.delivery_ticks')
 def thread_delivery_ticks():
     errors = []

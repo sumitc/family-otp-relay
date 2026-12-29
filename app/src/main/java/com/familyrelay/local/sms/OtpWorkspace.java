@@ -227,6 +227,7 @@ final class OtpWorkspace {
         subtitle.setPadding(0, Tokens.dp(context, 4), 0, Tokens.dp(context, 8));
         layout.addView(subtitle);
         TextView body = text(context, message, 14, Tokens.TEXT, false);
+        MessageLinks.apply(body, message);
         body.setTextIsSelectable(true);
         ScrollView scroller = new ScrollView(context);
         scroller.addView(body);

@@ -118,6 +118,7 @@
     <string name="copy_code">%1$s कॉपी करें</string>
     <string name="downloading_picture">तस्वीर डाउनलोड हो रही है\u2026</string>
     <string name="code_copied">कोड कॉपी हुआ</string>
+    <string name="number_copied">नंबर कॉपी हुआ</string>
     <string name="message_copied">संदेश कॉपी हुआ</string>
     <string name="mute_conversation">बातचीत म्यूट करें</string>
     <string name="unmute_conversation">बातचीत अनम्यूट करें</string>

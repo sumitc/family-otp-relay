@@ -1074,7 +1074,7 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `RelaySettingsPeopleTest`) bring unit total to 82 passing. UX suite 41
   cases; `npm test` and `npm run apk` (`verify-apk.py`: `2.0.0-alpha44/65`,
   no `INTERNET`) green. No emulator attached this pass. Published as prerelease
-  `v2.0.0-alpha44` on `main`; SHA256
+  `v2.0.0-alpha44` (`main` commit `4980ed9`); SHA256
   `8f288e378836ef713bae235f8c49f677bf81e00d723aa5fe1a14d2b19526bc22`.
   **Learning:** filter chips must swap views in place inside their host
   Activity; never rebuild one-off ad-hoc button boxes for a state strip — use
@@ -1083,6 +1083,10 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
 
 ## Known quirks
 
+- Remote `main` sometimes has GitHub-web commits (e.g. uploaded screenshots
+  like `Screenshot_..._Improm.jpg` via "Add files via upload"). Always
+  `git fetch origin` and rebase onto `origin/main` before pushing a release
+  rather than force-pushing.
 - Repo name says "family OTP relay" but the app's own UI says **Improm** and
   its relay prefix is `[Family Relay]`. Do not silently rename one to match.
   The signed APK is deliberately named `Improm-<version>.apk`, not

@@ -142,7 +142,8 @@ def workspace_setup_workflow():
     body = method(PANEL, 'renderRelay')
     for key in ('set_up_auto_forwarding', 'auto_forwarding', 'forward_direction_hint',
                 'step_scan_qr', 'step_turn_on', 'scan_their_qr', 'show_my_qr_receive',
-                'to_recipient', 'more_settings', 'forwarding_on', 'forwarding_off'):
+                'sending_to_recipient', 'more_settings', 'forwarding_on',
+                'forwarding_off', 'forwarding_paused'):
         if f'R.string.{key}' not in body:
             errors.append(f'setup workflow lost label/state {key}')
     for call in ('setup.scanQr()', 'setup.showOrCreateQr()', 'setup.requestEnable()',
@@ -799,7 +800,7 @@ def i18n_hindi_strings():
                 'set_up_auto_forwarding', 'forward_direction_hint',
                 'step_scan_qr', 'step_turn_on', 'scan_their_qr',
                 'show_my_qr_receive', 'scan_needs_number_hint',
-                'search_codes', 'settings_switch_hint'):
+                'search_codes', 'settings_switch_hint', 'sending_to_recipient'):
         if not devanagari.search(hi.get(key, '')):
             errors.append(f'{key} is not translated to Hindi')
     return errors

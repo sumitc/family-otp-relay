@@ -183,8 +183,21 @@ public class CodesPanelTest {
         assertTrue(toggle.getMeasuredHeight() >= Tokens.dp(activity, 48));
     }
 
+    private void assertNoSetupStepsForExistingUser(ViewGroup header) {
+        assertNull("existing user is never asked to redo step 1",
+                findText(header, activity.getString(R.string.step_scan_qr)));
+        assertNull("existing user is never shown numbered step 2",
+                findText(header, activity.getString(R.string.step_turn_on)));
+        assertNull("existing user does not need the scan direction hint",
+                findText(header, activity.getString(R.string.forward_direction_hint)));
+        assertNull("no Scan their QR primary button once recipient exists",
+                findText(header, activity.getString(R.string.scan_their_qr)));
+        assertNull("old To label replaced by Sending codes to",
+                findText(header, activity.getString(R.string.to_recipient, "Ravi Kumar")));
+    }
+
     @Test
-    public void configuredRecipientShowsCompactStepsAndSwitchWithoutPrimaryButton() {
+    public void configuredRecipientShowsCompactStatusWithoutSetupSteps() {
         build("en");
         store.addContact(new ContactCard("Ravi Kumar", "+919900000001"));
         store.select("+919900000001");
@@ -192,10 +205,10 @@ public class CodesPanelTest {
         ViewGroup header = headerOf(panel);
 
         assertNoEllipsizedOrSingleLineCutoff(header);
-        assertNull("turn-on uses the Switch, not a second big button",
-                findText(header, activity.getString(R.string.scan_their_qr)));
+        assertNoSetupStepsForExistingUser(header);
         assertNotNull(findText(header,
-                activity.getString(R.string.to_recipient, "Ravi Kumar")));
+                activity.getString(R.string.sending_to_recipient, "Ravi Kumar")));
+        assertNotNull(findText(header, activity.getString(R.string.forwarding_paused)));
 
         TextView settings = findText(header, activity.getString(R.string.more_settings));
         assertNotNull(settings);
@@ -204,6 +217,15 @@ public class CodesPanelTest {
         assertMinTouchHeight(settings);
 
         assertTrue(findSwitch(header).getMeasuredHeight() >= Tokens.dp(activity, 48));
+        assertFalse(findSwitch(header).isChecked());
+
+        // Removing the recipient brings the setup workflow back.
+        store.removeContact("+919900000001");
+        panel.renderRelay();
+        ViewGroup afterRemove = headerOf(panel);
+        assertNotNull(findText(afterRemove,
+                activity.getString(R.string.set_up_auto_forwarding)));
+        assertNotNull(findText(afterRemove, activity.getString(R.string.scan_their_qr)));
     }
 
     @Test
@@ -216,6 +238,9 @@ public class CodesPanelTest {
         ViewGroup header = headerOf(panel);
 
         assertNoEllipsizedOrSingleLineCutoff(header);
+        assertNoSetupStepsForExistingUser(header);
+        assertNotNull(findText(header,
+                activity.getString(R.string.sending_to_recipient, "Ravi Kumar")));
         TextView title = findText(header, activity.getString(R.string.auto_forwarding));
         assertNotNull(title);
         assertEquals(Tokens.TEXT, title.getCurrentTextColor());
@@ -223,6 +248,33 @@ public class CodesPanelTest {
         assertNotNull(on);
         assertEquals(Tokens.SUCCESS, on.getCurrentTextColor());
         assertTrue(findSwitch(header).isChecked());
+
+        TextView showQr = findText(header,
+                activity.getString(R.string.show_my_qr_receive));
+        assertNotNull(showQr);
+        assertEquals(Tokens.PRIMARY, showQr.getCurrentTextColor());
+        assertNull(showQr.getBackground());
+    }
+
+    @Test
+    public void hindiExistingUserHeaderNeverTruncatesAt360dp() {
+        build("hi");
+        store.addContact(new ContactCard("Ravi Kumar", "+919900000001"));
+        store.select("+919900000001");
+        store.setEnabled(true);
+        CodesPanel panel = mountPanel();
+        ViewGroup header = headerOf(panel);
+
+        assertNoEllipsizedOrSingleLineCutoff(header);
+        assertNoSetupStepsForExistingUser(header);
+        assertNotNull(findText(header,
+                activity.getString(R.string.sending_to_recipient, "Ravi Kumar")));
+        assertNotNull(findText(header, activity.getString(R.string.forwarding_on)));
+        TextView showQr = findText(header, activity.getString(R.string.show_my_qr_receive));
+        assertNotNull(showQr);
+        assertNull(showQr.getBackground());
+        assertMinTouchHeight(showQr);
+        assertMinTouchHeight(findText(header, activity.getString(R.string.more_settings)));
     }
 
     @Test

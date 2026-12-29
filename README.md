@@ -2,7 +2,7 @@
 
 Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** Version 2.0.0-alpha44 (code 65) is published as a prerelease.
+**Status:** Version 2.0.0-alpha45 (code 66) is published as a prerelease.
 Install 1.3.6 (code 21) for the relay-only build.
 
 ## Where this is going
@@ -40,8 +40,9 @@ A registered default SMS handler may use them; a relay alone may not.
   `Codes`), 72dp rows, long-press actions. Codes filters in place.
 - **Thread** — standard bubbles, delivery state, inline reply.
 - **Codes** — cross-thread OTP list with Copy; codes are never deleted.
-- **Auto-forwarding** — Set up auto-forwarding: scan their QR, turn on the
-  switch. `Show my QR` and `More settings` are plain blue links.
+- **Auto-forwarding** — New users get `Set up auto-forwarding`: scan their QR,
+  turn on the switch. Once a recipient exists (existing setup users), Codes
+  shows `Auto-forwarding`, `Sending codes to <name>` and the switch only.
 - Colour tokens: accent `#1A73E8`, text `#1F2933` / `#5F6B7A`.
 - Orange is retired. Green means forwarding is on; grey means paused.
 
@@ -99,4 +100,4 @@ See the project brain skill for the full architecture and flows.
 - Docs and UI checks: `npm test`.
 - Unit tests: `./gradlew :app:testReleaseUnitTest`.
 - Last stable APK: `dist/Improm-1.3.6.apk`.
-- Version 2.0.0-alpha44 (code 65) is published as a prerelease.
+- Version 2.0.0-alpha45 (code 66) is published as a prerelease.

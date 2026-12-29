@@ -134,6 +134,7 @@
     <string name="forwarding_on">फ़ॉरवर्डिंग चालू</string>
     <string name="forwarding_paused">फ़ॉरवर्डिंग रुकी हुई</string>
     <string name="to_recipient">प्राप्तकर्ता: %1$s</string>
+    <string name="sending_to_recipient">यहाँ कोड भेजे जा रहे हैं: %1$s</string>
     <string name="contact_name_hidden">संपर्क का नाम छिपा है</string>
     <string name="next_create_your_qr">अगला: अपना QR बनाएँ</string>
     <string name="create_my_qr">मेरा QR बनाएँ</string>

@@ -134,6 +134,7 @@
     <string name="forwarding_on">Forwarding on</string>
     <string name="forwarding_paused">Forwarding paused</string>
     <string name="to_recipient">To %1$s</string>
+    <string name="sending_to_recipient">Sending codes to %1$s</string>
     <string name="contact_name_hidden">Contact name hidden</string>
     <string name="next_create_your_qr">Next: create your QR</string>
     <string name="create_my_qr">Create my QR</string>

@@ -175,9 +175,14 @@ final class CodesPanel {
     }
 
     /**
-     * Auto-forwarding workflow with fixed component guardrails:
-     * plain title/hints, numbered steps, one standard Switch, at most one
-     * Tokens.primaryButton for the current step and Tokens.textLink secondaries.
+     * Auto-forwarding header with fixed component guardrails:
+     * - No recipient yet (new or reset setup): Set up auto-forwarding ->
+     *   1. Scan their QR (one Tokens.primaryButton) -> 2. Turn on forwarding
+     *   on this phone (Switch) -> Show my QR text link.
+     * - Recipient already chosen (all existing setup users, and new users once
+     *   their first QR is authorized): Auto-forwarding + More settings link,
+     *   Sending codes to <name>, plain state label + Switch, Show my QR link.
+     *   Never shows numbered onboarding steps to someone already set up.
      */
     void renderRelay() {
         relaySection.removeAllViews();
@@ -187,7 +192,7 @@ final class CodesPanel {
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = OtpWorkspace.text(activity, activity.getString(on
+        TextView title = OtpWorkspace.text(activity, activity.getString(recipient != null
                 ? R.string.auto_forwarding : R.string.set_up_auto_forwarding),
                 16, Tokens.TEXT, true);
         title.setMaxLines(2);
@@ -200,51 +205,52 @@ final class CodesPanel {
         }
         relaySection.addView(header);
 
-        TextView direction = OtpWorkspace.text(activity,
-                activity.getString(R.string.forward_direction_hint),
-                13, Tokens.TEXT_SECONDARY, false);
-        direction.setMaxLines(2);
-        relaySection.addView(direction);
-
-        // Step 1: they show their QR, you scan it to send codes to them.
-        LinearLayout step1 = new LinearLayout(activity);
-        step1.setOrientation(LinearLayout.VERTICAL);
-        TextView step1Label = OtpWorkspace.text(activity,
-                activity.getString(R.string.step_scan_qr), 14, Tokens.TEXT, true);
-        step1Label.setMaxLines(2);
-        step1.addView(step1Label);
-        if (recipient != null) {
-            String name = store.showNames() ? recipient.name : recipient.phone;
-            TextView to = OtpWorkspace.text(activity,
-                    activity.getString(R.string.to_recipient, name), 13,
-                    on ? Tokens.SUCCESS : Tokens.TEXT_SECONDARY, false);
-            to.setMaxLines(2);
-            step1.addView(to);
-        }
-        LinearLayout.LayoutParams step1Params = new LinearLayout.LayoutParams(-1, -2);
-        step1Params.topMargin = Tokens.dp(activity, 8);
-        relaySection.addView(step1, step1Params);
-
         if (recipient == null) {
+            TextView direction = OtpWorkspace.text(activity,
+                    activity.getString(R.string.forward_direction_hint),
+                    13, Tokens.TEXT_SECONDARY, false);
+            direction.setMaxLines(2);
+            relaySection.addView(direction);
+
+            TextView step1Label = OtpWorkspace.text(activity,
+                    activity.getString(R.string.step_scan_qr), 14, Tokens.TEXT, true);
+            step1Label.setMaxLines(2);
+            LinearLayout.LayoutParams step1Params = new LinearLayout.LayoutParams(-1, -2);
+            step1Params.topMargin = Tokens.dp(activity, 8);
+            relaySection.addView(step1Label, step1Params);
+
             TextView scan = Tokens.primaryButton(activity,
                     activity.getString(R.string.scan_their_qr), v -> setup.scanQr());
             LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(-1, -2);
             scanParams.topMargin = Tokens.dp(activity, 6);
             relaySection.addView(scan, scanParams);
+        } else {
+            String name = store.showNames() ? recipient.name : recipient.phone;
+            TextView to = OtpWorkspace.text(activity,
+                    activity.getString(R.string.sending_to_recipient, name), 14,
+                    Tokens.TEXT, false);
+            to.setMaxLines(2);
+            LinearLayout.LayoutParams toParams = new LinearLayout.LayoutParams(-1, -2);
+            toParams.topMargin = Tokens.dp(activity, 6);
+            relaySection.addView(to, toParams);
         }
 
-        // Step 2: turn on forwarding from this phone via the standard Switch.
+        // Standard Switch: numbered step prompt only before recipient exists.
         LinearLayout step2 = new LinearLayout(activity);
         step2.setOrientation(LinearLayout.HORIZONTAL);
         step2.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout step2Text = new LinearLayout(activity);
         step2Text.setOrientation(LinearLayout.VERTICAL);
-        TextView step2Label = OtpWorkspace.text(activity,
-                activity.getString(R.string.step_turn_on), 14, Tokens.TEXT, true);
-        step2Label.setMaxLines(2);
-        step2Text.addView(step2Label);
-        TextView stateLabel = OtpWorkspace.text(activity, activity.getString(on
-                ? R.string.forwarding_on : R.string.forwarding_off), 12,
+        if (recipient == null) {
+            TextView step2Label = OtpWorkspace.text(activity,
+                    activity.getString(R.string.step_turn_on), 14, Tokens.TEXT, true);
+            step2Label.setMaxLines(2);
+            step2Text.addView(step2Label);
+        }
+        int stateRes = on ? R.string.forwarding_on
+                : (recipient == null ? R.string.forwarding_off : R.string.forwarding_paused);
+        TextView stateLabel = OtpWorkspace.text(activity, activity.getString(stateRes),
+                recipient == null ? 12 : 14,
                 on ? Tokens.SUCCESS : Tokens.TEXT_SECONDARY, false);
         stateLabel.setMaxLines(2);
         step2Text.addView(stateLabel);

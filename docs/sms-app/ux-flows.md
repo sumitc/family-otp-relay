@@ -63,16 +63,29 @@ bubble with the sender.
 ## 4. Codes
 
 Codes is the `Codes` filter bubble on the home inbox, backed by `CodesPanel`.
-The header card is one workflow, not a set of buttons:
+Header depends on whether a recipient is already selected:
 
-- Title: `Set up auto-forwarding` (`Auto-forwarding` once on). When contacts
-  exist, `More settings` sits on the right as a plain blue text link.
-- Direction line: `Send codes: scan their QR. Receive: show yours.`
-- `1. Scan their QR`: one blue primary `Scan their QR` button only until a
-  recipient is chosen; after that the row shows `To <name>` (or number).
-- `2. Turn on forwarding on this phone`: status text (`Forwarding on` in
-  green, or `Forwarding paused`) beside a standard Android `Switch`.
-- `Show my QR to receive codes`: a plain blue text link, no box.
+**Recipient chosen (all existing setup users, and new users after their first
+QR is authorized):**
+- Title `Auto-forwarding`, with `More settings` blue text link on the right.
+- `Sending codes to <name>` (or number when names are hidden).
+- State label (`Forwarding on` in green, or `Forwarding paused`) beside a
+  standard Android `Switch`. No numbered steps, direction hint or Scan button.
+- `Show my QR to receive codes` plain blue text link below.
+
+**No recipient yet (first run, or selected contact removed):**
+- Title `Set up auto-forwarding` (`More settings` link too if other contacts
+  still exist).
+- Direction line `Send codes: scan their QR. Receive: show yours.`
+- `1. Scan their QR` with one blue primary `Scan their QR` button.
+- `2. Turn on forwarding on this phone` with `Forwarding off` and the Switch.
+
+Existing users upgrading from 1.3.x or alpha builds keep their profile, QR,
+contacts, selected recipient, on/off state, consent and SMS messages:
+all live in `family_relay` preferences or the system Telephony provider and
+no key was renamed. `ControlReceiver` refreshes the status notification on
+`MY_PACKAGE_REPLACED`. Existing users never lose their pairing and are never
+shown first-run steps again unless they remove their recipient.
 
 Component guardrails:
 

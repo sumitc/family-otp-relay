@@ -667,6 +667,26 @@ Read only what the chunk lists. These cover almost everything:
   start another Activity; pending flow flags must be cleared on every cancel
   path and preserved only across the system permission dialog they trigger.
 
+**M7.t Existing setup users skip onboarding steps in Codes** — done (alpha45)
+- Files: `CodesPanel`, strings (en/hi), `CodesPanelTest`, UX suite, `VERSION`,
+  `README`, `ux-flows`.
+- Fix: once a recipient exists (`store.recipient() != null`), the Codes header
+  switches from the numbered Set up auto-forwarding workflow to a compact
+  ongoing view: `Auto-forwarding` + `More settings` blue link, `Sending codes
+  to <name>`, `Forwarding on` (green) / `Forwarding paused` state text beside
+  the standard Switch, and `Show my QR to receive codes` blue link. Removing
+  the selected contact brings back the setup workflow.
+- Data continuity: existing users upgrading from alpha44 or earlier keep
+  profile, QR, contacts, selected recipient, `enabled`, `consent_version` and
+  all SMS — keys in `family_relay` prefs and Telephony provider are unchanged.
+- Verified: Robolectric unit suite (83 tests, incl. Hindi 360dp configured
+  header), UX suite (41 cases), docs/mobile checks, APK, and API 35 emulator
+  in-place upgrade from alpha43 -> alpha45 screenshots (English, Hindi,
+  new-user setup).
+- Learned: an onboarding header must key off setup completion (recipient
+  chosen), not only `enabled`, so paused existing users are not treated as
+  first-run users either.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

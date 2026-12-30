@@ -687,6 +687,58 @@ Read only what the chunk lists. These cover almost everything:
   chosen), not only `enabled`, so paused existing users are not treated as
   first-run users either.
 
+**M7.u One setup button + step-by-step wizard for new users** — done (alpha46)
+- Files: `CodesPanel`, new `ForwardSetupActivity`, `RelaySetup`,
+  `AndroidManifest.xml`, strings (en/hi), `CodesPanelTest`,
+  new `ForwardSetupActivityTest`, new `ResourceSpacingTest`, `ux-check.py`,
+  `verify-apk.py`, `VERSION`, `README`, `ux-flows`.
+- Request: for new user setup, do not overwhelm with all bullets in the UI —
+  show just a setup button and load a page walking through one step at a time.
+- Fix: `CodesPanel.renderRelay()` `recipient == null` branch renders ONLY one
+  `Tokens.primaryButton` (`Set up auto-forwarding`) which starts
+  `ForwardSetupActivity` (`exported=false`, `AppLocale.wrap`, `Tokens.apply`,
+  `Tokens.applyInsets`). Existing-user branch (`recipient != null`) unchanged.
+- Wizard derives step from persisted state: step 1 (`recipient == null`) has
+  `Step 1 of 2`, heading, one-line hint, single primary `Scan their QR` and one
+  `Show my QR to receive codes` `Tokens.textLink`; step 2 (`recipient != null`)
+  has `Step 2 of 2`, `Sending codes to <name>`, risk note, state + standard
+  `Switch` (48dp, contentDescription, consent-gated turn-on, immediate pause),
+  and single primary `Turn on forwarding` -> `Done` once enabled.
+- `RelaySetup.setAutoEnableOnAuthorize(false)` lets the wizard pair without
+  auto-enabling (`Authorize and continue`, re-scans of already-registered QR
+  select instead of failing); default stays `true` so D17 auto-enable in
+  `More settings` and existing surfaces is unchanged.
+- Also fixed a pre-existing aapt2 bug found on device: aapt2 strips unquoted
+  leading/trailing spaces in `<string>` values, so `authorize_prefix`,
+  `phone_prefix`, `forward_full_otp_prefix` and 10 other prefixes/suffixes
+  rendered as `AuthorizeRavi Kumar?` / `Phone:+91...`. Quoted all 13 values in
+  EN and HI, added `ResourceSpacingTest` (reads packaged strings through
+  Robolectric) and `ux-check.py` `i18n.no_stripped_edge_spaces`.
+- Verified: Robolectric unit suite (91 tests), UX suite (42 cases with wizard
+  guardrails), docs/mobile checks, APK (`verify-apk.py`), and API 35 emulator
+  (`docs/screenshots/alpha46/`):
+  - EN new user: home Codes only `Set up auto-forwarding` (1 blue button, no
+    Switch/bullets) -> wizard step 1 -> Show my QR prompt + manual QR details
+    fallback -> real camera QR decode via `hw.camera.back=imagefile:<png>` ->
+    `Authorize Ravi Kumar?` / `Phone: +919900000001` -> `Authorize and continue`
+    -> step 2 OFF (`enabled` false in prefs) -> primary turn on -> consent ->
+    forwarding ON -> Switch off pauses immediately, Switch on asks consent
+    (Cancel keeps off) -> `Done` returns to inbox Codes `Auto-forwarding` on.
+  - HI new user: same flow end-to-end in Hindi with real camera QR decode,
+    matching layout/overlap/48dp/1-blue-button checks.
+  - Existing user: alpha45 (`recipient=Ravi`, `enabled=true`) upgraded in place
+    to alpha46 kept `family_relay.xml` byte-identical, SMS rows identical, alpha45
+    header (`Auto-forwarding`, `More settings`, `Forwarding on`, 0 blue buttons)
+    unchanged, and Switch off -> `Forwarding paused` (no dialog) / Switch on ->
+    consent dialog intact.
+- Learned: derive wizard step from persisted store state and forward
+  activity-result / permission-result callbacks to `RelaySetup` so returning
+  from camera, QR dialog or permission prompts never loses the user's place.
+  For emulator QR scanning, `hw.camera.back=imagefile:<1280x960.png>` in AVD
+  `config.ini` feeds a flat QR image to the real `Camera`/`ScanActivity`
+  pipeline (rewrite the PNG to rescan without reboot); virtualscene posters
+  and runtime `virtualscene-image` did not decode.
+
 ## Suggested next six sessions
 
 1. M3.b photo picker and downscale (next unblockable chunk).

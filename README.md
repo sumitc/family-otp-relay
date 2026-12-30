@@ -2,7 +2,7 @@
 
 Repo name **Family OTP Relay**, Android app **Improm**.
 
-**Status:** Version 2.0.0-alpha45 (code 66) is published as a prerelease.
+**Status:** Version 2.0.0-alpha46 (code 67) is published as a prerelease.
 Install 1.3.6 (code 21) for the relay-only build.
 
 ## Where this is going
@@ -40,9 +40,10 @@ A registered default SMS handler may use them; a relay alone may not.
   `Codes`), 72dp rows, long-press actions. Codes filters in place.
 - **Thread** — standard bubbles, delivery state, inline reply.
 - **Codes** — cross-thread OTP list with Copy; codes are never deleted.
-- **Auto-forwarding** — New users get `Set up auto-forwarding`: scan their QR,
-  turn on the switch. Once a recipient exists (existing setup users), Codes
-  shows `Auto-forwarding`, `Sending codes to <name>` and the switch only.
+- **Auto-forwarding** — New users see only one `Set up auto-forwarding` button.
+  It opens a two-step page: 1 scan their QR, 2 turn on forwarding. Once a
+  recipient exists (existing setup users), Codes shows `Auto-forwarding`,
+  `Sending codes to <name>` and the switch only.
 - Colour tokens: accent `#1A73E8`, text `#1F2933` / `#5F6B7A`.
 - Orange is retired. Green means forwarding is on; grey means paused.
 
@@ -56,8 +57,8 @@ Anyone receiving them may access your accounts.
 
 Carrier charges apply. Forwarding stays on after restart until paused.
 
-Scanning a QR does not enable forwarding. Confirm the number in person;
-a QR is not proof of phone ownership.
+New setup pairs in step 1 and turns on only after step 2 consent. Confirm the
+number in person; a QR is not proof of phone ownership.
 
 </details>
 
@@ -84,8 +85,8 @@ Build caches and the signed APK remain local and untracked.
 
 - Package `com.familyrelay.local`, archive was 1.2.1, min SDK 26, target 35.
 - Screens: `InboxActivity` (hosts Codes via `CodesPanel`), `ThreadActivity`,
-  `ComposeActivity`, `RelaySettingsActivity`, `ScanActivity`. `CodesActivity`
-  is a redirect shim into the inbox Codes filter.
+  `ComposeActivity`, `ForwardSetupActivity` (new-user wizard),
+  `RelaySettingsActivity`, `ScanActivity`. `CodesActivity` is a redirect shim.
 - Detection: offline regex, 4–8 digit codes, money messages excluded.
 - Gradle 8.11.1, AGP 8.7.2, Java 17, no Compose.
 - Theme: light + blue, weights 400/500 only, no ALL-CAPS labels.
@@ -100,4 +101,4 @@ See the project brain skill for the full architecture and flows.
 - Docs and UI checks: `npm test`.
 - Unit tests: `./gradlew :app:testReleaseUnitTest`.
 - Last stable APK: `dist/Improm-1.3.6.apk`.
-- Version 2.0.0-alpha45 (code 66) is published as a prerelease.
+- Version 2.0.0-alpha46 (code 67) is published as a prerelease.

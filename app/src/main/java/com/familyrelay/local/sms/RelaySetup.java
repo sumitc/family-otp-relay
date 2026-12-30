@@ -44,6 +44,7 @@ public final class RelaySetup {
     private boolean pendingAutoEnable;
     private boolean pendingShowQr;
     private boolean pendingScan;
+    private boolean autoEnableOnAuthorize = true;
     private String cachedQrText;
     private Bitmap cachedQr;
 
@@ -202,23 +203,39 @@ public final class RelaySetup {
         UiProtection.show(dialog);
     }
 
+    /** Guided wizards pair in step 1 and turn on in step 2 instead of auto-enabling. */
+    public void setAutoEnableOnAuthorize(boolean value) {
+        this.autoEnableOnAuthorize = value;
+    }
+
     private void confirmContact(ContactCard contact) {
         UiProtection.show(new AlertDialog.Builder(activity)
                 .setTitle(s(R.string.authorize_prefix) + contact.name + "?")
                 .setMessage(s(R.string.phone_prefix) + contact.phone
-                        + s(R.string.authorize_consent) + s(R.string.authorize_risk))
+                        + (autoEnableOnAuthorize
+                            ? s(R.string.authorize_consent)
+                            : s(R.string.authorize_next_step_message))
+                        + s(R.string.authorize_risk))
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.authorize_and_forward, (dialog, which) -> {
+                .setPositiveButton(autoEnableOnAuthorize
+                        ? R.string.authorize_and_forward
+                        : R.string.authorize_and_continue, (dialog, which) -> {
                     try {
-                        store.addContact(contact);
+                        if (!autoEnableOnAuthorize && store.isRegistered(contact.phone)) {
+                            // Re-scanning an already registered QR selects them.
+                        } else {
+                            store.addContact(contact);
+                        }
                         if (store.enabled()) {
                             store.setEnabled(false);
                         }
                         if (!contact.phone.equals(store.selectedPhone())) {
                             store.select(contact.phone);
                         }
-                        pendingAutoEnable = true;
-                        autoEnable();
+                        if (autoEnableOnAuthorize) {
+                            pendingAutoEnable = true;
+                            autoEnable();
+                        }
                         refresh.run();
                         Toast.makeText(activity, R.string.contact_registered, Toast.LENGTH_SHORT).show();
                     } catch (IllegalArgumentException | IllegalStateException e) {

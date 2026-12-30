@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parent.parent
 CODES = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/CodesActivity.java').read_text()
 PANEL = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/CodesPanel.java').read_text()
+FORWARD_SETUP = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/ForwardSetupActivity.java').read_text()
 WORKSPACE = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/OtpWorkspace.java').read_text()
 SETUP = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelaySetup.java').read_text()
 RELAY_CONTACTS = (ROOT / 'app/src/main/java/com/familyrelay/local/sms/RelayContacts.java').read_text()
@@ -70,7 +71,13 @@ def method(src, name, params=None):
 
 def parse_strings(text):
     root = ET.fromstring(text)
-    return {node.attrib['name']: node.text or '' for node in root.findall('string')}
+    out = {}
+    for node in root.findall('string'):
+        value = node.text or ''
+        if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+            value = value[1:-1]
+        out[node.attrib['name']] = value
+    return out
 
 
 def builders(src):
@@ -140,20 +147,63 @@ def workspace_single_home():
 def workspace_setup_workflow():
     errors = []
     body = method(PANEL, 'renderRelay')
-    for key in ('set_up_auto_forwarding', 'auto_forwarding', 'forward_direction_hint',
-                'step_scan_qr', 'step_turn_on', 'scan_their_qr', 'show_my_qr_receive',
+    for key in ('set_up_auto_forwarding', 'auto_forwarding', 'show_my_qr_receive',
                 'sending_to_recipient', 'more_settings', 'forwarding_on',
-                'forwarding_off', 'forwarding_paused'):
+                'forwarding_paused'):
         if f'R.string.{key}' not in body:
             errors.append(f'setup workflow lost label/state {key}')
-    for call in ('setup.scanQr()', 'setup.showOrCreateQr()', 'setup.requestEnable()',
+    for call in ('ForwardSetupActivity.intent(activity)', 'setup.showOrCreateQr()',
+                 'setup.requestEnable()',
                  'startActivity(RelaySettingsActivity.intent(activity))'):
         if call not in body:
             errors.append(f'setup workflow lost action {call}')
+    for inline_step in ('R.string.forward_direction_hint', 'R.string.step_scan_qr',
+                        'R.string.step_turn_on', 'R.string.scan_their_qr'):
+        if inline_step in body:
+            errors.append(f'inbox still renders inline onboarding bullet: {inline_step}')
     if body.count('Tokens.primaryButton(') != 1:
-        errors.append('setup workflow must have at most one conditional primaryButton')
+        errors.append('inbox must have only the one Set up auto-forwarding primaryButton')
     if body.count('Tokens.textLink(') != 2:
         errors.append('setup workflow must use textLink for Show my QR and More settings')
+
+    # Guided full-screen wizard: one step at a time, one primary action per step.
+    step1 = method(FORWARD_SETUP, 'renderScanStep')
+    step2 = method(FORWARD_SETUP, 'renderEnableStep')
+    for token in ('R.string.setup_step_1_of_2', 'R.string.scan_their_qr',
+                  'setup.scanQr()', 'R.string.show_my_qr_receive',
+                  'setup.showOrCreateQr()'):
+        if token not in step1:
+            errors.append(f'wizard step 1 lost {token}')
+    if step1.count('Tokens.primaryButton(') != 1 or step1.count('Tokens.textLink(') != 1:
+        errors.append('wizard step 1 must have 1 primary button and 1 text link')
+    for forbidden in ('Switch', 'requestEnable', 'step_turn_on'):
+        if forbidden in step1:
+            errors.append(f'wizard step 1 leaks later-step UI: {forbidden}')
+    for token in ('R.string.setup_step_2_of_2', 'R.string.sending_to_recipient',
+                  'R.string.forwarding_on', 'R.string.forwarding_off',
+                  'new Switch(this)', 'setup.requestEnable()',
+                  'R.string.turn_on_forwarding', 'R.string.done',
+                  'setContentDescription('):
+        if token not in step2:
+            errors.append(f'wizard step 2 lost {token}')
+    if step2.count('Tokens.primaryButton(') != 1:
+        errors.append('wizard step 2 must have exactly one primaryButton call site')
+    for src, label in ((step1, 'step 1'), (step2, 'step 2')):
+        for stale in ('setEllipsize', 'setSingleLine', 'setBackground(',
+                      'Tokens.rounded(', 'more_add_options', 'OtpWorkspace.status('):
+            if stale in src:
+                errors.append(f'wizard {label} uses irregular component: {stale}')
+    if 'setAutoEnableOnAuthorize(false)' not in FORWARD_SETUP:
+        errors.append('wizard must pair in step 1 without auto-enabling before step 2')
+    if 'setup.onActivityResult(requestCode, resultCode, data)' not in method(FORWARD_SETUP, 'onActivityResult'):
+        errors.append('wizard does not forward scan results to RelaySetup')
+    if 'setup.onRequestPermissionsResult(' not in method(FORWARD_SETUP, 'onRequestPermissionsResult'):
+        errors.append('wizard does not forward permission results to RelaySetup')
+    m = re.search(
+        r'<activity\s+android:name="com\.familyrelay\.local\.sms\.'
+        r'ForwardSetupActivity"[^>]*>', MANIFEST)
+    if not m or 'android:exported="false"' not in m.group(0):
+        errors.append('ForwardSetupActivity missing or exported in manifest')
     return errors
 
 
@@ -385,7 +435,7 @@ def send_failure_reason():
 @case('workspace.qr_and_scan')
 def workspace_qr_and_scan():
     errors = []
-    body = method(PANEL, 'renderRelay')
+    body = method(PANEL, 'renderRelay') + FORWARD_SETUP
     for token in ('setup.scanQr()', 'setup.showOrCreateQr()',
                   'R.string.scan_their_qr', 'R.string.show_my_qr_receive'):
         if token not in body:
@@ -436,9 +486,9 @@ def workspace_setup_and_contacts():
                  'removeContact'):
         method(SETUP, name)
     body = method(PANEL, 'renderRelay')
-    if 'setup.scanQr()' not in body:
-        errors.append('Codes has no direct scan-QR path')
-    if 'setup.showOrCreateQr()' not in body:
+    if 'setup.scanQr()' not in method(FORWARD_SETUP, 'renderScanStep'):
+        errors.append('Codes setup has no direct scan-QR path')
+    if 'setup.showOrCreateQr()' not in body and 'setup.showOrCreateQr()' not in FORWARD_SETUP:
         errors.append('Codes has no direct show-my-QR path')
     if 'setup.editProfile()' not in SETUP and 'RelayQr.edit(' not in SETUP:
         errors.append('QR setup lost edit-profile path')
@@ -729,6 +779,8 @@ def a11y_descriptions():
         errors.append('Copy button lost its code-specific label')
     if 'toggle.setContentDescription(' not in method(PANEL, 'renderRelay'):
         errors.append('forwarding switch has no accessible label')
+    if 'toggle.setContentDescription(' not in method(FORWARD_SETUP, 'renderEnableStep'):
+        errors.append('wizard switch has no accessible label')
     if 'R.string.download_picture_message' not in THREAD:
         errors.append('pending picture has no download label')
     return errors
@@ -752,7 +804,8 @@ def a11y_talkback_rows():
 def a11y_font_scale():
     errors = []
     for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
-                      (COMPOSE, 'compose'), (PANEL, 'codes')):
+                      (COMPOSE, 'compose'), (PANEL, 'codes'),
+                      (FORWARD_SETUP, 'forward-setup')):
         if not re.search(r'setMin(?:imum)?Height\(Tokens\.dp\((?:this|activity), 48\)\)', src):
             errors.append(f'{name} has no 48dp minimum on a text control')
         if 'COMPLEX_UNIT_PX' in src:
@@ -800,7 +853,10 @@ def i18n_hindi_strings():
                 'set_up_auto_forwarding', 'forward_direction_hint',
                 'step_scan_qr', 'step_turn_on', 'scan_their_qr',
                 'show_my_qr_receive', 'scan_needs_number_hint',
-                'search_codes', 'settings_switch_hint', 'sending_to_recipient'):
+                'search_codes', 'settings_switch_hint', 'sending_to_recipient',
+                'setup_step_1_of_2', 'setup_step_2_of_2', 'wizard_scan_hint',
+                'wizard_enable_hint', 'authorize_next_step_message',
+                'authorize_and_continue'):
         if not devanagari.search(hi.get(key, '')):
             errors.append(f'{key} is not translated to Hindi')
     return errors
@@ -810,7 +866,8 @@ def i18n_hindi_strings():
 def i18n_activity_locale():
     errors = []
     for src, name in ((INBOX, 'inbox'), (THREAD, 'thread'),
-                      (COMPOSE, 'compose'), (CODES, 'codes')):
+                      (COMPOSE, 'compose'), (CODES, 'codes'),
+                      (FORWARD_SETUP, 'forward-setup')):
         if 'attachBaseContext(AppLocale.wrap(newBase))' not in src:
             errors.append(f'{name} does not wrap its context in AppLocale')
     if 'class AppLocale' not in APPLOCALE:
@@ -870,6 +927,20 @@ def i18n_language_switch():
         errors.append('language item does not show the current language')
     if 'toggle(Activity activity)' not in APPLOCALE:
         errors.append('AppLocale has no toggle helper')
+    return errors
+
+
+@case('i18n.no_stripped_edge_spaces')
+def i18n_no_stripped_edge_spaces():
+    # aapt2 strips unquoted leading/trailing spaces in <string> values, which
+    # breaks concatenated prefixes/suffixes like "Authorize " + name.
+    errors = []
+    raw_re = re.compile(r'<string name="([^"]+)">([^<]*)</string>')
+    for label, src in (('en', STRINGS_EN), ('hi', STRINGS_HI)):
+        for key, raw in raw_re.findall(src):
+            if raw != raw.strip():
+                errors.append(f'{label} {key}: unquoted leading/trailing space '
+                              'will be stripped by aapt2; wrap value in "..."')
     return errors
 
 

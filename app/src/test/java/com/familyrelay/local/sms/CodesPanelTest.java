@@ -145,42 +145,36 @@ public class CodesPanelTest {
     }
 
     @Test
-    public void firstRunShowsScanWorkflowWithPlainBlueLinksAndNoBoxes() {
+    public void noRecipientShowsOnlyOneSetupButtonThatOpensWizard() {
         build("en");
         CodesPanel panel = mountPanel();
         ViewGroup header = headerOf(panel);
 
         assertNoEllipsizedOrSingleLineCutoff(header);
-        assertNotNull(findText(header, activity.getString(R.string.set_up_auto_forwarding)));
-        assertNotNull(findText(header, activity.getString(R.string.forward_direction_hint)));
-        assertNotNull(findText(header, activity.getString(R.string.step_scan_qr)));
-        assertNotNull(findText(header, activity.getString(R.string.step_turn_on)));
+        // Literally one setup button in the inbox — zero bullets, hints, steps or switches.
+        assertEquals("only the setup button belongs in unconfigured Codes header",
+                1, textsIn(header).size());
+        TextView setUp = findText(header, activity.getString(R.string.set_up_auto_forwarding));
+        assertNotNull(setUp);
+        assertEquals(Tokens.ON_PRIMARY, setUp.getCurrentTextColor());
+        assertNotNull(setUp.getBackground());
+        assertMinTouchHeight(setUp);
 
-        // Exactly one solid primary button, labelled for the current step.
-        TextView scan = findText(header, activity.getString(R.string.scan_their_qr));
-        assertNotNull(scan);
-        assertEquals(Tokens.ON_PRIMARY, scan.getCurrentTextColor());
-        assertNotNull(scan.getBackground());
-        assertMinTouchHeight(scan);
-
-        // Show my QR is a secondary blue link with NO background box.
-        TextView showQr = findText(header, activity.getString(R.string.show_my_qr_receive));
-        assertNotNull(showQr);
-        assertEquals(Tokens.PRIMARY, showQr.getCurrentTextColor());
-        assertNull(showQr.getBackground());
-        assertMinTouchHeight(showQr);
-
-        // Irregular retired items never return.
-        assertNull(findText(header, "More ways to add a contact"));
-        assertNull(findText(header, "Adding a contact"));
-        assertNull(findText(header, activity.getString(R.string.add_a_contact)));
+        assertNull(findText(header, activity.getString(R.string.forward_direction_hint)));
+        assertNull(findText(header, activity.getString(R.string.step_scan_qr)));
+        assertNull(findText(header, activity.getString(R.string.step_turn_on)));
+        assertNull(findText(header, activity.getString(R.string.scan_their_qr)));
+        assertNull(findText(header, activity.getString(R.string.show_my_qr_receive)));
         assertNull(findText(header, activity.getString(R.string.more_settings)));
+        assertNull(findText(header, activity.getString(R.string.forwarding_off)));
+        assertNull(findText(header, activity.getString(R.string.add_a_contact)));
+        assertNull(findSwitch(header));
 
-        Switch toggle = findSwitch(header);
-        assertNotNull(toggle);
-        assertFalse(toggle.isChecked());
-        assertNotNull(toggle.getContentDescription());
-        assertTrue(toggle.getMeasuredHeight() >= Tokens.dp(activity, 48));
+        assertTrue(setUp.performClick());
+        android.content.Intent started = org.robolectric.Shadows.shadowOf(activity)
+                .getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(ForwardSetupActivity.class.getName(), started.getComponent().getClassName());
     }
 
     private void assertNoSetupStepsForExistingUser(ViewGroup header) {
@@ -219,13 +213,15 @@ public class CodesPanelTest {
         assertTrue(findSwitch(header).getMeasuredHeight() >= Tokens.dp(activity, 48));
         assertFalse(findSwitch(header).isChecked());
 
-        // Removing the recipient brings the setup workflow back.
+        // Removing the recipient brings back just the single setup button.
         store.removeContact("+919900000001");
         panel.renderRelay();
         ViewGroup afterRemove = headerOf(panel);
+        assertEquals(1, textsIn(afterRemove).size());
         assertNotNull(findText(afterRemove,
                 activity.getString(R.string.set_up_auto_forwarding)));
-        assertNotNull(findText(afterRemove, activity.getString(R.string.scan_their_qr)));
+        assertNull(findText(afterRemove, activity.getString(R.string.scan_their_qr)));
+        assertNull(findSwitch(afterRemove));
     }
 
     @Test
@@ -284,11 +280,12 @@ public class CodesPanelTest {
         ViewGroup header = headerOf(panel);
 
         assertNoEllipsizedOrSingleLineCutoff(header);
-        TextView showQr = findText(header, activity.getString(R.string.show_my_qr_receive));
-        assertNotNull(showQr);
-        assertNull(showQr.getBackground());
-        assertMinTouchHeight(showQr);
-        assertMinTouchHeight(findText(header, activity.getString(R.string.scan_their_qr)));
+        assertEquals(1, textsIn(header).size());
+        TextView setUp = findText(header, activity.getString(R.string.set_up_auto_forwarding));
+        assertNotNull(setUp);
+        assertMinTouchHeight(setUp);
+        assertNull(findText(header, activity.getString(R.string.show_my_qr_receive)));
+        assertNull(findText(header, activity.getString(R.string.scan_their_qr)));
     }
 
     @Test

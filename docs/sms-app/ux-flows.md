@@ -74,11 +74,23 @@ QR is authorized):**
 - `Show my QR to receive codes` plain blue text link below.
 
 **No recipient yet (first run, or selected contact removed):**
-- Title `Set up auto-forwarding` (`More settings` link too if other contacts
-  still exist).
-- Direction line `Send codes: scan their QR. Receive: show yours.`
-- `1. Scan their QR` with one blue primary `Scan their QR` button.
-- `2. Turn on forwarding on this phone` with `Forwarding off` and the Switch.
+- Only one `Tokens.primaryButton`: `Set up auto-forwarding`. No title, bullets,
+  direction hint, numbered steps, Switch or extra links in the inbox header.
+- Tapping it opens full-screen `ForwardSetupActivity` (one step at a time):
+  - **Step 1 of 2** (`recipient == null`): step counter, heading `Scan their
+    QR`, one short line (`To send codes to them, scan the QR shown on their
+    phone.`), one primary `Scan their QR` button, and one plain blue text link
+    `Show my QR to receive codes`. Back arrow (`‹`, 48dp, `Back` description)
+    in the top bar closes the wizard.
+  - Pairing (scan/paste -> `Authorize and continue`) adds/selects the contact
+    with `autoEnableOnAuthorize(false)` so forwarding stays OFF after pairing.
+  - **Step 2 of 2** (`recipient != null`): step counter, heading `Turn on
+    forwarding`, `Sending codes to <name>`, short OTP/carrier note, state label
+    (`Forwarding on` / `Forwarding off`) + standard `Switch`, and one primary
+    button (`Turn on forwarding` while off -> consent + permission prompts;
+    `Done` once on -> closes wizard back to inbox Codes).
+  - Step is derived from persisted state (`store.recipient()` / `enabled()`),
+    so rotation, camera return and permission results land on the right step.
 
 Existing users upgrading from 1.3.x or alpha builds keep their profile, QR,
 contacts, selected recipient, on/off state, consent and SMS messages:
@@ -134,10 +146,12 @@ profile number is missing does it ask for `READ_PHONE_NUMBERS` (or manual
 entry once), then continues straight into the scanner. Cancel clears the
 pending scan so it never hijacks a later Show my QR.
 
-Scanning a code to forward to opens `Authorize and forward`. Confirming adds
-the contact, selects them, and requests missing SMS/notification permissions
-before turning forwarding on. Scanning or pasting a QR is the only way to
-register a contact.
+In the new-user wizard, scanning a code to forward to opens `Authorize and
+continue`; confirming pairs and selects them and advances to step 2, where
+`Turn on forwarding` runs `requestEnable()` consent + permissions. From `More
+settings` (`+ Add a contact`), scanning opens `Authorize and forward` and
+enables immediately on consent as before (D17). Scanning or pasting a QR is
+the only way to register a contact.
 
 `More settings` opens `RelaySettingsActivity`: a plain name + phone list
 where tapping a person switches the recipient (`setup.selectContact`) and

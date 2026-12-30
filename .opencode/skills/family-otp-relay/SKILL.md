@@ -16,7 +16,7 @@ they win; update this file.
 - GitHub: https://github.com/sumitc/family-otp-relay (public)
 - Package: `com.familyrelay.local`
 - App label shipped in resources: **Improm** (not "Family Relay")
-- Version: **2.0.0-alpha45 (`versionCode=66`)** — source of truth is the
+- Version: **2.0.0-alpha46 (`versionCode=67`)** — source of truth is the
   `VERSION` file. Last relay-only release was 1.3.6 / code 21. The archived
   original binary was 1.2.1 / code 6.
 - `minSdk 26`, `targetSdk 35`
@@ -67,7 +67,8 @@ Key components in the current manifest (2.0 SMS app):
 | Component | Role |
 | --- | --- |
 | `InboxActivity` | Launcher and home SMS inbox. App bar (`Messages`), search pill, filter bubbles `All · Personal · Transactions · Codes` (`Filter` enum). Hosts `CodesPanel` in a `FrameLayout` alongside the thread `list` so `Codes` is an in-place filter bubble, not a separate page. Also hosts `relayOnlyMode` (non-default-SMS `Codes and forwarding` gate link opens Codes in place). Forwards `onActivityResult` / `onRequestPermissionsResult` to `CodesPanel`. |
-| `CodesPanel` (in-process view helper, not an Activity) | Codes filter content inside `InboxActivity`: `renderRelay()` auto-forwarding workflow header + cross-thread OTP list (120s cache + silent refresh, SMS `ContentObserver` + `RelayStore` listener while started, per-code `OtpWorkspace.state`, `OtpWorkspace.copyButton`). Owns a `RelaySetup` instance. |
+| `ForwardSetupActivity` | Full-screen new-user auto-forwarding wizard (alpha46, `exported=false`), opened by the single `Set up auto-forwarding` button on Codes when `recipient == null`. Step derived from `store.recipient()` (1 scan QR / 2 turn on forwarding), `RelaySetup` with `setAutoEnableOnAuthorize(false)`. |
+| `CodesPanel` (in-process view helper, not an Activity) | Codes filter content inside `InboxActivity`: `renderRelay()` header (`recipient == null` -> ONE `Set up auto-forwarding` `primaryButton` opening `ForwardSetupActivity`; `recipient != null` -> alpha45 status header) + cross-thread OTP list (120s cache + silent refresh, SMS `ContentObserver` + `RelayStore` listener while started, per-code `OtpWorkspace.state`, `OtpWorkspace.copyButton`). Owns a `RelaySetup` instance. |
 | `CodesActivity` | Redirect shim only (no `setContentView`). Keeps manifest/verify-apk class presence and `CodesActivity.section` (Today/Yesterday/Earlier string ids). `CodesActivity.intent(context, newest)` builds an `InboxActivity` intent with `EXTRA_OPEN_CODES` (`"open_codes"`), `focus_newest` and `CLEAR_TOP | SINGLE_TOP`, so OTP/relay notifications land directly on the inbox Codes bubble. |
 | `RelaySettingsActivity` | `More settings` page: plain name + phone people list. Tap a person to switch recipient (`setup.selectContact(contact)`); long-press opens remove confirmation (`confirmRemove`). Hint `settings_switch_hint`. Also holds relay/contact-name/show-names controls. |
 | `ThreadActivity` / `ComposeActivity` | SMS thread bubbles, inline reply, delivery ticks, linkified URLs/phones/numbers; compose via `ACTION_PICK` (no contacts permission needed). |
@@ -216,7 +217,7 @@ trusted person (including sign-in/payment codes). Forwarding is **one-way**.
   buttons (Create my QR, Scan contact QR, Paste QR text) stay only while no
   recipient exists. This keeps the Live header short and removes duplicate
   pause points.
-- **D17 Registration completes setup (1.3.6+):** Authorizing a scanned or
+- **D17 Registration completes setup (1.3.6+; wizard exception in D32):** Outside the new-user wizard (e.g. `More settings`), authorizing a scanned or
   pasted QR is the consent moment. The **Authorize and forward** dialog states
   that forwarding turns on and names the risks. Its positive action adds the
   contact, selects them as recipient (pausing an existing recipient first if
@@ -236,8 +237,10 @@ shell. In 2.0 (messenger + Codes inside `InboxActivity`):
   swaps `CodesPanel` in under the same app bar, search pill (`Search codes`)
   and bubbles. Never launch a separate Activity for the Codes chip.
 - **Component guardrails (user was explicit after irregular Codes headers):**
-  - `Tokens.primaryButton` ONLY for the single current-step primary action
-    (in the forwarding workflow, `Scan their QR` only while no recipient is set).
+  - `Tokens.primaryButton` ONLY for the single current-step primary action,
+    max ONE filled blue button per screen/step (`Set up auto-forwarding` on
+    recipient-less Codes home; `Scan their QR` on wizard step 1; `Turn on
+    forwarding` or `Done` on wizard step 2).
   - `Tokens.textLink` (plain blue text, no background box) for secondary links
     (`Show my QR to receive codes`, `More settings`). Never a white/outlined
     button box for a secondary action.
@@ -250,10 +253,13 @@ shell. In 2.0 (messenger + Codes inside `InboxActivity`):
   - Short, crisp strings that wrap (`maxLines(2)` where multi-word, never
     `setEllipsize`); 48dp minimum touch targets and content descriptions on all
     interactive controls.
-- **Workflow over loose actions.** Codes top is `Set up auto-forwarding` ->
-  `1. Scan their QR` -> `2. Turn on forwarding on this phone` (Switch), with
-  `Show my QR to receive codes` as a secondary link and a direction line
-  `Send codes: scan their QR. Receive: show yours.`
+- **One setup button + one step at a time (D32, user explicit after alpha45):**
+  do NOT show bullets, numbered checklists, direction lines or Switches in the
+  inbox Codes header for a brand-new user (`recipient == null`). Show ONLY one
+  `Set up auto-forwarding` button that opens `ForwardSetupActivity` and walks
+  the user through step 1 (scan QR) then step 2 (turn on forwarding). Existing
+  setup users (`recipient != null`) keep the alpha45 status header in place
+  (D31); never open a separate page for the Codes filter bubble itself.
 
 Still-universal principles (essential, not preferences):
 
@@ -273,9 +279,12 @@ Still-universal principles (essential, not preferences):
   means stop; `🗑` means remove. No `>` or `->` substitutes. Theme colours only.
 - **One control point.** Do not duplicate pause/play on Live and People. Keep
   the action on the People row; Live only reports state and links there.
-- **Finish the flow in the confirmation.** If the user authorizes a contact,
-  select them and turn forwarding on in that same action. Never send them back
-  to the list to tap another button. Permissions/risks belong in the dialog.
+- **Finish the flow in the confirmation (scoped by D32).** Outside the
+  new-user wizard (`More settings` add contact, D17), authorizing a contact
+  selects them and turns forwarding on in that same action. Inside the 2-step
+  new-user wizard, step 1 authorizes/selects only and step 2 explicitly turns
+  on forwarding with its own consent (`Authorize and continue` -> `Turn on
+  forwarding`), so the user sees the recipient before enabling OTP relay.
 - **Keep status headers short and inline.** A secondary action such as
   "change setting" belongs in the header row as an underlined blue link,
   never on its own line below the state text.
@@ -339,17 +348,17 @@ Keep the GitHub README short enough to scan on a 360px phone:
 ```bash
 npm test        # docs build + mobile rules + HTTP load + UX suite + browser
 npm run apk     # all of the above, then build and verify the APK
-npm run check:ux       # 41 named cases (see below)
+npm run check:ux       # 42 named cases (see below)
 npm run check:mobile   # 360px and 390px browser checks
-./gradlew :app:testReleaseUnitTest   # 83 Robolectric/JUnit tests at alpha45
+./gradlew :app:testReleaseUnitTest   # 91 Robolectric/JUnit tests at alpha46
 ```
 
 Never report a build as done unless `npm test` printed:
 `PASS — ... mobile rules OK`, `PASS — docs page loads over HTTP`,
-`UX CHECK PASS — 41 cases`, `MOBILE CHECK PASS — 2 viewports`; and
+`UX CHECK PASS — 42 cases`, `MOBILE CHECK PASS — 2 viewports`; and
 `npm run apk` printed `APK verified: ...` before `APK ready: ...`.
 
-`scripts/ux-check.py` (41 cases at alpha44) locks: Codes hosted in
+`scripts/ux-check.py` (42 cases at alpha46, including `i18n.no_stripped_edge_spaces`) locks: Codes hosted in
 `InboxActivity` as an in-place filter bubble (`codes.home_filter_bubble`,
 `workspace.single_home`), the Codes workflow header and component guardrails
 (`workspace.setup_workflow`, `workspace.component_guardrails`,
@@ -372,6 +381,8 @@ Run the whole suite after **every** change, not just before release.
 
 Robolectric 4.14.1 notes (`@Config(sdk = 34)`):
 - `ShadowDialog.getLatestDialog()` exists (`getLatestAlertDialog()` does not).
+  AppCompat `AlertDialog` title is `R.id.alertTitle` (`android.R.id.title` is
+  null in Robolectric) — search the dialog decorView by expected text.
   Clicking `dialog.getButton(...)` posts work on the main looper: call
   `Shadows.shadowOf(Looper.getMainLooper()).idle()` before and after clicks.
 - Grant/deny runtime permissions via
@@ -533,7 +544,8 @@ backup, translation, expense passbook, train status, block/report.
   accept so `autoEnable()`'s permission request (code 10) still finishes in
   `finishAutoEnable()` (`enabled=true`) after grants. `More settings` people
   list switches recipient on tap (`setup.selectContact`) and removes on
-  long-press confirm. (Header step labels revised by D31 in alpha45.)
+  long-press confirm. (`recipient != null` header revised by D31 in alpha45;
+  `recipient == null` presentation superseded by D32 in alpha46.)
 
 - **D31 Existing setup users get status, not setup steps (alpha45).**
   `CodesPanel.renderRelay()` branches on `store.recipient() != null`, not on
@@ -544,13 +556,51 @@ backup, translation, expense passbook, train status, block/report.
   `showNames` is false), plain state label `forwarding_on` (green) /
   `forwarding_paused` (14sp secondary) beside the standard `Switch`, and
   `show_my_qr_receive` `Tokens.textLink`. No direction hint, no numbered steps,
-  no Scan primary button. Only when `recipient == null` (never set up, or
-  selected contact removed) does it render `set_up_auto_forwarding`, direction
-  hint, `1. Scan their QR` + `Tokens.primaryButton` `scan_their_qr`, and
-  `2. Turn on forwarding on this phone` + `forwarding_off`. Switch off pauses
-  immediately; switch on always calls `setup.requestEnable()` (consent dialog
-  first — consent is not cached away by alpha45). Changing/adding a person or
-  removing one is via `More settings` (`RelaySettingsActivity`).
+  no Scan primary button. Switch off pauses immediately; switch on always calls
+  `setup.requestEnable()` (consent dialog first — consent is not cached away by
+  alpha45). Changing/adding a person or removing one is via `More settings`
+  (`RelaySettingsActivity`). (`recipient == null` branch replaced by D32 in alpha46.)
+
+- **D32 New users get one setup button + full-screen 2-step wizard (alpha46).**
+  User: "For new user setup, let's not overwhelm the user with all bullets in
+  the ui, just show a setup button and load an overlay or full page to work
+  user through one step at a time please". `CodesPanel.renderRelay()` splits
+  strictly on `store.recipient() == null`: that branch renders **only** one
+  `Tokens.primaryButton` (`set_up_auto_forwarding` = `Set up auto-forwarding`)
+  starting `ForwardSetupActivity.intent(activity)` — no title, hint, numbered
+  steps, Switch or links on home Codes. `ForwardSetupActivity` (`exported=false`,
+  `AppLocale.wrap`, `Tokens.apply`, `Tokens.applyInsets`, 48dp back `‹` with
+  `back` desc, title `set_up_auto_forwarding`) derives its step from persisted
+  `store.recipient()` (never a fragile in-memory step counter, so rotation,
+  camera return and permission results land correctly), and forwards
+  `onActivityResult` / `onRequestPermissionsResult` to its `RelaySetup`
+  (`setup = new RelaySetup(this, store, this::render)`), calling `render()`
+  after each callback and in `onResume`:
+  - Step 1 (`recipient == null`): `setup_step_1_of_2` (`Step 1 of 2`), heading
+    `scan_their_qr`, one-line `wizard_scan_hint` (`To send codes to them, scan
+    the QR shown on their phone.`), one `Tokens.primaryButton` `scan_their_qr`
+    -> `setup.scanQr()`, and one `Tokens.textLink` `show_my_qr_receive` ->
+    `setup.showOrCreateQr()`. NO Switch and NO turn-on in step 1.
+  - Pairing in wizard: `setup.setAutoEnableOnAuthorize(false)` (default `true`
+    everywhere else so D17 in `More settings` is unchanged). `confirmContact`
+    uses title `authorize_prefix` + name + `?`, message `phone_prefix` + phone
+    + `authorize_next_step_message` (`Confirm in person. Next, turn on
+    forwarding.`) + `authorize_risk`, positive button `authorize_and_continue`
+    (`Authorize and continue`); positive click adds contact (or skips
+    `addContact` if `store.isRegistered(phone)` — re-scanning an already saved
+    QR selects instead of throwing), disables `enabled` if previously true,
+    selects `contact.phone`, and calls `refresh.run()` WITHOUT `autoEnable()`.
+  - Step 2 (`recipient != null`): `setup_step_2_of_2` (`Step 2 of 2`), heading
+    `turn_on_forwarding`, `sending_to_recipient` (`%1$s` name or phone per
+    `showNames()`), `wizard_enable_hint` (`Full OTPs, including bank and
+    sign-in codes, are sent by SMS.`), `forwarding_on`/`forwarding_off` + 48dp
+    standard `Switch` (desc `pause_forwarding`/`turn_on_forwarding_action`;
+    off pauses immediately + `RelayNotifications.refresh`, on resets
+    `checked=false` and calls `requestEnable()`), and one `Tokens.primaryButton`
+    `done` (`finish()`) when enabled or `turn_on_forwarding` (`requestEnable()`)
+    when off.
+  Old strings `forward_direction_hint`, `step_scan_qr`, `step_turn_on` remain in
+  resources (asserted absent from home Codes). Full EN + HI strings.
 - **D29 Live open-screen behaviour.** Inbox, thread and compose use
   `adjustResize` and a shared `Tokens.applyInsets` that adds the IME bottom
   inset, so the reply/compose bar stays above the keyboard. An open thread
@@ -1138,6 +1188,33 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   `adb root` for prefs access, `adb emu sms send <sender> <body>` works and
   triggers real SMS receive + forwarding on the emulator.
 
+- 2026-12-30: M7.u One setup button + 2-step wizard for new users
+  (`2.0.0-alpha46`, code 67, commit `f7b66c6`, D32). Replaced inline multi-bullet
+  `recipient == null` Codes header with a single `Set up auto-forwarding`
+  `primaryButton` opening `ForwardSetupActivity`. Added
+  `setAutoEnableOnAuthorize(false)` for wizard pairing (Step 1 pairs/selects
+  only; Step 2 explicitly turns on via `requestEnable()` consent). Tests:
+  `ForwardSetupActivityTest` (6 wizard tests incl. real dialog title/phone
+  spacing + no auto-enable) and `CodesPanelTest` -> 91 Robolectric unit tests;
+  `ux-check.py` -> 42 cases (wizard guardrails + `i18n.no_stripped_edge_spaces`).
+  Found & fixed a real pre-existing aapt2 bug on device: unquoted trailing
+  spaces in `<string>` are stripped by aapt2 (`"Authorize "` -> `"Authorize"`,
+  `"Phone: "` -> `"Phone:"`), causing `AuthorizeRavi Kumar?` and
+  `Phone:+919900000001`. Quoted 13 edge-space strings in EN and HI and added
+  `ResourceSpacingTest` (packaged resource values) + static UX check. Verified
+  on API 35 `atlas_api35` emulator with REAL camera QR decode (not mocked
+  `onActivityResult`): EN full flow (home 1 button -> Step 1 -> Show my QR ->
+  manual `QR details` profile fallback -> camera decode of Ravi QR -> Authorize
+  dialog -> Step 2 off (`enabled` unset/false) -> consent -> Step 2 on -> Switch
+  off immediate pause / Switch on consent + Cancel keeps off -> Done -> home
+  `Auto-forwarding` on), HI full parity flow with real camera QR decode, and
+  alpha45 -> alpha46 in-place upgrade (`family_relay.xml` byte-identical, SMS
+  rows identical, alpha45 header + Switch unchanged). 15 screenshots in
+  `docs/screenshots/alpha46/` and attached to prerelease `v2.0.0-alpha46`.
+  APK SHA256 `2612e22d9acd83abab9184e58016355b6c4ae847efc372e9944d5d6e8efa0bfb`
+  (verified via `gh api` asset digest + fresh curl download + HTTP 200 on all
+  embedded screenshot URLs).
+
 ## Known quirks
 
 - Remote `main` sometimes has GitHub-web commits (e.g. uploaded screenshots
@@ -1158,3 +1235,23 @@ Crash/ANR data comes from Play Console vitals, which needs no in-app SDK.
   result names the exact blocker. The old live
   `SMS: ready/missing • Alerts: ready/blocked` readout was removed with the
   rules section in 1.3.1. Channel ID: `relay_status`.
+- **aapt2 strips unquoted edge whitespace in `<string>` values.** Never write
+  `<string name="x">Authorize </string>`; write `"Authorize "` (surrounding
+  double quotes inside the XML text). When inspecting raw XML in Python, unwrap
+  surrounding quotes to match Android's `getString()` (`parse_strings` in
+  `scripts/ux-check.py` does this).
+- **Real QR scanning on emulator (`ScanActivity` / legacy `android.hardware.Camera`):**
+  virtualscene posters and `adb emu virtualscene-image` did NOT decode with ZXing.
+  Working recipe: in `~/.android/avd/atlas_api35.avd/config.ini` set
+  `hw.camera.back=imagefile:/abs/path/calib.png`, `hw.camera.back.orientation=90`,
+  `hw.camera.front=none`, then boot normally. To encode payload `P` into a
+  `1280x960` PNG: make a white `480x640` `disp` array, resize
+  `cv2.QRCodeEncoder_create().encode(P)` (`0`=dark module, `255`=light) with
+  `INTER_NEAREST` to `340x340` and paste centered (`y0=150, x0=70`), then set
+  `png[:, :720] = cv2.resize(disp, (720, 960), INTER_NEAREST)` and save. Overwriting
+  `calib.png` and reopening `ScanActivity` reloads the image in ~2s (no reboot).
+  Region `X in [0,720], Y in [0,960]` of the PNG maps 1:1 (scaled 2/3, unrotated)
+  onto the 480x640 portrait camera preview frame. Ready files live in
+  `~/.cache/improm-verify/` (`ravi_qr_cam.png`, `calib.png`, `emu_lib.py` —
+  `emu_lib.py` is a reusable uiautomator/layout/blue-button/seed helper kept in
+  `~/.cache` because `/tmp` is wiped on macOS reboot).
